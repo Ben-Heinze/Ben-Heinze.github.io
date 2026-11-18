@@ -1,6 +1,7 @@
 #+TITLE: 11 Population-based Algorithms
 #+AUTHOR: Ben Heinze
 #+DATE: 2026-10-30
+#+TAGS: ant-colony-optimization, differential-evolution, evolutionary-algorithms, evolutionary-programming, genetic-algorithms, genetic-programming, machine-learning, optimization, particle-swarm-optimization, week-11
 #+STARTUP: noindent
 
 #+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
@@ -12,4 +13,1000 @@
 #+LATEX_HEADER: \usepackage{enumitem}
 #+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
 
+Slides: [[file:CSCI 447 Week 11.pdf][Week 11: Population-based Algorithms (PDF)]]
 
+This week leaves gradient-based learning behind and treats learning as /search/: a
+population of candidate solutions is pushed toward better values of a fitness
+function by selection, recombination, and mutation (evolutionary methods), or by
+communicating and moving through the search space together (swarm methods). The deck
+first lays out the kinds of optimization problems and the difference between local
+and global, deterministic and stochastic search. It then gives the basic evolutionary
+loop and its vocabulary, compares evolution with swarming, and works through four
+evolutionary algorithms in detail: the genetic algorithm (representation, selection,
+crossover, mutation, replacement), differential evolution, evolutionary programming,
+and genetic programming. Swarm methods (PSO and ACO) are only introduced here and are
+covered in [[file:../12-swarm-based-algorithms/index.org][12 Swarm-based Algorithms]].
+
+* Evolutionary Computation and Search
+
+** What is evolutionary computation?
+
+- This module is about evolutionary algorithms.
+- What do we mean by "evolutionary"?
+  - A system that changes incrementally over time.
+  - A system that incorporates
+    - A population of individuals competing for resources,
+    - Changing populations through birth and death,
+    - A measure of individual survivability (fitness),
+    - A process of variational inheritance.
+- Our interest is in developing software methods to embody the {{{hl(blue,second
+  interpretation)}}}.
+
+** Search as a basic framework
+
+- The methods described in this module focus on the problem of search from the point
+  of view of optimizing a "fitness" function.
+- Something is required to drive the search: an objective.
+- Search can be formalized as the process of finding the set
+
+\[
+  \Theta^* = \operatorname*{argmin}_{\theta} \{\, \theta^* \in \Theta : L(\theta^*) \le L(\theta),\ \forall \theta \in \Theta \,\}
+\]
+
+  where $\Theta$ is a set of "parameter vectors" and $L$ is the fitness function to be
+  optimized.
+
+(The slide writes this as $\Theta = \operatorname{argmin}_\theta \{\theta^* \in \Theta :
+L(\theta^* \le L(\Theta), \forall \theta \in \Theta\}$, with a missing parenthesis and
+$\Theta$ in place of $\theta$ on the right; the version above is the intended
+meaning: the set of all parameter vectors at least as good as every other one.)
+
+** Optimization
+
+- Ultimately, this module is focused on examining methods for solving optimization
+  problems that are
+  - Biologically/naturally-inspired
+  - Population-based
+  - Machine learning oriented
+  - Machine learning/optimization as search
+- But what is optimization? The same expression as above: find the parameter
+  vector(s) $\theta^*$ that minimize $L$ over the whole space $\Theta$.
+
+* Types of Optimization
+
+Six axes along which optimization problems (and methods) differ:
+
+- Convex vs non-convex
+- Continuous vs discrete
+- Unconstrained vs constrained
+- Single objective vs multi-objective
+- Global vs local
+- Deterministic vs stochastic
+
+** Convex vs non-convex
+
+#+CAPTION: Convex (left): every chord lies above the curve, one minimum. Non-convex (right): a chord can cross below the curve, and there are two local minima.
+#+ATTR_HTML: :width 600px
+[[file:convex-vs-nonconvex.png]]
+
+The green line in each plot is a chord between two points on the curve. For a convex
+function the chord never dips below the function; for a non-convex one it can.
+
+- Difficulties in non-convex optimization:
+  - Multiple local optima
+  - Saddle points
+  - Plateaus and ridges
+  - Widely varying curvature
+- Convex is easy.
+- {{{hl(red,Non-convex is at least NP-hard!)}}}
+
+#+CAPTION: A saddle point (red dot): a minimum along one axis and a maximum along the other, so the gradient is zero without being an optimum. From https://en.wikipedia.org/wiki/Saddle_point
+#+ATTR_HTML: :width 400px
+[[file:saddle-point.png]]
+
+** Continuous vs discrete
+
+| Continuous                                                      | Discrete                                                    |
+|-----------------------------------------------------------------+-------------------------------------------------------------|
+| Wlg, minimize $f(x_1, \dots, x_n)$ where                        | Wlg, minimize $f(x_1, \dots, x_n)$ where                    |
+| $f(x) \in \mathbb{R}$, and                                      | $f(x)$ is discrete, OR                                      |
+| $x_1 \in \mathbb{R}, \dots, x_n \in \mathbb{R}$                 | at least one of $x_1, \dots, x_n$ is discrete               |
+| Example: fractional knapsack problem                            | Example: 0/1 knapsack problem                               |
+
+("Wlg" = without loss of generality: maximizing $f$ is the same as minimizing $-f$.)
+
+** Unconstrained vs constrained
+
+- In unconstrained optimization, simply optimize $f(\mathbf{X})$ over some domain for
+  $\mathbf{X} = [x_1, \dots, x_n]^\top$.
+- For constrained optimization,
+  - optimize $f(\mathbf{X})$
+  - subject to
+    - $g_i(\mathbf{x}) = c_i,\ i = 1, \dots, n$ (equality constraints)
+    - $h_j(\mathbf{x}) \le d_j,\ j = 1, \dots, m$ (inequality constraints)
+- Other types of constraints can also be specified (e.g., uniqueness).
+- Constraints define "feasible" (all constraints satisfied) and "infeasible" (at least
+  one constraint violated) regions.
+- The optimum must occur within the feasible region.
+
+** Single vs multi-objective
+
+| Single objective                                                                       | Multi-objective                                                                                              |
+|----------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------|
+| Optimize only one function $f(\mathbf{X})$.                                            | Involves two or more objective functions $\mathbf{f}(\mathbf{X}) = [f_1(\mathbf{X}), \dots, f_n(\mathbf{X})]^\top$. |
+| Either constrained or unconstrained optimization, as shown previously.                 | Often the functions "compete," preventing them from being combined.                                        |
+| Usually only care about finding one solution, unless there exist multiple, equivalent solutions. | Apply the concept of "dominance" to find a solution set.                                       |
+
+*** Pareto frontier
+
+#+CAPTION: The Pareto frontier (red) for two objectives f1 and f2. A and B are both on the frontier: A is better on f2, B is better on f1, so neither dominates the other. C is dominated (worse than both A and B on both objectives). From https://en.wikipedia.org/wiki/Pareto_efficiency
+#+ATTR_HTML: :width 550px
+[[file:pareto-frontier.png]]
+
+A solution /dominates/ another if it is at least as good on every objective and
+strictly better on at least one. The Pareto frontier is the set of non-dominated
+solutions; in the figure, $f_1(A) > f_1(B)$ while $f_2(A) < f_2(B)$, so the two
+represent different trade-offs rather than one being better.
+
+** Global vs local
+
+"Global vs local" can refer to the type of optimum found:
+
+#+CAPTION: Local and global maxima and minima of a one-dimensional function.
+#+ATTR_HTML: :width 550px
+[[file:global-vs-local-optima.png]]
+
+Or to the type of search being performed:
+
+- Local optimization tends to focus on searching around neighborhoods of candidate
+  solutions and taking small steps (e.g., hillclimbing).
+- Global optimization tends to focus on the entire search space and can be
+  - Deterministic
+  - Stochastic
+- The goal in local optimization is to find a local optimum.
+- The goal in global optimization is to find a global optimum.
+
+** Deterministic vs stochastic search
+
+| Deterministic                                                | Stochastic                                                      |
+|--------------------------------------------------------------+-----------------------------------------------------------------|
+| Applies rigorous mathematical properties of the problem.     | Applies randomness in the search process.                       |
+| Either guarantees or bounds the optimality of the solution found. | Incorporates heuristics related to the problem.            |
+|                                                              | Can sometimes guarantee optimality "in the limit."              |
+| *Examples:* linear programming, dynamic programming, branch-and-bound search | *Examples:* stochastic hillclimbing with multiple restarts, evolutionary algorithms, swarm-based algorithms |
+
+** Hill climbing
+
+#+CAPTION: Hill climbing from a starting point climbs to the nearest peak (a local maximum) and stops there, never reaching the global maximum. From Natural Computing Algorithms, p. 5.
+#+ATTR_HTML: :width 500px
+[[file:hill-climbing.png]]
+
+** Stochastic hill climbing
+
+Algorithm 1.1 (Hill Climbing Algorithm), from /Natural Computing Algorithms/, p. 4:
+
+#+begin_example
+Randomly generate a solution x;
+Calculate the objective function value f(x) for the solution;
+repeat
+    Randomly mutate solution;
+    if new solution is better than the current solution then
+        Replace the current solution with the new one
+    end
+until terminating condition;
+#+end_example
+
+This is local search with a single individual. The population-based methods below
+can be seen as running many of these in parallel and letting them share information.
+
+* A Taxonomy of Algorithms
+
+#+CAPTION: Where population-based methods sit within computational intelligence. Yellow boxes are the ones covered in this module.
+#+ATTR_HTML: :width 600px
+[[file:algorithm-taxonomy.png]]
+
+- Computational intelligence (or soft computing)
+  - Neural networks
+  - Population-based methods
+    - Evolutionary
+      - Genetic algorithm
+      - Differential evolution
+    - Swarm-based
+      - Particle swarm optimization
+      - Ant colony optimization
+  - Fuzzy systems
+
+(On the slide, the population-based branch is highlighted in yellow except for ant
+colony optimization, which is colored like neural networks and fuzzy systems, so it
+appears to be outside this module's focus.)
+
+* Natural Selection
+
+#+begin_quote
+Owing to this struggle for life, variations, however slight and from whatever cause
+proceeding, if they be in any degree profitable to the individuals of a species, in
+their infinitely complex relations to other organic beings and to their physical
+conditions of life, will tend to the preservation of such individuals, and will
+generally be inherited by the offspring. The offspring, also, will thus have a better
+chance of surviving, for, of the many individuals of any species which are
+periodically born, but a small number can survive. I have called this principle, by
+which each slight variation, if useful, is preserved, by the term *Natural
+Selection*.
+
+-- Charles Darwin, 1859, /On the Origin of Species by Means of Natural Selection, or
+the Preservation of Favored Races in the Struggle for Life/
+#+end_quote
+
+* Basic Evolutionary Process
+
+#+CAPTION: The evolutionary cycle: after initialization, the population goes through selection (producing parents), variety generation (producing offspring), and replacement, then loops. From Natural Computing Algorithms, p. 18.
+#+ATTR_HTML: :width 600px
+[[file:evolutionary-process-cycle.png]]
+
+Algorithm 2.1 (Evolutionary Algorithm), from /Natural Computing Algorithms/, p. 19:
+
+#+begin_example
+Initialize the population of candidate solutions;
+repeat
+    Select individuals (parents) for breeding from the current population;
+    Generate new individuals (offspring) from these parents;
+    Replace some or all of the current population with the newly generated individuals;
+until terminating condition;
+#+end_example
+
+** EC terminology
+
+Much of the evolutionary computation (EC) terminology is based on the "genetic
+algorithm."
+
+| Term       | Meaning                                                                                  |
+|------------+------------------------------------------------------------------------------------------|
+| Chromosome | A string of genetic material defining an individual                                      |
+| Gene       | A substring corresponding to a functional block                                          |
+| Allele     | A specific value a gene can take on                                                      |
+| Locus      | A specific location on the chromosome                                                    |
+| Genotype   | The set of genes on the chromosome                                                       |
+| Phenotype  | The functional expression of the genes on the chromosome                                 |
+| Population | A collection of individuals (chromosomes) competing for resources                        |
+| Crossover  | A process where portions of parent chromosomes are combined into a new offspring chromosome |
+| Mutation   | A modification process where portions of a chromosome are modified randomly              |
+| Fitness    | A measure of the quality/survivability of an individual in a population                  |
+| Diversity  | A measure of the variability of genetic material in a population                         |
+
+** Genetic algorithms for optimization
+
+Algorithm 3.1 (Canonical Genetic Algorithm), from /Natural Computing Algorithms/,
+p. 23:
+
+#+begin_example
+Determine how the solution is to be encoded as a genotype and define the fitness function;
+Create an initial population of genotypes;
+Decode each genotype into a solution and calculate the fitness of each of the
+    n solution candidates in the population;
+repeat
+    Select n members from the current population of encodings (the parents)
+        in order to create a mating pool;
+    repeat
+        Select two parents randomly from the mating pool;
+        With probability p_cross, perform a crossover process on the encodings
+            of the selected parent solutions, to produce two new (child) solutions;
+        Otherwise, crossover is not performed and the two children are
+            simply copies of their parents;
+        With probability p_mut, apply a mutation process to each element of
+            the encodings of the two child solutions;
+    until n new child solutions have been created;
+    Replace the old population with the newly created one (this constitutes a generation);
+until terminating condition;
+#+end_example
+
+* Evolution vs Swarming
+
+- Evolutionary methods are based on "survival of the fittest."
+- An alternative is to allow a population to explore collectively.
+- If there is no communication, the result is a random walk (or at best, random
+  hillclimbing with multiple restarts).
+- With communication, individuals can influence each other's search.
+
+#+CAPTION: Individuals moving independently with no communication: effectively a set of random walks. From Natural Computing Algorithms, p. 118.
+#+ATTR_HTML: :width 260px
+[[file:swarm-no-communication.png]]
+
+Swarm-based methods are based on "social interaction."
+
+- A swarm functions as a unit.
+- A swarm is distributed.
+- Agents in the swarm have no explicit model of the environment.
+- Agents determine behavior in the environment based entirely on perception.
+- Each agent is capable of adapting to the environment.
+- Adaptation is based not only on environmental influences, but on interactions with
+  other agents in the swarm.
+
+** Similarities and differences
+
+- Similarities
+  - Population based
+  - Individuals encode solutions
+  - Individuals initialized randomly
+  - Search involves updates to individual encodings
+- Differences
+  - Swarm-based methods do not emulate "breeding"
+  - Updates, however, are a blending of prior experience
+  - The convergence process is tied more to movement in space rather than
+    fitness-based selection
+
+** Popular swarm-based methods
+
+- The most common swarm-based methods come in one of two forms:
+  - Ant colony optimization (ACO)
+  - Particle swarm optimization (PSO)
+- Ant-based methods focus on foraging behavior.
+- Particle swarm-based methods focus on flocking behavior.
+- Each requires individuals in the swarm to be able to communicate with other
+  individuals.
+
+*** Foraging behavior of ants
+
+#+CAPTION: Ants routing around an obstacle between nest and food source. The shorter path around the left accumulates more ants (and pheromone) than the longer path on the right. From Natural Computing Algorithms, p. 144.
+#+ATTR_HTML: :width 380px
+[[file:ant-foraging.png]]
+
+Algorithm 9.1 (Ant Foraging Algorithm), from /Natural Computing Algorithms/, p. 146:
+
+#+begin_example
+Initialize pheromone trails to positive value;
+repeat
+    for each ant in turn do
+        Construct a solution;
+        Measure quality of solution;
+    end
+    Update pheromone trails via pheromone deposit and evaporation;
+until terminating condition;
+#+end_example
+
+*** Flocking behavior of swarms
+
+#+CAPTION: A particle swarm in two dimensions at (a) t = 0 and (b) t = 1. Each arrow is a particle's velocity; ŷ is the global best position. After one step the particles have moved toward ŷ. From Engelbrecht, Computational Intelligence, p. 295.
+#+ATTR_HTML: :width 600px
+[[file:pso-flocking.png]]
+
+*** Particle swarm optimization
+
+Algorithm 16.1 (/gbest/ PSO), from Engelbrecht, /Computational Intelligence/, p. 291:
+
+#+begin_example
+Create and initialize an n_x-dimensional swarm;
+repeat
+    for each particle i = 1, ..., n_s do
+        // set the personal best position
+        if f(x_i) < f(y_i) then
+            y_i = x_i;
+        end
+        // set the global best position
+        if f(y_i) < f(ŷ) then
+            ŷ = y_i;
+        end
+    end
+    for each particle i = 1, ..., n_s do
+        update the velocity
+        update the position
+    end
+until stopping condition is true;
+#+end_example
+
+Here $\mathbf{x}_i$ is particle $i$'s current position, $\mathbf{y}_i$ its personal
+best position, and $\hat{\mathbf{y}}$ the best position found by the whole swarm. The
+velocity and position update rules are given in the next lecture.
+
+** Fossil record (history)
+
+| Who                              | Year | Method                      |
+|----------------------------------+------+-----------------------------|
+| L. Fogel                         | 1962 | Evolutionary Programming    |
+| J. Holland                       | 1962 | Genetic Algorithms          |
+| I. Rechenberg & H.-P. Schwefel   | 1965 | Evolution Strategies        |
+| J. Koza                          | 1989 | Genetic Programming         |
+| M. Dorigo                        | 1992 | Ant Colony Optimization     |
+| J. Kennedy & R. Eberhart         | 1995 | Particle Swarm Optimization |
+| R. Storn & K. Price              | 1997 | Differential Evolution      |
+
+** Newer swarm-based methods
+
+| Bat Algorithm              | Bacterial Foraging Algorithm |
+| Bee Colony Optimization    | Brainstorm Algorithm         |
+| Crow Search                | Cuckoo Search                |
+| Glow Worm Algorithm        | Firefly Algorithm            |
+| Locust Swarm Optimization  | Fireworks Algorithm          |
+| Mushroom Reproduction      | Fish School Algorithm        |
+| Whale Optimization         | Fruit Fly Algorithm          |
+
+* Genetic Algorithm
+
+** Simple genetic algorithm
+
+#+begin_example
+genetic-algorithm
+    t ← 0;
+    initialize(P(t));
+    evaluate-fitness(P(t), f(t));
+    while not(terminatep()) do
+        t ← t + 1;
+        select(P(t−1), C(t));
+        recombine(C′(t), C(t));
+        mutate(C′(t), C(t));
+        evaluate-fitness(C′(t), f(t));
+        replace(P(t−1), C′(t), P(t));
+    enddo
+#+end_example
+
+$P(t)$ is the population at generation $t$, $C(t)$ the selected parents, and $C'(t)$
+the children produced from them by recombination and mutation. =replace= combines the
+old population and the children into the new population.
+
+** Discrete representation
+
+- The representation of an individual can use discrete values (binary, integer, or
+  any other system with a discrete set of values).
+- Example of a binary representation: the whole bit string is the /chromosome/; each
+  bit is a /gene/.
+
+| 1 | 0 | 1 | 0 | 0 | 0 | 1 | 1 |
+
+*** Genotype to phenotype
+
+The same 8-bit genotype =10100011= can be decoded into many phenotypes: an integer, a
+real number, a schedule, ... anything?
+
+- *Integer.* Read the bits as base 2:
+
+\[
+  1\cdot 2^7 + 0\cdot 2^6 + 1\cdot 2^5 + 0\cdot 2^4 + 0\cdot 2^3 + 0\cdot 2^2 + 1\cdot 2^1 + 1\cdot 2^0
+  = 128 + 32 + 2 + 1 = 163
+\]
+
+- *Real number*, e.g. a number between 2.5 and 20.5 using 8 binary digits. Scale the
+  integer value into the interval:
+
+\[
+  x = 2.5 + \frac{163}{256}(20.5 - 2.5) = 13.9609
+\]
+
+- *Schedule*, e.g. 8 jobs and 2 queues. Bit $j$ says which queue job $j$ goes to
+  (bit 1 means queue 2, bit 0 means queue 1):
+
+| Job   | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|-------+---+---+---+---+---+---+---+---|
+| Bit   | 1 | 0 | 1 | 0 | 0 | 0 | 1 | 1 |
+| Queue | 2 | 1 | 2 | 1 | 1 | 1 | 2 | 2 |
+
+** Real-valued representation
+
+- A natural encoding.
+- If the solution we are looking for is a list of real-valued numbers, then encode it
+  as a list of real-valued numbers! (i.e., not as a string of 1's and 0's)
+
+\[
+  \mathbf{x} = \begin{bmatrix} x_1 \\ x_2 \\ \vdots \\ x_n \end{bmatrix},\quad x_i \in \mathbb{R}
+\]
+
+** Selection
+
+*** Fitness proportionate selection
+
+- Selecting an individual is probabilistic.
+- Selection is with replacement (thus individuals can be picked more than once).
+- Probabilities are determined in proportion to fitness:
+
+\[
+  P(sel = x_i) = \frac{f(x_i)}{\sum_{j=1}^{|\mathbf{P}|} f(x_j)}
+\]
+
+where $\mathbf{P}$ is the population. This is often called /roulette-wheel/ selection:
+each individual gets a slice of the wheel sized by its share of the total fitness.
+
+*** Tournament selection
+
+- Select $k$ random individuals, without replacement.
+- Take the best.
+- $k$ is called the {{{hl(blue,tournament size)}}}.
+
+#+CAPTION: Tournament with k = 3: three individuals (f = 3, 5, 8) are drawn from the population and the fittest (f = 8) wins.
+#+ATTR_HTML: :width 600px
+[[file:tournament-selection.png]]
+
+Larger $k$ means more selection pressure: the weak individuals rarely win when they
+have to beat many others.
+
+*** Rank-order selection
+
+- Selecting an individual is probabilistic and with replacement.
+- Probabilities are based solely on the rank (based on fitness) of an individual in
+  the ordered list.
+- Let $\eta^+ = \max(f(x_i))$ and $\eta^- = \min(f(x_i))$. Then
+
+\[
+  P(sel = x_i) = \frac{1}{|\mathbf{P}|}\left(\eta^+ - (\eta^+ - \eta^-)\frac{i - 1}{|\mathbf{P}| - 1}\right)
+\]
+
+where $i$ is the individual's rank (1 = best). The probability falls linearly from
+$\eta^+/|\mathbf{P}|$ for the best to $\eta^-/|\mathbf{P}|$ for the worst, so only
+the ordering matters, not how far apart the fitness values are.
+
+** Crossover (discrete)
+
+- Each chromosome is cut into $n + 1$ pieces, which are recombined (i.e., $n = 1$
+  gives one cut and two pieces).
+  - One-point crossover
+  - Two-point crossover
+  - $n$-point crossover
+  - Uniform crossover
+
+One-point crossover (cut after the third gene):
+
+| Parent 1 | a | b | c | d | e | f | g | h |
+| Parent 2 | A | B | C | D | E | F | G | H |
+|----------+---+---+---+---+---+---+---+---|
+| Child    | a | b | c | D | E | F | G | H |
+
+Uniform crossover (each gene independently taken from one parent or the other):
+
+| Parent 1 | a | b | c | d | e | f | g | h |
+| Parent 2 | A | B | C | D | E | F | G | H |
+|----------+---+---+---+---+---+---+---+---|
+| Child    | a | b | C | d | E | f | g | H |
+
+** Real-valued crossover
+
+Intermediate recombination (arithmetic crossover): given two parents, one child is
+created by averaging them gene by gene.
+
+| Parent 1 | a         | b         | c         | d         | e         | f         | g         | h         |
+| Parent 2 | A         | B         | C         | D         | E         | F         | G         | H         |
+|----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------+-----------|
+| Child    | (a+A)/2   | (b+B)/2   | (c+C)/2   | (d+D)/2   | (e+E)/2   | (f+F)/2   | (g+G)/2   | (h+H)/2   |
+
+** Mutation (discrete)
+
+Mutation typically occurs with probability $p_m$ per gene. For a bit string, mutating
+a gene flips it:
+
+| Before | 1 | 0 | 0 | 1 | 0 | 1 | 1 | 0 |
+| After  | 1 | 0 | *1* | 1 | 0 | 1 | 1 | 0 |
+
+(The third gene was mutated from 0 to 1.)
+
+** Real-valued mutation
+
+- Perturb values by adding some random noise to each parameter.
+- Often, a Gaussian/normal distribution $\mathcal{N}(0, \sigma_i)$ is used, where
+  - 0 is the mean value
+  - $\sigma$ is the standard deviation
+  - $x_i' = x_i + \mathcal{N}(0, \sigma_i)$
+
+** Order-based mutation (swap)
+
+Randomly select two different genes and swap them. Used when the chromosome is a
+permutation (e.g., an ordering of cities or jobs), where flipping a single value
+would produce an invalid individual.
+
+| Before | 7 | 3 | *1* | 8 | 2 | 4 | *6* | 5 |
+| After  | 7 | 3 | *6* | 8 | 2 | 4 | *1* | 5 |
+
+** Replacement
+
+- *Generational:* construct a whole new population and replace the previous one in the
+  next generation.
+- *Steady-state:* select a small number of replacements (e.g., 2) for the next
+  generation.
+- *Elitism:* retain the $n$ best members of the population.
+- *Endogenous:* let resource availability determine survival.
+
+* Differential Evolution
+
+- A more recent population-based algorithm.
+- Invented by Storn and Price in 1996 (the history slide gives 1997).
+- Focused on real-valued optimization problems.
+- Formulation (assuming minimization): for an objective function
+  $f : \mathbf{X} \subseteq \mathbb{R}^D \to \mathbb{R}$, find
+  $\mathbf{x}^* \in \mathbf{X}$ such that
+  $f(\mathbf{x}^*) \le f(\mathbf{x}),\ \forall \mathbf{x} \in \mathbf{X}$.
+
+** Pseudocode
+
+#+begin_example
+Set t ← 0
+Initialize control parameters α and β
+Initialize population C(t)
+While not terminatep() do
+    For each x(t) ∈ C(t) do
+        Evaluate fitness f(x(t))
+        Create donor vector v(t) via mutation
+        Create offspring vector u(t) via crossover
+        If u(t) ≤ x(t) then
+            Add u(t) to C(t+1)
+        Else
+            Add x(t) to C(t+1)
+        t ← t + 1
+Return best individual in C(t)
+#+end_example
+
+The comparison "$\mathbf{u}(t) \le \mathbf{x}(t)$" means "the offspring is at least as
+fit as the parent," i.e. $f(\mathbf{u}(t)) \le f(\mathbf{x}(t))$. Each parent competes
+only with its own offspring. $\alpha$ is the crossover probability and $\beta$ the
+mutation scale factor.
+
+** Initialization
+
+- Optimization occurs over $D$ dimensions (thus $D$ parameters need to be evaluated).
+- Specify lower/upper bounds for each parameter:
+
+\[
+  x_j^L \le x_j \le x_j^R
+\]
+
+- Randomly select initial parameter values uniformly on the intervals
+  $[x_j^L, x_j^R]$.
+
+** Mutation
+
+Mutation proceeds by generating a /donor vector/ from a set of trial vectors:
+
+- For a given vector $\mathbf{x}$, select three vectors $\mathbf{x}^1, \mathbf{x}^2,
+  \mathbf{x}^3$ such that they are all distinct.
+- The first of these, $\mathbf{x}^1$, is referred to as the "target" vector.
+- Calculate the weighted difference of two of the vectors and add it to the third:
+
+\[
+  \mathbf{v} = \mathbf{x}^1 + \beta(\mathbf{x}^2 - \mathbf{x}^3)
+\]
+
+- Select $\beta \in [0, 2]$.
+
+#+CAPTION: Geometry of DE mutation on a fitness landscape (contours around the optimum x*). The difference x_{i2}(t) - x_{i3}(t) is scaled by β and added to the target x_{i1}(t) to give the donor/trial vector u_i(t).
+#+ATTR_HTML: :width 600px
+[[file:de-mutation-geometry.png]]
+
+The difference between two population members automatically adapts the step size:
+when the population is spread out, steps are large; as it converges, the differences
+(and so the steps) shrink.
+
+** Crossover (binomial)
+
+- Generate an offspring vector as a combination of the donor vector and a member of
+  the population.
+- Elements are selected using a "binomial" crossover where the selection probability
+  is $\alpha$:
+
+\[
+  u_j =
+  \begin{cases}
+    x_j & \text{if } \operatorname{rand}(0,1) \le \alpha \\
+    v_j & \text{if } \operatorname{rand}(0,1) > \alpha
+  \end{cases}
+\]
+
+- Select the offspring vector only if it is an improvement over the original vector.
+
+#+CAPTION: Geometry of binomial crossover in two dimensions: the offspring u_i(t) takes some coordinates from the parent x_i(t) and the rest from the donor vector, so it lands on a corner of the box they span.
+#+ATTR_HTML: :width 600px
+[[file:de-crossover-geometry.png]]
+
+** Specifying DE strategies
+
+- A variety of strategies exist for implementing DE.
+- Strategies are denoted as DE/$x$/$y$/$z$, where
+  - $x$ denotes how the target vector is selected
+  - $y$ denotes how many difference vectors are used
+  - $z$ denotes the crossover method
+
+*** DE/rand/1/$z$
+
+- The target vector, $\mathbf{x}_1(t)$, is selected at random from the population.
+- Only one difference vector is generated.
+- Any crossover method can be used, as indicated by the unspecified $z$.
+- Then
+
+\[
+  \mathbf{u}(t) = \mathbf{x}_1(t) + \beta(\mathbf{x}_2(t) - \mathbf{x}_3(t))
+\]
+
+*** DE/best/1/$z$
+
+- The target vector is selected as the best individual $\hat{\mathbf{x}}(t)$ in the
+  current population.
+- Only one difference vector is generated.
+- Any crossover method can be used, as indicated by the unspecified $z$.
+- Then
+
+\[
+  \mathbf{u}(t) = \hat{\mathbf{x}}(t) + \beta(\mathbf{x}_2(t) - \mathbf{x}_3(t))
+\]
+
+*** DE/rand/$n_v$/$z$
+
+- A target vector is selected from the current population at random.
+- Multiple difference vectors ($n_v$) are used.
+- Any crossover operator can be used.
+- Then
+
+\[
+  \mathbf{u}(t) = \mathbf{x}_1(t) + \beta \sum_{k=1}^{n_v} \big(\mathbf{x}_{2,k}(t) - \mathbf{x}_{3,k}(t)\big)
+\]
+
+*** DE/rand-to-best/$n_v$/$z$
+
+- Combines both "rand" and "best" selection of two target vectors.
+- Then
+
+\[
+  \mathbf{u}(t) = \gamma\hat{\mathbf{x}}(t) + (1 - \gamma)\mathbf{x}_1(t) + \beta \sum_{k=1}^{n_v} \big(\mathbf{x}_{2,k}(t) - \mathbf{x}_{3,k}(t)\big)
+\]
+
+- Here $\gamma \in [0, 1]$ controls the greediness of selection ($\gamma = 1$ is
+  DE/best, $\gamma = 0$ is DE/rand).
+
+*** DE/current-to-best/$1 + n_v$/$z$
+
+- Combines "best" selection of the target vector and the current parent vector.
+- Forces one of the difference vectors to use the best in the population.
+- Then
+
+\[
+  \mathbf{u}(t) = \mathbf{x}(t) + \beta\big(\hat{\mathbf{x}}(t) - \mathbf{x}_1(t)\big) + \beta \sum_{k=1}^{n_v} \big(\mathbf{x}_{2,k}(t) - \mathbf{x}_{3,k}(t)\big)
+\]
+
+| Strategy                   | Base vector                                   | Difference vectors          |
+|----------------------------+-----------------------------------------------+-----------------------------|
+| DE/rand/1                  | random $\mathbf{x}_1$                         | 1                           |
+| DE/best/1                  | best $\hat{\mathbf{x}}$                       | 1                           |
+| DE/rand/$n_v$              | random $\mathbf{x}_1$                         | $n_v$                       |
+| DE/rand-to-best/$n_v$      | $\gamma\hat{\mathbf{x}} + (1-\gamma)\mathbf{x}_1$ | $n_v$                   |
+| DE/current-to-best/$1+n_v$ | current parent $\mathbf{x}$                   | $1 + n_v$ (one uses $\hat{\mathbf{x}}$) |
+
+* Evolutionary Programming
+
+- Invented by Lawrence Fogel in 1962.
+- Emphasis is placed on {{{hl(blue,phenotypic (behavioral) evolution)}}}, rather than
+  genotypic (structural) evolution.
+- Major differences (from the genetic algorithm):
+  - No fixed-size representation
+  - No crossover
+  - Focus is on mutation
+
+** Selection
+
+- Let $\mu$ be the current size of the population.
+- Let $\lambda$ be the number of offspring generated.
+- $(\mu + \lambda)$ selection: select $\mu$ survivors from the combination of the
+  $\mu + \lambda$ parents and offspring.
+- $(\mu, \lambda)$ selection: generate $\lambda > \mu$ offspring and select the $\mu$
+  best from those offspring only.
+
+$(\mu + \lambda)$ is elitist (a good parent can survive indefinitely); $(\mu,
+\lambda)$ throws every parent away each generation.
+
+** EP pseudocode
+
+#+begin_example
+t ← 0
+Initialize strategy parameters
+Initialize P(t) with μ individuals
+For each x_i(t) in P(t) do
+    Evaluate fitness, f(x_i(t))
+While not terminatep()
+    t ← t + 1
+    Create λ offspring through selection and mutation
+    Evaluate fitness of each of the offspring
+    Generate new population P(t+1)
+#+end_example
+
+** Original application: finite state transducer
+
+#+CAPTION: A three-state finite state transducer. Each edge is labeled input/output: e.g. from A, input 0 moves to B and outputs β.
+#+ATTR_HTML: :width 420px
+[[file:fst-state-diagram.png]]
+
+The same machine as a transition table:
+
+| Current state | A | A | B | B | C | C |
+| Input symbol  | 0 | 1 | 0 | 1 | 0 | 1 |
+|---------------+---+---+---+---+---+---|
+| Next state    | B | A | B | C | B | A |
+| Output symbol | β | β | γ | α | β | γ |
+
+- Present a population of finite state transducers to a sequence of symbols (defining
+  the environment).
+- Sequences are based on observation.
+- Observe the output string generated by the FST. Each element in the string
+  "predicts" the next input.
+- The fitness function evaluates the ability and worth of the prediction.
+- New machines are generated through random mutation.
+
+** Mutating FSDs
+
+Six modes of mutation for finite state transducers:
+
+1. Change an output symbol
+2. Swap input symbol
+3. Change a state transition
+4. Add a state to the FSD
+5. Delete an existing state from the FSD
+6. Change the initial state
+
+(The slide title says "FSDs"; this is the same finite state device/transducer.)
+
+* Genetic Programming
+
+- Invented by John Koza in 1989.
+- Applies concepts of the genetic algorithm to evolve computer programs (thus
+  phenotypic, like EP).
+- Representation is typically based either on parse trees (e.g., LISP S-expressions)
+  or a linear sequence of instructions (e.g., 3-op code).
+
+** Terminals and non-terminals
+
+- Symbols are divided into terminals (T) and non-terminals (NT).
+- The terminal set comprises the set of inputs, constants, and any zero-argument
+  functions.
+- The non-terminal set comprises statements, operators, and functions.
+- Follow three concepts:
+  - *Sufficiency:* $T \cup NT$ is capable of solving all target problems.
+  - *Parsimony:* $|T|$ and $|NT|$ are kept as small as possible (reduces the search
+    space).
+  - *Closure:* all members of NT return a valid result on all inputs (e.g., protected
+    division).
+
+** Fitness evaluation
+
+- Since GP applies to programs, generate "fitness cases" as a collection of problems
+  (data sets) for the program to solve.
+- Compute fitness based on the ability of the generated programs to solve the
+  problems.
+- Can be a percentage of correct fitness cases or a calculation based on error.
+- Can incorporate other factors, such as program complexity/size (regularization), to
+  avoid {{{hl(red,"code bloat")}}}.
+
+** Parse tree representation
+
+- Consider the expression
+
+\[
+  ((\neg d_0 \land \neg d_1) \lor (d_0 \land d_1))
+\]
+
+- This can be rewritten in prefix form (a la LISP) as follows:
+
+#+begin_example
+(OR (AND (NOT d0) (NOT d1)) (AND d0 d1))
+#+end_example
+
+- The parse tree is shown below. (The expression is XNOR, true when $d_0 = d_1$.)
+
+#+CAPTION: Parse tree for (OR (AND (NOT d0) (NOT d1)) (AND d0 d1)).
+#+ATTR_HTML: :width 380px
+[[file:parse-tree.png]]
+
+** Parse tree initialization
+
+- Let the /depth/ of a node be the number of edges traversed from the root to that
+  node.
+- *Grow method*
+  - At each node in the tree, select from NT with probability $P_{NT}$ and from T
+    otherwise.
+  - If the depth limit is reached, only select from T.
+- *Full method*
+  - Until the specified depth limit is reached, select from NT. Otherwise select
+    from T.
+- *Ramped half-and-half method*
+  - For each depth up to some max depth, generate half using Grow and half using
+    Full.
+
+Full produces complete trees of exactly the maximum depth; Grow produces trees of
+varying shape and size. Ramped half-and-half mixes both across depths to get a
+diverse initial population.
+
+** Parse tree operators
+
+- Mutation:
+  - Select a node and generate a subtree using one of the initialization strategies
+    (grow or full).
+  - Randomly select a node and replace it from T or NT.
+  - Swap branches.
+  - Prune.
+- Crossover: swap subtrees.
+
+#+CAPTION: Subtree crossover between two parents (top). The red arrow links the subtrees chosen for swapping (blue boxes). The child at the bottom mixes material from the first parent (peach nodes) and the second parent (yellow nodes) and is the XNOR tree from above.
+#+ATTR_HTML: :width 480px
+[[file:parse-tree-operators.png]]
+
+** Linear representation
+
+- *3-op code*
+  - Assume a set of registers $(a, b, c, d, e)$.
+  - Use the =op r1 r2= format.
+  - Treat each row together for crossover, and each part of the triple for mutation.
+- *Program structure*
+  - Assume the header, footer, and return are not modified.
+  - Assume a standard return register (e.g., =a=).
+
+| 3-op code  | Meaning     |
+|------------+-------------|
+|            | HEADER      |
+| PLUS b c   | a = b + c   |
+| MULT a b   | a = a * b   |
+| PLUS a d   | a = a + d   |
+| MINUS a e  | a = a - e   |
+|            | FOOTER      |
+|            | RETURN      |
+
+Each instruction writes its result into the return register =a=, so the program above
+computes $a = (b + c)\,b + d - e$.
+
+** Linear initialization
+
+1. Randomly choose the program length (2 ... max-length).
+2. Copy the pre-defined header to the start of the individual.
+3. Initialize and add instructions:
+   - Randomly choose an operator from NT.
+   - Randomly assign a register or constant from T.
+4. Copy the pre-defined footer to the end of the individual.
+5. Copy the pre-defined return to the end of the individual.
+
+** Linear operators
+
+Treat like a genetic algorithm.
+
+- Serialize the code block.
+- Mutation:
+  - Random change of operator or operand
+  - Swap 3-op blocks within the program
+  - Insert a new 3-op block
+  - Delete a 3-op block
+- Crossover: keep 3-op blocks protected (never cut inside an instruction) and apply
+  any linear crossover operator.
+
+** Example: truck backer-upper
+
+Goal: to bring the midpoint of the rear of the trailer to the target point $(0, 0)$ on
+the loading dock. The cab is connected to the trailer via a pivot.
+
+#+CAPTION: The truck backer-upper problem. (x, y) is the rear of the trailer, Φ_t the trailer angle, Φ_c the cab angle, and θ the steering angle the controller must output.
+#+ATTR_HTML: :width 550px
+[[file:truck-backer-upper.png]]
+
+*** A learned (evolved) solution
+
+The controller found by genetic programming, as a LISP S-expression. =%= is protected
+division, =IFLTZ= is "if less than zero," =DIFF= is the cab-trailer angle difference,
+and =TANG= the trailer angle.
+
+#+begin_example
+(%  (+ (+ (IFLTZ Y Y
+            (+ (%  (+ (+ (+ (+ (+ (IFLTZ DIFF Y (% Y TANG))
+                                  (- DIFF X))
+                               (+ (- -0.0728 Y) (% Y TANG)))
+                            (- DIFF X))
+                         (+ (- -0.0728 Y)
+                            (IFLTZ DIFF Y (% Y TANG))))
+                      (% Y TANG))
+                   TANG)
+               (-  (%  (%  (+ (+ (IFLTZ Y Y (% Y TANG))
+                                 (- TANG X))
+                              (+ (- -0.0728 Y) (% Y TANG)))
+                           ) TANG) TANG)   X)))
+         (- DIFF X)
+       )
+       (+ (+ (+ (+ (+ (IFLTZ DIFF Y (% Y TANG))
+                      (- DIFF X))
+                   (+ (- -0.0728 Y) (% Y TANG)))
+                (- DIFF X)
+             )
+             (+ (- -0.0728 Y) (% Y TANG))
+          )
+          (% Y TANG)))
+    TANG)
+#+end_example
+
+Evolved programs like this are typically correct but bloated and hard to read: the
+same subexpressions ((% Y TANG), (- DIFF X), (+ (- -0.0728 Y) (% Y TANG))) are
+repeated many times, which is the "code bloat" the fitness-evaluation slide warns
+about.

@@ -1,0 +1,872 @@
+#+TITLE: 4 Device Management
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-02
+#+TAGS: operating-systems, io, buffering, disk-scheduling, raid, disk-cache
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Slides: [[file:Device Management.pdf][Device Management (PDF)]]: Adiesha Liyana Ralalage
+
+*Textbook:* Stallings Chapter 11.
+
+In this series of lectures we look at how the OS manages devices: first the
+different I/O devices and how their functions are organized, then the design issues
+and objectives.
+
+* I/O Devices
+
+** Categories of I/O Devices
+External devices that engage in I/O with computer systems can be roughly grouped
+into three categories:
+
+| Category         | Suitable for communicating with | Examples                                       |
+| Human readable   | The computer user               | Printers, terminals, video display, keyboard, mouse |
+| Machine readable | Electronic equipment            | Disk drives, USB disks, sensors, etc.          |
+| Communication    | Remote devices                  | Modems, digital line drivers                   |
+
+** Differences in I/O Devices
+Devices differ in a number of areas:
+
+| Area                  | Difference                                                                                                   |
+| Data rate             | There may be differences of several orders of magnitude between the data transfer rates                      |
+| Application           | The use to which a device is put has an influence on the software (and on OS policies)                       |
+| Complexity of control | The effect on the operating system is filtered by the complexity of the I/O module that controls the device |
+| Unit of transfer      | Data may be transferred as a stream of bytes or characters, or in larger blocks                              |
+| Data representation   | Different data encoding schemes are used by different devices                                                |
+| Error conditions      | The nature of errors, the way they are reported, their consequences, and the available range of responses differ from one device to another |
+
+#+CAPTION: Figure 11.1 Typical I/O Device Data Rates (keyboard and mouse around $10^2$ bps, up to Gigabit Ethernet at $10^9$ bps)
+#+ATTR_HTML: :width 600px :alt Figure 11.1 Typical I/O Device Data Rates
+[[file:fig-11-1-typical-io-device-data-rates.png]]
+
+These differences make a uniform and consistent approach to I/O, both from the
+point of view of the operating system and from the point of view of user processes,
+difficult to achieve.
+
+* Organization of the I/O Function
+
+Three techniques for performing I/O:
+
+- *Programmed I/O*
+  - The processor issues an I/O command on behalf of a process to an I/O module;
+    that process then {{{hl(red,busy waits)}}} for the operation to be completed
+    before proceeding.
+- *Interrupt-driven I/O*
+  - The processor issues an I/O command on behalf of a process
+    - If *non-blocking*: the processor continues to execute instructions from the
+      process that issued the I/O command
+    - If *blocking*: the next instruction the processor executes is from the OS,
+      which will put the current process in a blocked state and schedule another
+      process
+- *Direct Memory Access (DMA)*
+  - The CPU hands the whole job to a separate DMA module. It sends a single block
+    read command, which tells the DMA module the device, the memory address, the
+    word count, and the direction (read or write). Then the CPU goes off to do
+    other work.
+  - The DMA module moves the {{{hl(green,entire block directly between the device
+    and memory)}}}, so the data never passes through the CPU.
+  - When the whole block is done, the DMA module sends {{{hl(green,one interrupt)}}}.
+    The CPU reads the DMA status to confirm success and continues.
+
+#+CAPTION: Figure C.1 Three Techniques for Input of a Block of Data: (a) programmed I/O, (b) interrupt-driven I/O, (c) direct memory access
+#+ATTR_HTML: :width 600px :alt Figure C.1 Three Techniques for Input of a Block of Data
+[[file:fig-c-1-three-techniques-for-input-of-a-block.png]]
+
+The flowcharts in words:
+- *(a) Programmed I/O*: issue read command to I/O module (CPU $\to$ I/O); read
+  status of I/O module (I/O $\to$ CPU); check status, looping back while "not
+  ready" (error condition exits); when ready, read word from I/O module
+  (I/O $\to$ CPU); write word into memory (CPU $\to$ memory); if not done, repeat.
+- *(b) Interrupt-driven I/O*: issue read command, then *do something else*; the
+  I/O module interrupts; read status, check, read word, write word into memory;
+  repeat until done. The CPU still moves every word.
+- *(c) DMA*: issue read *block* command to the I/O module, then do something
+  else; on the interrupt, read status of the DMA module (DMA $\to$ CPU); next
+  instruction.
+
+** I/O Techniques
+
+|                                         | No interrupts  | Use of interrupts         |
+| I/O-to-memory transfer through processor | Programmed I/O | Interrupt-driven I/O      |
+| Direct I/O-to-memory transfer           |                | Direct memory access (DMA) |
+
+** Evolution of the I/O Function
+1. Processor directly controls a peripheral device
+2. A controller or I/O module is added
+3. Same configuration as step 2, but now interrupts are employed
+4. The I/O module is given direct control of memory via DMA
+5. The I/O module is enhanced to become a separate processor, with a specialized
+   instruction set tailored for I/O
+6. The I/O module has a local memory of its own and is, in fact, a computer in its
+   own right
+
+** DMA
+
+The DMA module has a *data count*, *data register*, and *address register*
+(connected to the data lines and address lines), and *control logic* with
+request-to-DMA, acknowledge-from-DMA, interrupt, read and write lines.
+
+#+CAPTION: Figure 11.2 Typical DMA Block Diagram
+#+ATTR_HTML: :width 450px :alt Figure 11.2 Typical DMA Block Diagram
+[[file:fig-11-2-typical-dma-block-diagram.png]]
+
+The DMA module can be placed in the system in several ways:
+- *(a) Single-bus, detached DMA*: processor, DMA, I/O modules and memory all share
+  one bus
+- *(b) Single-bus, integrated DMA-I/O*: the DMA logic is integrated with one or
+  more I/O modules, so a transfer between DMA and I/O does not use the system bus
+- *(c) I/O bus*: the DMA module sits on the system bus and connects to the I/O
+  modules via a separate I/O bus
+
+#+CAPTION: Figure 11.3 Alternative DMA Configurations
+#+ATTR_HTML: :width 450px :alt Figure 11.3 Alternative DMA Configurations
+[[file:fig-11-3-alternative-dma-configurations.png]]
+
+[The slide shows only the diagram; the configuration descriptions follow Stallings
+§11.2.]
+
+* Design Objectives
+
+| Efficiency                                                                  | Generality                                                                                   |
+| Major effort in I/O design                                                  | Desirable to handle all devices in a uniform manner                                          |
+| Important because I/O operations often form a bottleneck                    | Applies to the way processes view I/O devices and the way the OS manages I/O devices and operations |
+| Most I/O devices are extremely slow compared with main memory and the processor | Diversity of devices makes it difficult to achieve true generality                        |
+| The area that has received the most attention is disk I/O                   | Use a hierarchical, modular approach to the design of the I/O function                       |
+
+** Logical Structure: Layers
+- The main idea is that the OS doesn't handle I/O in one big chunk of code. It
+  stacks *layers*.
+- The top layers think in simple, human-friendly terms ("read the file
+  report.txt") and work slowly in computer time.
+- The bottom layers think in hardware terms (registers, interrupts) and must
+  respond in microseconds.
+- Each layer turns a request from the layer above into something a little more
+  concrete and passes it down.
+
+| (a) Local peripheral device | (b) Communications port    | (c) File system        |
+| User processes              | User processes             | User processes         |
+| Logical I/O                 | Communication architecture | Directory management   |
+|                             |                            | File system            |
+|                             |                            | Physical organization  |
+| Device I/O                  | Device I/O                 | Device I/O             |
+| Scheduling & control        | Scheduling & control       | Scheduling & control   |
+| Hardware                    | Hardware                   | Hardware               |
+
+#+CAPTION: Figure 11.4 A Model of I/O Organization
+#+ATTR_HTML: :width 450px :alt Figure 11.4 A Model of I/O Organization
+[[file:fig-11-4-model-of-io-organization.png]]
+
+* Buffering
+
+To avoid overheads and inefficiencies, it is sometimes convenient to perform input
+transfers in advance of requests being made, and to perform output transfers some
+time after the request is made.
+
+| Block-oriented device                                  | Stream-oriented device                                                              |
+| Stores information in blocks that are usually of fixed size | Transfers data in and out as a stream of bytes                                |
+| Transfers are made one block at a time                 | No block structure                                                                  |
+| Possible to reference data by its block number         | Terminals, printers, communications ports, mouse and other pointing devices, and most other devices that are not secondary storage are examples |
+| Disks and USB keys are examples                        |                                                                                     |
+
+#+CAPTION: Figure 11.5 I/O Buffering Schemes (input): (a) no buffering, (b) single, (c) double, (d) circular
+#+ATTR_HTML: :width 400px :alt Figure 11.5 I/O Buffering Schemes (input)
+[[file:fig-11-5-io-buffering-schemes.png]]
+
+** No Buffer
+Without a buffer, the OS directly accesses the device when it needs: data goes
+from the I/O device straight into the user process.
+
+** Single Buffer
+- The simplest type of support that the operating system can provide
+- When a user process issues an I/O request, the OS assigns a buffer in the
+  *system portion* of main memory to the operation
+  - I/O device $\xrightarrow{\text{In}}$ OS buffer $\xrightarrow{\text{Move}}$ user process
+
+Block-oriented single buffering:
+- Input transfers are made to the system buffer
+- *Reading ahead / anticipated input*
+  - Is done in the expectation that the block will eventually be needed
+  - When the transfer is complete, the process moves the block into user space and
+    immediately requests another block
+- Approach generally provides a speedup compared to the lack of system buffering
+  - The user process can be processing one block of data while the next block is
+    being read in
+  - The OS is able to swap the process out because the input operation is taking
+    place in system memory rather than user process memory
+- Disadvantages:
+  - Complicates the logic in the operating system
+  - Swapping logic is also affected
+
+*** Single Buffering for Stream-Oriented I/O
+- Can be used in a *line-at-a-time* fashion or a *byte-at-a-time* fashion
+- Line-at-a-time operation is appropriate for scroll-mode terminals (dumb terminals)
+  - With this form of terminal, user input is one line at a time, with a carriage
+    return signaling the end of a line
+  - Output to the terminal is similarly one line at a time
+- Byte-at-a-time operation is used on forms-mode terminals, when each keystroke is
+  significant, and for many other peripherals, such as sensors and controllers
+
+** Double Buffer
+- Assigning *two* system buffers to the operation
+- A process now transfers data to or from one buffer while the operating system
+  empties or fills the other buffer
+- Also known as *buffer swapping*
+
+*** Performance Analysis
+- $C$ = the computation time that intervenes between input requests
+- $T$ = time for the I/O device to transfer one block
+- $M$ = time required to move the data from the system buffer to user memory
+
+| Scheme           | Time per block                         | Notes                               |
+| No buffering     | $C + T$                                |                                     |
+| Single buffering | $\max(C, T) + M$                       | $M \ll T$, and $\max(C,T) + M < T + C$ |
+| Double buffering | $\max(C + M, T) \approx \max(C, T)$    | $\max(C,T) \le \max(C,T) + M < T + C$ |
+
+Interpretation of double buffering:
+- If $C \le T$: the I/O device is slower, so the CPU finishes early and waits a
+  little, but the device is kept busy. (Full-speed device operation is possible.)
+- If $C > T$: the process is slower; the device has to wait after it fills the
+  next buffer.
+- In either case, {{{hl(green,double buffering increases throughput by overlapping
+  computation and I/O.)}}}
+
+** Circular Buffer
+- Double buffering may be inadequate if the process performs rapid bursts of I/O.
+  In this case the problem can often be alleviated by using more than two buffers.
+- When more than two buffers are used, the collection of buffers is itself referred
+  to as a *circular buffer*
+- Each individual buffer is one unit in the circular buffer
+
+* Magnetic Disks
+
+- A disk is a circular *platter* constructed of metal or of plastic coated with
+  magnetized material.
+- Data are recorded on and later retrieved from the disk via a conducting coil
+  named the *head*.
+- During a read or write operation, the head is stationary while the platter
+  rotates beneath it.
+
+** Data Organization
+- Each platter has two surfaces that you can write or read
+- Each surface gets a head
+- The platter rotates and the head reads from the location it points to
+- Each surface contains a set of rings called *tracks*
+  - There are thousands of tracks per surface
+  - Each track is the same width as the head
+  - Tracks are separated by (intertrack) gaps
+- A *sector* (geometric sector) is a small wedge of the surface
+  - This divides the tracks into smaller chunks
+  - Each sector contains a fixed amount of storage, typically 512 B
+  - Usually sectors are of fixed length
+  - Data are transferred to and from the disk in sectors
+  - Sectors are divided by the *intersector gaps*
+- The same track position on every platter forms a *cylinder*; the read-write heads
+  (one per surface) sit on arms attached to a boom and all move together
+
+#+CAPTION: Disk data layout: tracks, sectors, intertrack and intersector gaps; platters, spindle, heads and cylinder
+#+ATTR_HTML: :width 400px :alt Disk data layout
+[[file:disk-data-layout.png]]
+
+** Constant Angular Velocity (CAV)
+- A fixed point near the center of the rotating disk rotates slower (in linear
+  speed) than a bit on the outside
+- Therefore, bits near the center of a track are spaced more closely than bits
+  closer to the outside
+  - Then you can read with *constant angular velocity*: every track has the same
+    number of sectors, and the disk spins at a fixed rate
+- *Advantage:* blocks of data can be directly addressed by track and sector. To
+  move the head from its current location to a specific address, it only takes a
+  short movement of the head to a specific track and a short wait for the proper
+  sector to spin under the head.
+- *Disadvantage:* the amount of data that can be stored on the long outer tracks is
+  the same as what can be stored on the short inner tracks.
+- Because the *density*, in bits per linear inch, increases in moving from the
+  outermost track to the innermost track, disk storage capacity in a
+  straightforward CAV system is limited by the maximum recording density that can
+  be achieved on the innermost track.
+
+#+CAPTION: (a) Constant angular velocity
+#+ATTR_HTML: :width 300px :alt Constant angular velocity disk layout
+[[file:disk-constant-angular-velocity.png]]
+
+** Multiple Zone Recording
+- To increase the density, modern hard disk systems use *multiple zone recording*:
+  the surface is divided into a number of concentric zones (16 is typical)
+- Within a zone, the number of bits per track is constant
+- Zones farther from the center contain more sectors than zones closer to the
+  center
+- Allows for greater overall storage capacity at the expense of somewhat more
+  complex circuitry
+- When you go from one zone to another, timing changes for reads and writes
+- Still, the platter spins at a constant speed
+
+#+CAPTION: (b) Multiple zone recording
+#+ATTR_HTML: :width 350px :alt Multiple zone recording disk layout
+[[file:disk-multiple-zone-recording.png]]
+
+** Formatting
+- Some means is needed to locate sector positions within a track
+- There must be some starting point on the track, and a way of identifying the
+  start and end of each sector
+- These requirements are handled by means of *control data* recorded on the disk
+- Thus, the disk is formatted with some extra data used only by the disk drive and
+  not accessible to the user
+
+** Sector vs Block vs Cluster
+
+| Layer                      | Term    | Managed by                  | Typical size            | Description                                                         |
+| Hardware                   | Sector  | Disk hardware               | 512 B or 4 KB           | Smallest physical readable/writable unit on the disk                |
+| File system (Unix-like)    | Block   | File system (e.g. ext4, XFS) | 1 KB--8 KB (usually 4 KB) | Logical unit the OS uses to manage files                          |
+| File system (Windows-like) | Cluster | File system (e.g. FAT, NTFS) | 4 KB--64 KB            | A group of one or more blocks or sectors; smallest allocation unit for a file |
+
+* Disk Scheduling
+
+- Over the last 40 years, the increase in the speed of processors and main memory
+  has far outpaced that for disk access.
+- The result is disks are currently at least {{{hl(red,four orders of magnitude
+  slower than main memory)}}}.
+- The performance of the disk storage subsystem is of vital concern, and much
+  research has gone into schemes for improving that performance.
+
+** Disk Performance Parameters
+The actual details of disk I/O operation depend on the:
+- Computer system
+- Operating system
+- Nature of the I/O channel and disk controller hardware
+
+Timing of a disk I/O transfer:
+1. *Wait for device.* The process waits in a queue until the disk drive is free,
+   because another request may be using it.
+2. *Wait for channel.* Once the device is assigned, there can be a further wait if
+   several drives share one I/O channel. The drive is reserved for this request,
+   but the path to memory isn't free yet.
+3. *Seek.* The arm moves the head to the right track.
+4. *Rotational delay.* The head waits for the start of the right sector to spin
+   underneath it.
+5. *Data transfer.* The sector passes under the head, and the data is actually read
+   or written.
+
+The device is busy from the wait for channel through the data transfer.
+
+#+CAPTION: Figure 11.6 Timing of a Disk I/O Transfer
+#+ATTR_HTML: :width 600px :alt Figure 11.6 Timing of a Disk I/O Transfer
+[[file:fig-11-6-timing-of-disk-io-transfer.png]]
+
+- When the disk drive is operating, the disk is rotating at constant speed.
+- To read or write, the head must be positioned at the desired track and at the
+  beginning of the desired sector on that track.
+- Track selection involves moving the head in a *movable-head* system or
+  electronically selecting one head on a *fixed-head* system.
+- On a movable-head system, the time it takes to position the head at the track is
+  known as *seek time*.
+- The time it takes for the beginning of the sector to reach the head is known as
+  *rotational delay*.
+- The sum of the seek time and the rotational delay equals the *access time*:
+  \[
+  \text{access time} = \text{seek time} + \text{rotational delay}
+  \]
+
+*** Seek Time
+- The time required to move the disk arm to the required track
+- Consists of two key components:
+  - The initial startup time
+  - The time taken to traverse the tracks that must be crossed once the access arm
+    is up to speed
+- *Settling time*: time after positioning the head over the target track until
+  track identification is confirmed
+- Much improvement comes from smaller and lighter disk components
+- A typical average seek time on contemporary hard disks is under 10 ms
+
+*** Rotational Delay
+- The time required for the addressed area of the disk to rotate into a position
+  where it is accessible by the read/write head
+- Disks rotate at speeds ranging from 3,600 rpm (for handheld devices such as
+  digital cameras) up to 15,000 rpm
+
+** Example: Why Order Matters
+Let's do some calculations. Average seek $T_s = 4$ ms, $r = 7500$ rpm, 512-byte
+sectors, 500 sectors per track. A file of roughly 1.28 MB occupies 2500 sectors.
+How long to read it if it is:
+
+1. *Compacted* (stored contiguously on 5 adjacent tracks) $\to$ {{{hl(green,64 ms)}}}
+2. *Randomly put* (sectors scattered over the disk) $\to$ {{{hl(red,20 s)}}}
+
+Working (the slide gives only the results; this follows Stallings §11.5):
+- One rotation takes $60/7500$ s $= 8$ ms, so average rotational delay is 4 ms
+- Reading one sector takes $8/500 = 0.016$ ms
+- Compacted: first track $= 4 + 4 + 8 = 16$ ms (seek, rotational delay, read
+  the full track). The remaining 4 tracks need no seek: $4 + 8 = 12$ ms each.
+  Total $= 16 + 4 \times 12 = 64$ ms.
+- Random: each sector costs $4 + 4 + 0.016 = 8.016$ ms, so
+  $2500 \times 8.016 = 20{,}040$ ms $\approx 20$ s.
+
+It is clear that the order in which we read sectors has a tremendous effect on I/O
+performance. Thus it is worthwhile to examine ways in which the performance of disk
+I/O can be improved over that achieved with purely random access to the disk.
+
+** Disk Scheduling Policies
+- Suppose we maintain a queue of I/O requests for each device.
+- If we selected items from the queue in random order, then we can expect that the
+  tracks to be visited will occur randomly, giving poor performance. This is called
+  *random scheduling* (useful as a benchmark for analysis and simulation).
+
+*Running example:* the queue holds requests for tracks
+
+\[
+55,\ 58,\ 39,\ 18,\ 90,\ 160,\ 150,\ 38,\ 184
+\]
+
+The head starts at track 100, and the disk has 200 tracks total (0--199).
+
+#+CAPTION: Figure 11.7 Comparison of Disk Scheduling Algorithms (see Table 11.3)
+#+ATTR_HTML: :width 450px :alt Figure 11.7 Comparison of Disk Scheduling Algorithms
+[[file:fig-11-7-disk-scheduling-comparison.png]]
+
+*** First-In, First-Out (FIFO)
+- Processes requests in sequential order
+- Fair to all processes
+- Approximates random scheduling in performance if there are many processes
+  competing for the disk
+
+Order: 100 $\to$ 55 $\to$ 58 $\to$ 39 $\to$ 18 $\to$ 90 $\to$ 160 $\to$ 150 $\to$ 38 $\to$ 184.
+
+*** Priority (PRI)
+- Control of the scheduling is outside the control of disk management software
+- Goal is not to optimize disk utilization but to meet other objectives
+- Short batch jobs and interactive jobs are given higher priority
+- Provides good interactive response time
+- Longer jobs may have to wait an excessively long time
+- A poor policy for database systems
+
+*** Shortest Service Time First (SSTF)
+- Select the disk I/O request that requires the least movement of the disk arm from
+  its current position
+- Always choose the minimum seek time
+- Since the arm can move in two directions, a random tie-breaking algorithm may be
+  used to resolve cases of equal distances
+
+Order: 100 $\to$ 90 $\to$ 58 $\to$ 55 $\to$ 39 $\to$ 38 $\to$ 18 $\to$ 150 $\to$ 160 $\to$ 184.
+
+*** SCAN
+- Also known as the *elevator algorithm*
+- The arm moves in one direction at a time: SCAN sweeps one way, then reverses and
+  serves requests on the way back
+  - Satisfies all outstanding requests until it reaches the last track in that
+    direction, then the direction is reversed
+- Favors jobs whose requests are for tracks nearest to both innermost and outermost
+  tracks, and favors the latest-arriving jobs that are located in the current sweep
+  direction
+
+Order (starting toward increasing track numbers): 100 $\to$ 150 $\to$ 160 $\to$ 184
+$\to$ 90 $\to$ 58 $\to$ 55 $\to$ 39 $\to$ 38 $\to$ 18.
+
+[As in the textbook table, the arm reverses at the last request (184) rather than
+running out to track 199; this variant is sometimes called LOOK.]
+
+*** C-SCAN (Circular SCAN)
+- Restricts scanning to one direction only
+- When the last track has been visited in one direction, the arm is returned to the
+  opposite end of the disk, and the scan begins again
+
+Order (increasing direction): 100 $\to$ 150 $\to$ 160 $\to$ 184, return, then 18
+$\to$ 38 $\to$ 39 $\to$ 55 $\to$ 58 $\to$ 90.
+
+*** Results (Table 11.3)
+
+| FIFO (from 100) |           | SSTF (from 100) |           | SCAN (from 100, increasing) |           | C-SCAN (from 100, increasing) |           |
+| Next track      | Traversed | Next track      | Traversed | Next track                  | Traversed | Next track                    | Traversed |
+|-----------------+-----------+-----------------+-----------+-----------------------------+-----------+-------------------------------+-----------|
+| 55              |        45 | 90              |        10 | 150                         |        50 | 150                           |        50 |
+| 58              |         3 | 58              |        32 | 160                         |        10 | 160                           |        10 |
+| 39              |        19 | 55              |         3 | 184                         |        24 | 184                           |        24 |
+| 18              |        21 | 39              |        16 | 90                          |        94 | 18                            |       166 |
+| 90              |        72 | 38              |         1 | 58                          |        32 | 38                            |        20 |
+| 160             |        70 | 18              |        20 | 55                          |         3 | 39                            |         1 |
+| 150             |        10 | 150             |       132 | 39                          |        16 | 55                            |        16 |
+| 38              |       112 | 160             |        10 | 38                          |         1 | 58                            |         3 |
+| 184             |       146 | 184             |        24 | 18                          |        20 | 90                            |        32 |
+|-----------------+-----------+-----------------+-----------+-----------------------------+-----------+-------------------------------+-----------|
+| *Avg seek*      |      55.3 | *Avg seek*      |      27.5 | *Avg seek*                  |      27.8 | *Avg seek*                    |      35.8 |
+
+Total tracks traversed: FIFO 498, SSTF 248, SCAN 250, C-SCAN 322 (each divided by
+the 9 requests gives the average seek length). For C-SCAN the 166-track jump
+from 184 back to 18 is counted as a seek.
+
+*** N-step-SCAN
+- With SSTF, SCAN, and C-SCAN, it is possible the arm may not move for a
+  considerable period
+  - For example, if one or a few processes have high access rates to one track,
+    they can monopolize the entire device by repeated requests to that track
+    ({{{hl(red,arm stickiness)}}})
+- Thus, we can segment the request queue:
+  - Segments the disk request queue into subqueues of length $N$
+  - Subqueues are processed one at a time, using SCAN
+  - While a queue is being processed, new requests must be added to some other queue
+  - If fewer than $N$ requests are available at the end of a scan, all of them are
+    processed with the next scan
+- Large $N$ approaches SCAN; $N = 1$ is FIFO [Stallings]
+
+*** FSCAN
+- Uses two subqueues
+- When a SCAN begins, all of the requests are in one of the queues, with the other
+  empty
+- During the scan, all new requests are put into the other queue
+- Service of new requests is deferred until all of the old requests have been
+  processed
+
+*** Summary (Table 11.2)
+
+| Name                                   | Description                                               | Remarks                                |
+|----------------------------------------+-----------------------------------------------------------+----------------------------------------|
+| /Selection according to requestor/     |                                                           |                                        |
+| Random                                 | Random scheduling                                         | For analysis and simulation            |
+| FIFO                                   | First in first out                                        | Fairest of them all                    |
+| PRI                                    | Priority by process                                       | Control outside of disk queue management |
+| LIFO                                   | Last in first out                                         | Maximize locality and resource utilization |
+| /Selection according to requested item/ |                                                          |                                        |
+| SSTF                                   | Shortest service time first                               | High utilization, small queues         |
+| SCAN                                   | Back and forth over disk                                  | Better service distribution            |
+| C-SCAN                                 | One way with fast return                                  | Lower service variability              |
+| N-step-SCAN                            | SCAN of $N$ records at a time                             | Service guarantee                      |
+| FSCAN                                  | N-step-SCAN with $N$ = queue size at beginning of SCAN cycle | Load sensitive                      |
+
+* RAID
+
+- The rate of improvement of secondary storage device performance has been
+  staggeringly low compared to the speed of main memory and processor.
+- The disk storage system has been the focus of concern in improving the overall
+  computer system.
+- Disk storage designers recognized that if one component can only be pushed so far,
+  then they should look at gains by using multiple parallel components.
+  - Same idea as with multi-core processors.
+- In the case of disk storage this leads to the development of arrays of disks that
+  operate independently and in parallel.
+
+*RAID*: *Redundant Array of Independent Disks*.
+
+Key points:
+- With multiple disks, separate I/O requests can be handled in parallel, as long as
+  the data required reside on separate disks.
+- Further, a single I/O request can be executed in parallel if the block of data to
+  be accessed is distributed across multiple disks.
+
+RAID combines multiple physical disks into one logical unit. Data is distributed
+across these disks in various ways (striping, mirroring, parity) to achieve
+{{{hl(green,performance gains\, fault tolerance\, or both)}}}.
+
+** RAID Characteristics
+RAID consists of seven levels, zero through six. The design architectures share
+three characteristics:
+1. RAID is a set of physical disk drives viewed by the operating system as a
+   *single logical drive*
+2. Data are distributed across the physical drives of an array in a scheme known as
+   *striping*
+3. Redundant disk capacity is used to store *parity* information, which guarantees
+   data recoverability in case of a disk failure
+
+(Characteristics 2 and 3 do not hold for every level: RAID 0 has no redundancy, and
+RAID 1 uses mirroring rather than parity.)
+
+- The term was originally coined in a paper by a group of researchers at the
+  University of California at Berkeley
+  - The paper outlined various configurations and applications and introduced the
+    definitions of the RAID levels
+- The strategy employs multiple disk drives and distributes data in such a way as to
+  enable simultaneous access to data from multiple drives
+  - Improves I/O performance and allows easier incremental increases in capacity
+- The unique contribution is to effectively address the need for redundancy
+- Makes use of stored parity information that enables the recovery of data lost due
+  to a disk failure
+
+#+CAPTION: Figure 11.8 RAID Levels (page 1 of 2): (a) RAID 0, (b) RAID 1, (c) RAID 2
+#+ATTR_HTML: :width 600px :alt Figure 11.8 RAID Levels (page 1 of 2)
+[[file:fig-11-8-raid-levels-1.png]]
+
+#+CAPTION: Figure 11.8 RAID Levels (page 2 of 2): (d) RAID 3, (e) RAID 4, (f) RAID 5, (g) RAID 6
+#+ATTR_HTML: :width 450px :alt Figure 11.8 RAID Levels (page 2 of 2)
+[[file:fig-11-8-raid-levels-2.png]]
+
+** Write Penalty
+*Write penalty* is the number of physical disk I/Os needed to complete one *small*
+logical write, meaning a write that changes a single strip (ignoring any controller
+cache).
+
+| RAID level | Write penalty                               | Why                                                                 |
+| RAID 0     | 1$\times$                                   | Just write the data: no redundancy                                  |
+| RAID 1     | 2$\times$ writes, but no computation of parity bits | Data written to both disks: simple duplication                |
+| RAID 4     | 4                                           | Read old data strip and old parity strip, write new data and new parity (2 reads + 2 writes) |
+| RAID 6     | 6                                           | Read old data and both old parity blocks, compute new parity, write new data and both parity blocks |
+
+[The slide table lists only RAID 0 and RAID 1; the RAID 4 and RAID 6 rows collect
+numbers given on their own slides below.]
+
+** RAID Level 0 (Nonredundant)
+- Not a true RAID because it {{{hl(red,does not include redundancy)}}} to improve
+  performance or provide data protection
+- User and system data are distributed across all of the disks in the array
+- The logical disk is divided into *strips*
+  - With 4 disks: strips 0, 1, 2, 3 go on disks 0, 1, 2, 3; strips 4--7 form the
+    next row; and so on
+
+*Strip vs stripe:*
+- A *strip* is a chunk of data written to one disk in the RAID array.
+- A *stripe* is the set of strips (one per disk) that are written at the same
+  offset across all disks.
+- Analogy: imagine a book (your data) being printed across pages (disks).
+  - Each strip = a paragraph printed on one page.
+  - Each stripe = all the paragraphs (strips) printed at the same level across
+    multiple pages.
+  - So a stripe is a horizontal band made of one strip from each disk.
+
+*Visualization* (RAID 0, 4 disks, 64 KB strips), file = 384 KB = 6 strips A1--A6:
+
+| Stripe         | Disk 0 | Disk 1 | Disk 2  | Disk 3  |
+| 1              | A1     | A2     | A3      | A4      |
+| 2 (partial)    | A5     | A6     | [empty] | [empty] |
+
+- The advantage of this layout is that if a single I/O request consists of multiple
+  logically contiguous strips, then up to $n$ strips for that request can be handled
+  in parallel, greatly reducing the I/O transfer time.
+- RAID 0 improves throughput, as we can read/write in parallel.
+- However, RAID 0 has {{{hl(red,lower availability than using a single drive)}}}.
+  Why?
+
+*** Availability of RAID 0
+- Define *availability* (or reliability) as the probability that /all your data/ is
+  accessible and intact.
+- If a single disk has a probability of working (uptime) of
+  $P_{\text{single}} = 1 - p$, where $p$ = probability that a disk fails
+- For an $n$-disk RAID 0, all disks must be working for the array to work.
+- Then the probability of the array functioning is (assuming disk failures are
+  independent):
+  \[
+  P_{\text{RAID0}} = (1 - p)^n
+  \]
+- $(1 - p)^n < (1 - p)$ for all $n > 1$
+- The chance of failure increases as you add more disks to RAID 0.
+
+This RAID configuration is important for applications that require performance and
+capacity over improved reliability.
+
+** RAID Level 1 (Mirrored)
+- Redundancy is achieved by the simple expedient of *duplicating* all the data
+- Each logical strip is mapped to two separate physical disks, so every disk in the
+  array has a mirror disk that contains the same data
+- When a drive fails, the data may still be accessed from the second drive
+- Principal disadvantage is the cost
+
+*** RAID 1 Implications
+- A read request can be serviced by either of the two disks that contains the
+  requested data, whichever one involves the minimum seek time plus rotational
+  latency.
+- A write request requires both corresponding strips to be updated, but this can be
+  done in parallel.
+- The write performance is dictated by the slower of the two writes.
+- Write penalty for RAID 1 is 2 (because of the duplication).
+- Recovery from a failure is simple.
+  - When a drive fails, the data may still be accessed from the second drive.
+
+*** Pros and Cons
+- Disadvantage
+  - Cost: it needs twice the disk space of the logical disk it supports.
+- Advantages:
+  - In a transaction-oriented environment, RAID 1 can achieve high I/O request rates
+    if the bulk of the requests are reads.
+  - The performance of RAID 1 could be double that of RAID 0, because we have two
+    copies.
+  - But if a substantial fraction of these requests are WRITEs, then we may not see
+    a huge improvement.
+  - RAID 1 may also provide improved performance over RAID 0 for data
+    transfer-intensive applications with a high percentage of reads.
+    - The application can split each read request so both disk members participate.
+  - Maximum number of disk failures tolerated is $N$, as long as paired mirrors do
+    not fail at the same time.
+
+** RAID Level 2 (Redundancy through Hamming Code)
+- Makes use of a *parallel access* technique
+- Uses *bit-level* strips
+- A *Hamming code* is used for error correction
+- Effective choice in an environment in which many disk errors occur
+- Disks: $N + m$ ($N$ = number of data disks, $m$ = parity disks)
+- Usually the *stripe* size is 1 byte or a nibble; the strip is 1 bit
+  - In the following example the stripe is a *nibble* (4 bits): data disks
+    $b_0..b_3$, parity disks $f_0(b), f_1(b), f_2(b)$
+- If you have $k$ data bits, the number of parity bits $r$ needed under Hamming
+  code can be calculated by
+  \[
+  2^r \ge k + r + 1
+  \]
+  - For $k = 4$ it gives $r = 3$, since $8 \ge 8$
+
+*** Example: Hamming Code (7, 4)
+Data $D3\,D2\,D1\,D0 = 1\,0\,1\,1$. Place them into positions, with parity bits at
+the power-of-two positions:
+
+| Pos  | 1  | 2  | 3  | 4  | 5  | 6  | 7  |
+| Bits | P1 | P2 | D3 | P4 | D2 | D1 | D0 |
+| Value | ? | ?  | 1  | ?  | 0  | 1  | 1  |
+
+Now compute each parity bit so that {{{hl(green,each parity group has even
+parity)}}}:
+- *P1* covers bits 1, 3, 5, 7: $P1 \oplus 1 \oplus 0 \oplus 1 = 0 \Rightarrow P1 = 0$
+- *P2* covers bits 2, 3, 6, 7: $P2 \oplus 1 \oplus 1 \oplus 1 = 0 \Rightarrow P2 = 1$
+- *P4* covers bits 4, 5, 6, 7: $P4 \oplus 0 \oplus 1 \oplus 1 = 0 \Rightarrow P4 = 0$
+
+Result: P1 P2 D3 P4 D2 D1 D0 = *0 1 1 0 0 1 1*.
+
+- We can *correct* 1-bit errors
+- We can *detect* 2-bit errors but cannot recover the data
+
+*** RAID 2 Implications
+- RAID 2 requires fewer disks than RAID 1
+- The number of redundant disks is proportional to the log of the number of data
+  disks
+- When issuing a single read, all the disks are accessed simultaneously
+  - The array controller looks at the data and the parity bits, corrects if there
+    is a one-bit error, and sends the data to the requesting party
+- Write penalty is high: each write requires writing the data bits and the parity
+  bits
+- Can tolerate 1 disk failure
+
+** RAID Level 3 (Bit-Interleaved Parity)
+- Uses *byte-level* strips
+- Requires only a *single redundant disk*, no matter how large the disk array:
+  $N + 1$ disks
+- Employs parallel access, with data distributed in small strips
+- Can achieve very high data transfer rates
+
+*** Example
+Here the strip is 4 bits (a nibble) and the stripe is 4 nibbles:
+$b_0 = 1101$, $b_1 = 1000$, $b_2 = 1011$, $b_3 = 1111$. The parity is the XOR of the
+corresponding bits:
+
+| Bit $i$ | $b_0$ | $b_1$ | $b_2$ | $b_3$ | $p(b)[i]$                              |
+| 0       | 1     | 1     | 1     | 1     | $1 \oplus 1 \oplus 1 \oplus 1 = 0$     |
+| 1       | 1     | 0     | 0     | 1     | $1 \oplus 0 \oplus 0 \oplus 1 = 0$     |
+| 2       | 0     | 0     | 1     | 1     | $0 \oplus 0 \oplus 1 \oplus 1 = 0$     |
+| 3       | 1     | 0     | 1     | 1     | $1 \oplus 0 \oplus 1 \oplus 1 = 1$     |
+
+So $p(b) = 0001$. If one disk fails, each strip can be computed again by XORing the
+surviving strips with the parity.
+
+*** RAID 3 Implications
+- Each write updates all data disks and the parity disk in parallel; parity is
+  computed from the new data, so no reads are needed.
+- Because data are striped in very small strips, RAID 3 can achieve very high data
+  transfer rates.
+- On the other hand, only one I/O request can be executed at a time.
+  - In a transaction-oriented environment, performance suffers.
+- Can tolerate 1 disk failure.
+
+** RAID Level 4 (Block-Level Parity)
+- Uses *block-level* striping with a *dedicated parity disk*
+- Makes use of an *independent access* technique
+  - Each member disk operates independently
+- One disk holds parity for each stripe: $P(0\text{-}3), P(4\text{-}7), \dots$
+- Can tolerate one disk failure
+- A bit-by-bit parity strip is calculated across corresponding strips on each data
+  disk, and the parity bits are stored in the corresponding strip on the parity disk
+- Because strips are large, a small read touches just one disk, so different disks
+  can serve different requests at once
+- Strip size is typically tens to hundreds of KB (64 to 512 KB *per strip* is
+  common in practice)
+
+For 4 blocks $D_0, D_1, D_2, D_3$, the parity block is
+\[
+P[i] = D_0[i] \oplus D_1[i] \oplus D_2[i] \oplus D_3[i]
+\]
+
+- Involves a *write penalty of 4*:
+  - Read the old user strip and the old parity strip, then write the new data and
+    the new parity values (2 reads + 2 writes)
+  - New parity $= P_{\text{old}} \oplus D_{\text{old}} \oplus D_{\text{new}}$
+    [Stallings], which is why only the old data and old parity are needed
+- {{{hl(red,The parity disk can be a bottleneck)}}}
+  - The parity disk must be consulted for every data write [the slide says "reads
+    and writes"; reads only need the parity disk when recovering from a failure]
+
+** RAID Level 5 (Block-Level Distributed Parity)
+- Similar to RAID 4 but distributes the parity strips across all disks
+- Typical allocation is a *round-robin* scheme
+  - With 5 disks: P(0-3) on disk 4, P(4-7) on disk 3, P(8-11) on disk 2,
+    P(12-15) on disk 1, P(16-19) on disk 0
+- The loss of any one disk does not result in data loss
+- The distribution of parity strips across all drives avoids the potential I/O
+  bottleneck of the single parity disk found in RAID 4
+- Parity is *distributed*
+
+** RAID Level 6 (Dual Redundancy)
+- Similar to RAID 5
+- Two different parity calculations are carried out and stored in separate blocks on
+  different disks: $N + 2$ disks
+  - P and Q are two different data check algorithms
+- Can tolerate *2* disk failures
+- Distributed parity
+- Provides extremely high data availability
+  - Three disks would have to fail within the MTTR (mean time to repair) interval to
+    cause data to be lost
+- Incurs a substantial write penalty (6) because each write affects two parity
+  blocks
+  - Reading old data + both old parity blocks, computing new parity, and writing new
+    data + both parity blocks
+
+** RAID Levels Summary (Table 11.4)
+
+| Category          | Level | Description                         | Disks required | Data availability                                          | Large I/O data transfer capacity                                 | Small I/O request rate                                                  |
+|-------------------+-------+-------------------------------------+----------------+------------------------------------------------------------+------------------------------------------------------------------+-------------------------------------------------------------------------|
+| Striping          |     0 | Nonredundant                        | $N$            | Lower than single disk                                     | Very high                                                        | Very high for both read and write                                       |
+| Mirroring         |     1 | Mirrored                            | $2N$           | Higher than RAID 2, 3, 4, or 5; lower than RAID 6          | Higher than single disk for read; similar to single disk for write | Up to twice that of a single disk for read; similar to single disk for write |
+| Parallel access   |     2 | Redundant via Hamming code          | $N + m$        | Much higher than single disk; comparable to RAID 3, 4, or 5 | Highest of all listed alternatives                              | Approximately twice that of a single disk                               |
+| Parallel access   |     3 | Bit-interleaved parity              | $N + 1$        | Much higher than single disk; comparable to RAID 2, 4, or 5 | Highest of all listed alternatives                              | Approximately twice that of a single disk                               |
+| Independent access |    4 | Block-interleaved parity            | $N + 1$        | Much higher than single disk; comparable to RAID 2, 3, or 5 | Similar to RAID 0 for read; significantly lower than single disk for write | Similar to RAID 0 for read; significantly lower than single disk for write |
+| Independent access |    5 | Block-interleaved distributed parity | $N + 1$       | Much higher than single disk; comparable to RAID 2, 3, or 4 | Similar to RAID 0 for read; lower than single disk for write    | Similar to RAID 0 for read; generally lower than single disk for write  |
+| Independent access |    6 | Block-interleaved dual distributed parity | $N + 2$  | Highest of all listed alternatives                         | Similar to RAID 0 for read; lower than RAID 5 for write          | Similar to RAID 0 for read; significantly lower than RAID 5 for write   |
+
+$N$ = number of data disks; $m$ proportional to $\log N$.
+
+* Disk Cache
+
+- *Cache memory* is a memory that is smaller and faster than main memory and that is
+  interposed between main memory and the processor
+- Reduces average memory access time by exploiting the principle of locality
+- A *disk cache* is a {{{hl(green,buffer in main memory)}}} for disk sectors
+- Contains a copy of some of the sectors on the disk
+
+When an I/O request is made for a particular sector, a check is made to determine
+if the sector is in the disk cache:
+- *If YES*: the request is satisfied via the cache
+- *If NO*: the requested sector is read into the disk cache from the disk
+
+** Design Issues
+- How can we deliver the data in the cache to the process?
+  - Bring the data from the cache to the memory assigned to the user process, or
+  - Use shared memory by passing a pointer
+- What is the replacement strategy?
+  - LRU (Least Recently Used)
+  - LFU (Least Frequently Used)
+
+** Least Recently Used (LRU)
+- The most commonly used algorithm that deals with the design issue of replacement
+  strategy
+- The block that has been in the cache the longest with no reference to it is
+  replaced
+- A stack of pointers references the cache
+  - The most recently referenced block is on the top of the stack
+  - When a block is referenced or brought into the cache, it is placed on the top
+    of the stack
+  - We can use a doubly linked list so that we can remove an element from the
+    middle and push it to the top
+
+** Least Frequently Used (LFU)
+- The block that has experienced the fewest references is replaced
+- A counter is associated with each block
+- The counter is incremented each time the block is accessed
+- When replacement is required, the block with the smallest count is selected

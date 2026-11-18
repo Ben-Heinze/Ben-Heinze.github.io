@@ -1,0 +1,100 @@
+#+TITLE: Parsing Lecture PDFs into Notes
+#+AUTHOR: Ben Heinze
+#+STARTUP: noindent
+
+Standing directions for turning the PDFs dropped in =temp/= into wiki notes.
+When asked to "parse the PDFs in temp", follow this file; the request only
+needs to say which section/lecture folder each PDF belongs to.
+
+* 1. Figure out where each PDF goes
+- The request names the destination (e.g. =os/lectures=, =ai/ml/lectures=).
+  If it doesn't and the title doesn't make it obvious, ask.
+- Lecture pages are numbered folders: =content/<section>/lectures/<N>-<slug>/index.org=.
+  - ML: lecture N = week N ("CSCI 447 Week 10" goes to =10-...=). The page may
+    already exist with my own in-class notes in it.
+  - OS: the next free number after the existing lectures.
+- If the page doesn't exist, scaffold it with =just new-page "<N> <Title>"
+  <parent> "<tags>"= (e.g. =just new-page "12 Swarm-based Algorithms"
+  ai/ml/lectures "machine-learning, week-12"=). Run =new-page= one at a time,
+  never in parallel: it rewrites =nav.json= and rebuilds.
+- Move the PDF from =temp/= into the lecture folder. Use the deck's real name
+  (e.g. rename =week_12.pdf= to =CSCI 447 Week 12.pdf=).
+
+* 2. Extract the text
+- =just parse-pdf "<path to pdf>"= writes =parsed_pdfs/<name>.txt=. Each line
+  is prefixed with font size and x offset: the largest size is the slide title,
+  and x offsets give bullet nesting.
+- Math fonts often drop the variable letters, so the text dump alone is not enough.
+
+* 3. Look at every slide
+- Render the slides and view each one, because equations, diagrams and labels
+  are often missing from the dump. Poppler isn't in the dev shell, so use nix:
+  #+begin_src sh
+  nix shell nixpkgs#poppler-utils -c pdftoppm -png -r 80 -f 1 -l 10 "<pdf>" <scratch>/p
+  #+end_src
+- =python3 pdftext.py "<pdf>" --forms --pages N= also pulls diagram labels.
+
+* 4. Write the notes
+** Thoroughness
+- Cover *every* slide: definitions, bullets, algorithms (numbered steps or
+  pseudocode blocks), equations (LaTeX =\[ \]= / =$ $=), tables, worked examples.
+  Don't summarize detail away.
+- Rebuild equations from the rendered slides, not from the dump.
+- *Never delete my own notes* already on the page. Fix typos, move each note
+  under its matching slide heading, and mark it "From lecture:".
+
+** Images
+- Any diagram, figure, plot or picture that can't be shown faithfully as org
+  text, tables or LaTeX gets cropped out and placed as a PNG.
+  - Crop just the figure (not the whole slide unless the slide is the figure),
+    at 150-200 dpi: =pdftoppm -png -r 150 -x X -y Y -W W -H H=, or =pdfimages=
+    for embedded rasters, or =magick= to crop.
+  - View each crop to check it.
+  - Save it in the lecture folder with a descriptive kebab-case name. Numbered
+    textbook figures follow =fig-11-4-model-of-io-organization.png=.
+  - Place with:
+    #+begin_example
+    #+CAPTION: Figure 11.4 Model of I/O Organization
+    #+ATTR_HTML: :width 600px
+    [[file:fig-11-4-model-of-io-organization.png]]
+    #+end_example
+- Skip purely decorative photos.
+
+** Style
+- Keep the standard header block from =new-page=. Match the look of existing
+  lecture pages (e.g. =ai/ml/lectures/8-multilayer-networks=,
+  =os/lectures/3-file-management=): org headings per topic, tables, and the
+  ={{{hl(color,text)}}}= highlight macro for key points.
+- Right after the header, link the slides:
+  - ML: =Slides: [[file:CSCI 447 Week 12.pdf][Week 12: Swarm-based Algorithms (PDF)]]=
+  - OS: =Slides: [[file:Device Management.pdf][Device Management (PDF)]]: Adiesha Liyana Ralalage=,
+    then a =*Textbook:* Stallings Chapter N.= line.
+- =#+DATE:= is the lecture date. =#+TAGS:= goes right after it:
+  hyphenated slugs separated by commas. Always include the section tag
+  (=machine-learning= / =operating-systems=), plus =week-N= for ML, plus topic
+  tags. Check =just list-tags= first and reuse existing names.
+- American spelling.
+
+** Accuracy
+- If a slide has an obvious error, write it as shown and add a note with the correction.
+- Anything added that isn't on the slides (textbook background, my own
+  explanation) must be marked as such.
+
+* 5. Update the lecture index
+Add a row for each new lecture to the table in =content/<section>/lectures/index.org=
+(ML: =| Week N (date) | N Title --- topic, topic, ... |=).
+
+* 6. Verify
+#+begin_src sh
+timeout 900 emacs --batch -l publish.el --eval "(org-publish-all t)" 2>&1 | grep -iE 'error|warn'
+#+end_src
+Make sure =public/<path>/index.html= exists and references every image.
+Concurrent builds can collide on a lock; if that happens, retry.
+
+* 7. Finish
+- =temp/= should be empty of PDFs afterward.
+- Don't commit unless asked.
+- Report per PDF: the page, the sections, how many images, the slide errors
+  flagged, and anything that couldn't be reconstructed.
+- With several PDFs, do one subagent per PDF in parallel (after creating any
+  new pages serially), each given this file.

@@ -592,7 +592,7 @@ One wrinkle worth knowing: `#+TAGS:` is also a real Org keyword, which interacti
 
 ## Turning a Lecture PDF into Notes
 
-Slide decks and handouts arrive as PDFs. `just parse-pdf` dumps one to text so you can write notes against it instead of squinting at a viewer:
+Slide decks and handouts arrive as PDFs. Drop them in `temp/`; the full step-by-step workflow (where each goes, viewing slides, cropping figures, style, verification) lives in [`pdf-parsing.org`](pdf-parsing.org). `just parse-pdf` dumps one to text so you can write notes against it instead of squinting at a viewer:
 
 ```bash
 just parse-pdf "unparsed_pdfs/Week 5 Notes.pdf"        # → parsed_pdfs/Week 5 Notes.txt

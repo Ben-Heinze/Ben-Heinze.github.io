@@ -83,6 +83,10 @@
               {
                 "label": "11 Population-based Algorithms",
                 "href": "/ai/ml/lectures/11-population-based-algorithms/index.html"
+              },
+              {
+                "label": "12 Swarm-based Algorithms",
+                "href": "/ai/ml/lectures/12-swarm-based-algorithms/index.html"
               }
             ]
           },
@@ -205,6 +209,10 @@
                 "href": "/ai/ml/examples/backpropagation-algorithm-for-multilayer-perceptron-for-regression/index.html"
               }
             ]
+          },
+          {
+            "label": "final",
+            "href": "/ai/ml/final/index.html"
           }
         ]
       }
@@ -494,6 +502,10 @@
           {
             "label": "3 File Management",
             "href": "/os/lectures/3-file-management/index.html"
+          },
+          {
+            "label": "4 Device Management",
+            "href": "/os/lectures/4-device-management/index.html"
           }
         ]
       },
@@ -580,6 +592,10 @@
       {
         "label": "3 Causal Diagrams and Identification of Causal Effects",
         "href": "/nisl/3-causal-diagrams-and-identification-of-causal-effects/index.html"
+      },
+      {
+        "label": "Dry Runs",
+        "href": "/nisl/dry-runs/index.html"
       }
     ]
   },

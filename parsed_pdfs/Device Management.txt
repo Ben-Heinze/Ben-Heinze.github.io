@@ -1,0 +1,1575 @@
+
+───── page 1/89 ─────
+[  60pt x   639] Device
+[  60pt x   564] Management
+[  24pt x   542] Adiesha Liyana Ralalage
+
+───── page 2/89 ─────
+[  44pt x    73] Device Management
+[  28pt x    73] 
+[  28pt x    91] In this series of lectures, we are going to learn about how OS
+[  28pt x    91] manages devices.
+[  28pt x    73] 
+[  28pt x    91] First, we will look at different I/O devices and how their functions
+[  28pt x    91] are organized.
+[  28pt x    73] 
+[  28pt x    91] Then we can discuss the design issues, and objectives.
+
+───── page 3/89 ─────
+[  44pt x    73] Categories of I/O Devices
+[  28pt x    73] 
+[  28pt x    91] External devices that engage in I/O with computer systems can be
+[  28pt x    91] roughly grouped into three categories:
+[  14pt x   136] Human readable
+[  14pt x   135] A
+[  14pt x   144] Suitable for communicating with the computer user
+[  14pt x   135] A
+[  14pt x   144] Printers, terminals, video display, keyboard, mouse
+[  14pt x   136] Machine readable
+[  14pt x   135] A
+[  14pt x   144] Suitable for communicating with electronic equipment
+[  14pt x   135] A
+[  14pt x   144] Disk drives, USB disks, sensors, etc.
+[  14pt x   136] Communication
+[  14pt x   135] A
+[  14pt x   144] Suitable for communicating with remote devices
+[  14pt x   135] A
+[  14pt x   144] Modems, digital line drivers
+
+───── page 4/89 ─────
+[  44pt x    73] Differences in I/O Devices
+[  28pt x    73] 
+[  28pt x    91] Devices differ in a number of areas:
+[  15pt x   103] Data Rate
+[  12pt x    86] A
+[  12pt x    95] There may be differences of magnitude between the data transfer rates
+[  15pt x   128] Application
+[  12pt x   118] A
+[  12pt x   128] The use to which a device is put has an influence on the software
+[  15pt x   161] Complexity of Control
+[  12pt x   158] A
+[  12pt x   166] The effect on the operating system is filtered by the complexity of the I/O module that controls the
+[  12pt x   154] device
+[  15pt x   208] Unit of Transfer
+[  12pt x   189] A
+[  12pt x   200] Data may be transferred as a stream of bytes or characters or in larger blocks
+[  15pt x   225] Data Representation
+[  12pt x   226] A
+[  12pt x   236] Different data encoding schemes are used by different devices
+[  15pt x   264] Error Conditions
+[  12pt x   271] A
+[  12pt x   279] The nature of errors, the way in which they are reported, their consequences, and
+[  12pt x   284] the available range of responses differs from one device to another
+
+───── page 6/89 ─────
+[  28pt x    73] 
+[  28pt x    91] These differences make a uniform and consistent approach to I/O,
+[  28pt x    91] both from the point of view of the operating system and from the
+[  28pt x    91] point of view of user processes, difficult to achieve.
+
+───── page 7/89 ─────
+[  44pt x    73] Organization of the I/O Function
+[  22pt x    73] 
+[  22pt x    91] Three techniques for performing I/O are:
+[  22pt x    73] 
+[  22pt x    91] Programmed I/O
+[  19pt x   109] 
+[  19pt x   127] The processor issues an I/O command on behalf of a process to an I/O module; that process
+[  19pt x   127] then busy waits for the operation to be completed before proceeding.
+[  22pt x    73] 
+[  22pt x    91] Interrupt-driven I/O
+[  19pt x   109] 
+[  19pt x   127] The processor issues an I/O command on behalf of a process
+[  16pt x   145] 
+[  16pt x   163] If non-blocking
+[  16pt x   269] Á
+[  16pt x   280] processor continues to execute instructions from the process that issued the I/O
+[  16pt x   163] command
+[  16pt x   145] 
+[  16pt x   163] If blocking
+[  16pt x   237] Á
+[  16pt x   248] the next instruction the processor executes is from the OS, which will put the current process
+[  16pt x   163] in a blocked state and schedule another process
+[  22pt x    73] 
+[  22pt x    91] Direct Memory Access (DMA)
+[  19pt x   109] 
+[  19pt x   127] The CPU hands the whole job to a separate DMA module. It sends a single block read
+[  19pt x   127] command, which tells the DMA module the device, the memory address, the word count,
+[  19pt x   127] and the direction (read or write). Then the CPU goes off to do other work. The DMA module
+[  19pt x   127] moves the
+[  19pt x   216] entire block directly between the device and memory
+[  19pt x   673] , so the data never passes
+[  19pt x   127] through the CPU. When the whole block is done, the DMA module sends
+[  19pt x   718] one interrupt
+[  19pt x   831] . The
+[  19pt x   127] CPU reads the DMA status to confirm success and continues.
+
+───── page 9/89 ─────
+[  44pt x    73] Evolution of the I/O Function
+[  16pt x   119] A
+[  16pt x   133] Processor directly controls a peripheral device
+[  15pt x    84] 1
+[  16pt x   119] A
+[  16pt x   133] A controller or I/O module is added
+[  15pt x    84] 2
+[  16pt x   119] A
+[  16pt x   133] Same configuration as step 2, but now interrupts are employed
+[  15pt x    84] 3
+[  16pt x   119] A
+[  16pt x   133] The I/O module is given direct control of memory via DMA
+[  15pt x    84] 4
+[  16pt x   119] A
+[  16pt x   133] The I/O module is enhanced to become a separate processor, with a specialized instruction set tailored for I/O
+[  15pt x    84] 5
+[  16pt x   119] A
+[  16pt x   133] The I/O module has a local memory of its own and is, in fact, a computer in its own right
+[  15pt x    84] 6
+
+───── page 12/89 ─────
+[  44pt x    73] I/O Techniques
+
+───── page 13/89 ─────
+[  44pt x    73] Design Objectives
+[  24pt x    73] Efficiency
+[  24pt x   493] Generality
+[  24pt x    73] 
+[  24pt x    91] Major effort in I/O design
+[  24pt x   493] 
+[  24pt x   511] Desirable to handle all devices in a
+[  24pt x   511] uniform manner
+[  24pt x    73] 
+[  24pt x    91] Important because I/O operations
+[  24pt x    91] often form a bottleneck
+[  24pt x   493] 
+[  24pt x   511] Applies to the way processes view
+[  24pt x   511] I/O devices and the way the
+[  24pt x    73] 
+[  24pt x    91] Most I/O devices are extremely slow
+[  24pt x   511] operating system manages I/O
+[  24pt x    91] compared with main memory and
+[  24pt x   511] devices and operations
+[  24pt x    91] the processor
+[  24pt x   493] 
+[  24pt x   511] Diversity of devices makes it difficult
+[  24pt x    73] 
+[  24pt x    91] The area that has received the most
+[  24pt x   511] to achieve true generality
+[  24pt x    91] attention is disk I/O
+[  24pt x   493] 
+[  24pt x   511] Use a hierarchical, modular
+[  24pt x   511] approach to the design of the I/O
+[  24pt x   511] function
+
+───── page 14/89 ─────
+[  28pt x    53] 
+[  28pt x    76]     tt   
+[  28pt x    76] handle I/O in one big chunk of code.
+[  28pt x    76] It stacks
+[  28pt x   182] layers
+[  28pt x   259] .
+[  28pt x    53] 
+[  28pt x    76] The top layers think in simple,
+[  28pt x    76] human-
+[  28pt x   170]        
+[  28pt x    76]  tBt       
+[  28pt x    76] computer time.
+[  28pt x    53] 
+[  28pt x    76] The bottom layers think in hardware
+[  28pt x    76] terms (registers, interrupts) and
+[  28pt x    76] must respond in microseconds.
+[  28pt x    53] 
+[  28pt x    76] Each layer turns a request from the
+[  28pt x    76] layer above into something a little
+[  28pt x    76] more concrete and passes it down.
+
+───── page 15/89 ─────
+[  44pt x   401] Buffering
+[  28pt x    73] 
+[  28pt x    91] To avoid overheads and inefficiencies, it is sometimes convenient
+[  28pt x    91] to perform input transfers in advance of requests being made, and
+[  28pt x    91] to perform output transfers some time after the request is made
+[  18pt x   250] Block-oriented device
+[  18pt x   535] Stream-oriented device
+[  18pt x   215] A
+[  18pt x   228] Stores information in blocks
+[  18pt x   505] A
+[  18pt x   519] Transfers data in and out as
+[  18pt x   228] that are usually of fixed sizea stream of bytes
+[  18pt x   215] A
+[  18pt x   228] Transfers are made one
+[  18pt x   505] A
+[  18pt x   519] No block structure
+[  18pt x   228] block at a time
+[  18pt x   505] A
+[  18pt x   519] Terminals, printers,
+[  18pt x   215] A
+[  18pt x   228] Possible to reference data by communications ports,
+[  18pt x   228] its block number
+[  18pt x   519] mouse and other pointing
+[  18pt x   519] devices, and most other
+[  18pt x   215] A
+[  18pt x   228] Disks and USB keys are
+[  18pt x   519] devices that are not
+[  18pt x   228] examples
+[  18pt x   519] secondary storage are
+[  18pt x   519] examples
+
+───── page 16/89 ─────
+[  44pt x    73] No Buffer
+[  28pt x    73] 
+[  28pt x    91] Without a buffer, the OS directly accesses the device when it
+[  28pt x    91] needs
+
+───── page 17/89 ─────
+[  44pt x    73] Single Buffer
+[  28pt x    73] 
+[  28pt x    91] The simplest type of support that the operating system can
+[  28pt x    91] provide
+[  28pt x    73] 
+[  28pt x    91] When a user process issues an I/O request, the OS assigns a
+[  28pt x    91] buffer in the system portion of main memory to the operation
+
+───── page 18/89 ─────
+[  44pt x    73] Single Buffer
+[  26pt x    73] 
+[  26pt x    91] Input transfers are made to the system buffer
+[  26pt x    73] 
+[  26pt x    91] Reading ahead/anticipated input
+[  22pt x   109] 
+[  22pt x   127] Is done in the expectation that the block will eventually be needed
+[  22pt x   109] 
+[  22pt x   127] When the transfer is complete, the process moves the block into user space and
+[  22pt x   127] immediately requests another block
+[  26pt x    73] 
+[  26pt x    91] Approach generally provides a speedup compared to the lack of
+[  26pt x    91] system buffering
+[  22pt x   109] 
+[  22pt x   127] The user process can be processing one block of data while the next block is
+[  22pt x   127] being read in
+[  22pt x   109] 
+[  22pt x   127] The OS is able to swap the process out because the input operation is taking
+[  22pt x   127] place in system memory rather than user process memory
+[  26pt x    73] 
+[  26pt x    91] Disadvantages:
+[  22pt x   109] 
+[  22pt x   127] Complicates the logic in the operating system
+[  22pt x   109] 
+[  22pt x   127] Swapping logic is also affected
+
+───── page 19/89 ─────
+[  44pt x    73] Single Buffering for Stream-Oriented I/O
+[  28pt x    73] 
+[  28pt x    91] Can be used in a line-at-a-time
+[  28pt x   493] 
+[  28pt x   511] Byte-at-a-time operation is
+[  28pt x    91] fashion or a byte-at-a-time used on forms-mode
+[  28pt x    91] fashion
+[  28pt x   511] terminals, when each
+[  28pt x   511] keystroke is significant and for
+[  28pt x    73] 
+[  28pt x    91] Line-at-a-time operation is
+[  28pt x   511] many other peripherals, such
+[  28pt x    91] appropriate for scroll-mode
+[  28pt x   511] as sensors and controllers
+[  28pt x    91] terminals (dumb terminals)
+[  24pt x   109] 
+[  24pt x   127] With this form of terminal, user
+[  24pt x   127] input is one line at a time, with a
+[  24pt x   127] carriage return signaling the end
+[  24pt x   127] of a line
+[  24pt x   109] 
+[  24pt x   127] Output to the terminal is
+[  24pt x   127] similarly one line at a time
+
+───── page 20/89 ─────
+[  44pt x    73] Double Buffer
+[  28pt x    73] 
+[  28pt x    91] Assigning two system buffers to the operation
+[  28pt x    73] 
+[  28pt x    91] A process now transfers data to or from one buffer while the
+[  28pt x    91] operating system empties or fills the other buffer
+[  28pt x    73] 
+[  28pt x    91] Also known as buffer swapping
+
+───── page 21/89 ─────
+[  44pt x    73] Double buffer
+[  28pt x    73] 
+[  28pt x    91] Performance analysis
+[  24pt x   109] 
+[  24pt x   127] C = the computation time that intervenes between input requests.
+[  24pt x   109] 
+[  24pt x   127] T = time for the I/O device to transfer one block
+[  28pt x    73] 
+[  28pt x    91] Without buffering, total time per block is:
+[  24pt x   109] 
+[  24pt x   127]  
+[  28pt x    73] 
+[  28pt x    91] For Single buffering, time per block is:
+[  24pt x   109] 
+[  24pt x   127]  
+[  24pt x   258] 
+[  24pt x   284] and
+[  24pt x   328] 
+[  24pt x   109] 
+[  24pt x   127]  
+[  24pt x   258] 
+[  24pt x   354]  
+[  24pt x   109] 
+[  24pt x   127] 
+[  24pt x   153] is the time required to move the data from the system buffer to user
+[  24pt x   127] memory
+
+───── page 22/89 ─────
+[  44pt x    73] Double buffer
+[  26pt x    73] 
+[  26pt x    91] Performance analysis
+[  26pt x    73] 
+[  26pt x    91] For Double buffering, total time per block is:
+[  22pt x   109] 
+[  22pt x   180] 
+[  22pt x   240] M
+[  22pt x   355] M
+[  22pt x   109] 
+[  22pt x   127]  
+[  22pt x   227]  
+[  22pt x   370] 
+[  22pt x   457]  
+[  26pt x    73] 
+[  26pt x    91] Interpretation
+[  26pt x    73] 
+[  26pt x    91] If
+[  26pt x   111]  
+[  26pt x   178] :
+[  22pt x   109] 
+[  22pt x   127] The I/O device is slower, so the CPU finishes early and waits a little, but the
+[  22pt x   127] device is kept busy. (Full-speed device operation possible.)
+[  26pt x    73] 
+[  26pt x    91] If
+[  26pt x   111]  
+[  26pt x   178] :
+[  22pt x   109] 
+[  22pt x   127] The process is slower; the device have to wait after it fills the next buffer.
+[  26pt x    73] 
+[  26pt x    91] In either case,
+[  26pt x   254] double buffering increases throughput
+[  26pt x   712] by overlapping
+[  26pt x    91] computation and I/O.
+
+───── page 23/89 ─────
+[  44pt x    73] Circular Buffer
+[  28pt x    73] 
+[  28pt x    91] Double buffering may be inadequate if the process performs rapid
+[  28pt x    91] bursts of I/O. In this case, the problem can often be alleviated by
+[  28pt x    91] using more than two buffers.
+[  28pt x    73] 
+[  28pt x    91] When more than two buffers are used, the collection of buffers is
+[  28pt x    91] itself referred to as a circular buffer
+[  28pt x    73] 
+[  28pt x    91] Each individual buffer is one unit in the circular buffer
+
+───── page 25/89 ─────
+[  44pt x    73] A   
+[  28pt x    73] 
+[  28pt x    91] A disk is a circular platter constructed of metal or of plastic
+[  28pt x    91] coated with magnetized material.
+[  28pt x    73] 
+[  28pt x    91] Data are recorded on and later retrieved from the disk via a
+[  28pt x    91] conducting coil named the
+[  28pt x   418] head
+[  28pt x   482] .
+[  28pt x    73] 
+[  28pt x    91] During a read or write operation, the head is stationary while the
+[  28pt x    91] platter rotates beneath it.
+
+───── page 26/89 ─────
+[  44pt x    73] Data organization of a magnetic disk
+[  28pt x    73] 
+[  28pt x    91] Each plate has two surfaces that
+[  28pt x    91] you can write or read.
+[  28pt x    73] 
+[  28pt x    91] Each surface gets a head.
+[  28pt x    73] 
+[  28pt x    91] Platter rotates and head reads
+[  28pt x    91] from the location it points to.
+[  28pt x    73] 
+[  28pt x    91] Each surface contains set of rings
+[  28pt x    91] called tracks.
+[  28pt x    73] 
+[  28pt x    91] Each track is the same width as
+[  28pt x    91] the head.
+[  28pt x    73] 
+[  28pt x    91] Tracks are separated by gaps.
+
+───── page 27/89 ─────
+[  44pt x    73] Data organization of a magnetic disk
+[  26pt x    73] 
+[  26pt x    91] There are thousands of tracks per
+[  26pt x    91] surface.
+[  26pt x    73] 
+[  26pt x    91] Sector (Geometric sector) is a small
+[  26pt x    91] wedge of the surface.
+[  26pt x    73] 
+[  26pt x    91] This divides the tracks into smaller
+[  26pt x    91] chunks.
+[  26pt x    73] 
+[  26pt x    91] Each sector contains a fixed amount
+[  26pt x    91] of storage.
+[  26pt x    73] 
+[  26pt x    91] Typically, 512 B
+[  26pt x    73] 
+[  26pt x    91] Usually, sectors are of fixed length.
+[  26pt x    73] 
+[  26pt x    91] Data are transferred to and from the
+[  26pt x    91] disk in sectors.
+[  26pt x    73] 
+[  26pt x    91] Sectors are divided by the intersector
+[  26pt x    91] gaps.
+
+───── page 28/89 ─────
+[  44pt x    73] Data organization of a magnetic disk
+[  28pt x    73] 
+[  28pt x    91] A fixed point near the center of the
+[  28pt x    91] rotating disk rotates slower than a
+[  28pt x    91] bit on the outside.
+[  28pt x    73] 
+[  28pt x    91] Therefore, bits near the center in a
+[  28pt x    91] track are spaced closedlythan bits
+[  28pt x    91] closer to the outside.
+[  24pt x   109] 
+[  24pt x   127] Then you can read with
+[  24pt x   369] constant
+[  24pt x   127] angular velocity.
+
+───── page 29/89 ─────
+[  44pt x    73] Data organization of a magnetic disk
+[  28pt x    73] 
+[  28pt x    91] A fixed point near the center of the
+[  28pt x    91] rotating disk rotates slower than a bit on
+[  28pt x    91] the outside.
+[  28pt x    73] 
+[  28pt x    91] Therefore, bits near the center in a track
+[  28pt x    91] are spaced closedlythan bits closer to
+[  28pt x    91] the outside.
+[  24pt x   109] 
+[  24pt x   127] Then you can read with
+[  24pt x   369] constant angular
+[  24pt x   127] velocity.
+
+───── page 30/89 ─────
+[  44pt x    73] Data organization of a magnetic disk
+[  28pt x    73] 
+[  28pt x    91] Advantage:
+[  28pt x   240] blocks of data can be
+[  28pt x    91] directly addressed by track and sector.
+[  28pt x    91] To move the head from its current
+[  28pt x    91] location to a specific address, it only
+[  28pt x    91] takes a short movement of the head to a
+[  28pt x    91] specific track and a short wait for the
+[  28pt x    91] proper sector to spin under the head.
+[  28pt x    73] 
+[  28pt x    91] Disadvantage:
+[  28pt x   279] the amount of data that
+[  28pt x    91] can be stored on the long outer tracks is
+[  28pt x    91] the same as what can be stored on the
+[  28pt x    91] short inner tracks.
+
+───── page 31/89 ─────
+[  44pt x    73] Data organization of a magnetic disk
+[  28pt x    73] 
+[  28pt x    91] Because the
+[  28pt x   247] density
+[  28pt x   341] , in bits per linear
+[  28pt x    91] inch, increases in moving from the
+[  28pt x    91] outermost track to the innermost track,
+[  28pt x    91] disk storage capacity in a
+[  28pt x    91] straightforward CAV system is limited
+[  28pt x    91] by the maximum recording density that
+[  28pt x    91] can be achieved on the innermost track.
+
+───── page 32/89 ─────
+[  44pt x    73] Data organization of a magnetic disk
+[  24pt x    73] 
+[  24pt x    91] To increase the density, modern hard disk
+[  24pt x    91] systems use a technique known as
+[  24pt x   454] multiple
+[  24pt x    91] zone recording
+[  24pt x   252] , in which the surface is
+[  24pt x    91] divided into a number of concentric zones (16
+[  24pt x    91] is typical)
+[  24pt x    73] 
+[  24pt x    91] Within a zone, the number of bits per track is
+[  24pt x    91] constant.
+[  24pt x    73] 
+[  24pt x    91] Zones farther from the center contain more
+[  24pt x    91] sectors than zones closer to the center.
+[  24pt x    73] 
+[  24pt x    91] Allows for greater overall storage capacity at
+[  24pt x    91] the expense of somewhat more complex
+[  24pt x    91] circuitry.
+[  24pt x    73] 
+[  24pt x    91] When you go from one zone to another timing
+[  24pt x    91] changes for reads and writes.
+[  24pt x    73] 
+[  24pt x    91] Still the platter spins at a constant speed.
+
+───── page 33/89 ─────
+[  28pt x    73] 
+[  28pt x    91] Some means is needed to locate sector positions within a track.
+[  28pt x    73] 
+[  28pt x    91] There must be some starting point on the track, and a way of
+[  28pt x    91] identifying the start and end of each sector.
+[  28pt x    73] 
+[  28pt x    91] These requirements are handled by means of control data
+[  28pt x    91] recorded on the disk.
+[  28pt x    73] 
+[  28pt x    91] Thus, the disk is formatted with some extra data used only by the
+[  28pt x    91] disk drive and not accessible to the user.
+
+───── page 34/89 ─────
+[  18pt x    73] Layer
+[  18pt x   239] Term
+[  18pt x   404] Managed By
+[  18pt x   570] Typical Size
+[  18pt x   736] Description
+[  18pt x   736] Smallest physical
+[  18pt x    73] Hardware
+[  18pt x   239] Sector
+[  18pt x   404] Disk hardware
+[  18pt x   570] 512 B or 4 KB
+[  18pt x   736] readable/writable
+[  18pt x   736] unit on the disk
+[  18pt x   736] Logical unit the OS
+[  18pt x    73] File System (Unix-
+[  18pt x   404] File system (e.g., 1 KB
+[  18pt x   608] Á
+[  18pt x   620] 8 KB (usually
+[  18pt x   239] Block
+[  18pt x   736] uses to manage
+[  18pt x    73] like)
+[  18pt x   404] ext4, XFS)
+[  18pt x   570] 4 KB)
+[  18pt x   736] files
+[  18pt x   736] A group of one or
+[  18pt x   736] more blocks or
+[  18pt x    73] File System
+[  18pt x   404] File system (e.g.,
+[  18pt x   239] Cluster
+[  18pt x   570] 4 KB
+[  18pt x   608] Á
+[  18pt x   620] 64 KB
+[  18pt x   736] sectors; smallest
+[  18pt x    73] (Windows-like)
+[  18pt x   404] FAT, NTFS)
+[  18pt x   736] allocation unit for a
+[  18pt x   736] file
+
+───── page 35/89 ─────
+[  44pt x    73] Disk Scheduling
+[  28pt x    73] 
+[  28pt x    91] Over the last 40 years, the increase in the speed of processors
+[  28pt x    91] and main memory has far outpaced that for disk access.
+[  28pt x    73] 
+[  28pt x    91] The result is disks are currently at least four orders of magnitude
+[  28pt x    91] slower than main memory.
+[  28pt x    73] 
+[  28pt x    91] The performance of disk storage subsystem is of vital concern,
+[  28pt x    91] and much research has gone into schemes for improving that
+[  28pt x    91] performance.
+
+───── page 36/89 ─────
+[  44pt x    37] Disk Performance Parameters
+[  20pt x    37] 
+[  20pt x    55] The actual details of disk I/O operation depend on the:
+[  24pt x    73] 
+[  24pt x    91] Computer system
+[  24pt x    73] 
+[  24pt x    91] Operating system
+[  24pt x    73] 
+[  24pt x    91] Nature of the I/O channel and disk controller hardware
+[  18pt x    53] 1.Wait for device.
+[  18pt x   210] The process waits in a queue until the
+[  18pt x    80] disk drive is free, because another request may be using
+[  18pt x    80] it.
+[  18pt x    53] 2.Wait for channel.
+[  18pt x   223] Once the device is assigned, there
+[  18pt x    80] can be a further wait if several drives share one I/O
+[  18pt x    80] channel. The drive is reserved for this request, but the
+[  18pt x    80] tt t 
+[  18pt x    53] 3.Seek.
+[  18pt x   130] The arm moves the head to the right track.
+[  18pt x    53] 4.Rotational delay.
+[  18pt x   221] The head waits for the start of the right
+[  18pt x    80] sector to spin underneath it.
+[  18pt x    53] 5.Data transfer.
+[  18pt x   195] The sector passes under the head, and
+[  18pt x    80] the data is actually read or written.
+
+───── page 37/89 ─────
+[  44pt x    73] Disk Performance Parameters
+[  26pt x    73] 
+[  26pt x    91] When the disk drive is operating, the disk is rotating at constant speed.
+[  26pt x    73] 
+[  26pt x    91] To read or write the head must be positioned at the desired track and at
+[  26pt x    91] the beginning of the desired sector on that track.
+[  26pt x    73] 
+[  26pt x    91] Track selection involves moving the head in a movable-head system or
+[  26pt x    91] electronically selecting one head on a fixed-head system.
+[  26pt x    73] 
+[  26pt x    91] On a movable-head system the time it takes to position the head at the
+[  26pt x    91] track is known as
+[  26pt x   288] seek time.
+[  26pt x    73] 
+[  26pt x    91] The time it takes for the beginning of the sector to reach the head is
+[  26pt x    91] known as
+[  26pt x   202] rotational delay.
+[  26pt x    73] 
+[  26pt x    91] The sum of the seek time and the rotational delay equals the
+[  26pt x   768] access
+[  26pt x    91] time.
+
+───── page 38/89 ─────
+[  44pt x    73] Seek Time
+[  26pt x    73] 
+[  26pt x    91] The time required to move the disk arm to the required track.
+[  26pt x    73] 
+[  26pt x    91] Consists of two key components:
+[  22pt x   109] 
+[  22pt x   127] The initial startup time.
+[  22pt x   109] 
+[  22pt x   127] The time taken to traverse the tracks that must be crossed once the access arm
+[  22pt x   127] is up to speed.
+[  26pt x    73] 
+[  26pt x    91] Settling time
+[  22pt x   109] 
+[  22pt x   127] Time after positioning the head over the target track until track identification is
+[  22pt x   127] confirmed.
+[  26pt x    73] 
+[  26pt x    91] Much improvement comes from smaller and lighter disk components.
+[  26pt x    73] 
+[  26pt x    91] A typical average seek time on contemporary hard disks is under 10ms.
+
+───── page 39/89 ─────
+[  44pt x    73] Disk Performance
+[  24pt x    73] 
+[  24pt x    91] Rotational delay
+[  20pt x   145] 
+[  20pt x   163] The time required for the addressed area of the disk to rotate into a position where it
+[  20pt x   163] is accessible by the read/write head
+[  20pt x   145] 
+[  20pt x   163] Disks rotate at speeds ranging from 3,600 rpm (for handheld devices such as digital
+[  20pt x   163] cameras) up to 15,000 rpm
+
+───── page 40/89 ─────
+[  44pt x    73] Disk scheduling policies
+[  28pt x    73] 
+[  28pt x    91]       a !  
+[  28pt x    73] 
+[  28pt x   125] 
+[  28pt x   267] 𝑧𝑨𝑩𝑪𝑫𝑬𝑭𝑩𝑭)𝑬) 
+[  28pt x   656] 𝑩'(&) 𝑩𝑦𝑭𝑩𝑬+),
+[  20pt x   104] 
+[  28pt x    73] 
+[  28pt x    91]  
+[  28pt x   237] 1.28(roughly)
+[  28pt x   489] -
+[  28pt x   511] 2500
+[  28pt x   576] 
+[  28pt x    73] 
+[  28pt x    91] 1.Compacted
+[  28pt x    73] 
+[  28pt x    91] 2.Randomly put
+
+───── page 41/89 ─────
+[  44pt x    73] Disk scheduling policies
+[  28pt x    73] 
+[  28pt x    91]       a !  
+[  28pt x    73] 
+[  28pt x   125] 
+[  28pt x   267] 𝑧𝑨𝑩𝑪𝑫𝑬𝑭𝑩𝑭)𝑬) 
+[  28pt x   656] 𝑩'(&) 𝑩𝑦𝑭𝑩𝑬+),
+[  20pt x   104] 
+[  28pt x    73] 
+[  28pt x    91]  
+[  28pt x   237] 1.28(roughly)
+[  28pt x   489] -
+[  28pt x   511] 2500
+[  28pt x   576] 
+[  28pt x    73] 
+[  28pt x    91] 1.Compacted -> 64ms
+[  28pt x    73] 
+[  28pt x    91] 2.Randomly put -> 20s
+
+───── page 42/89 ─────
+[  44pt x    73] Disk scheduling policies
+[  28pt x    73] 
+[  28pt x    91] It is clear that order in which we read sectors has a tremendous
+[  28pt x    91] effect on I/O performance.
+[  28pt x    73] 
+[  28pt x    91] Thus, it is worthwhile to examine ways in which the performance
+[  28pt x    91] of disk I/O can be improved over that achieved with purely random
+[  28pt x    91] access to the disk.
+
+───── page 43/89 ─────
+[  44pt x    73] Disk scheduling policies
+[  28pt x    73] 
+[  28pt x    91] Suppose we maintain queue for I/O requests for each device.
+[  28pt x    73] 
+[  28pt x    91] If we selected items from the queue in random order, then we can
+[  28pt x    91] expect that the tracks to be visited will occur randomly, giving poor
+[  28pt x    91] performance.
+[  28pt x    73] 
+[  28pt x    91] This is called
+[  28pt x   252] random scheduling
+[  28pt x   497] .
+[  28pt x    73] 
+[  28pt x    91] Suppose in this queue, we have the requests for following tracks.
+[  24pt x   109] 
+[  24pt x   127] 55, 58, 39, 18, 90, 160, 150, 38, 184.
+[  28pt x    73] 
+[  28pt x    91] Assume that at the beginning head is at track 100.
+[  28pt x    73] 
+[  28pt x    91] The disk has 200 tracks total.
+[  28pt x    73] 
+[  28pt x    91] We will look at several scheduling disk scheduling algorithms.
+
+───── page 45/89 ─────
+[  44pt x    73] First-In, First-Out (FIFO)
+[  28pt x    73] 
+[  28pt x    91] Processes in sequential order
+[  28pt x    73] 
+[  28pt x    91] Fair to all processes
+[  28pt x    73] 
+[  28pt x    91] Approximates random scheduling in performance if there are
+[  28pt x    91] many processes competing for the disk
+
+───── page 46/89 ─────
+[  44pt x    73] Priority (PRI)
+[  28pt x    73] 
+[  28pt x    91] Control of the scheduling is outside the control of disk
+[  28pt x    91] management software
+[  28pt x    73] 
+[  28pt x    91] Goal is not to optimize disk utilization but to meet other objectives
+[  28pt x    73] 
+[  28pt x    91] Short batch jobs and interactive jobs are given higher priority
+[  28pt x    73] 
+[  28pt x    91] Provides good interactive response time
+[  28pt x    73] 
+[  28pt x    91] Longer jobs may have to wait an excessively long time
+[  28pt x    73] 
+[  28pt x    91] A poor policy for database systems
+
+───── page 47/89 ─────
+[  44pt x    73] Shortest Service Time First (SSTF)
+[  28pt x    73] 
+[  28pt x    91] Select the disk I/O request that requires the least movement of
+[  28pt x    91] the disk arm from its current position
+[  28pt x    73] 
+[  28pt x    91] Always choose the minimum seek time
+[  28pt x    73] 
+[  28pt x    91] the arm can move in two directions, a random tie-breaking
+[  28pt x    91] algorithm may be used to resolve cases of equal distances.
+
+───── page 48/89 ─────
+[  44pt x    73] SCAN
+[  28pt x    73] 
+[  28pt x    91] Also known as the elevator algorithm
+[  28pt x    73] 
+[  28pt x    91] Arm moves in one direction at a time: SCAN sweeps one way, then
+[  28pt x    91] reverses and serves requests on the way back.
+[  24pt x   109] 
+[  24pt x   127] Satisfies all outstanding requests until it reaches the last track in that
+[  24pt x   127] direction then the direction is reversed
+[  29pt x    73] 
+[  29pt x    91] Favors jobs whose requests are for tracks nearest to both
+[  29pt x    91] innermost and outermost tracks and favors the latest-arriving
+[  29pt x    91] jobs that are located in the current sweep direction.
+
+───── page 49/89 ─────
+[  44pt x    73] C-SCAN (Circular SCAN)
+[  28pt x    73] 
+[  28pt x    91] Restricts scanning to one direction only
+[  28pt x    73] 
+[  28pt x    91] When the last track has been visited in one direction, the arm is
+[  28pt x    91] returned to the opposite end of the disk, and the scan begins
+[  28pt x    91] again
+
+───── page 51/89 ─────
+[  44pt x    73] N-step-SCAN
+[  26pt x    73] 
+[  26pt x    91] With SSTF, SCAN, and C-SCAN, it is possible the arm may not move for
+[  26pt x    91] a considerable period.
+[  22pt x   109] 
+[  22pt x   127] For example, if one or a few processes have high access rates to one track, they
+[  22pt x   127] can monopolize the entire device by repeated requests to that track.
+[  26pt x    73] 
+[  26pt x    91] Thus, we can segment the request queues.
+[  26pt x    73] 
+[  26pt x    91] Segments the disk request queue into subqueuesof length N
+[  26pt x    73] 
+[  26pt x    91] Subqueuesare processed one at a time, using SCAN
+[  26pt x    73] 
+[  26pt x    91] While a queue is being processed new requests must be added to
+[  26pt x    91] some other queue
+[  26pt x    73] 
+[  26pt x    91] If fewer than N requests are available at the end of a scan, all of them
+[  26pt x    91] are processed with the next scan.
+
+───── page 52/89 ─────
+[  44pt x    73] FSCAN
+[  28pt x    73] 
+[  28pt x    91] Uses two subqueues.
+[  28pt x    73] 
+[  28pt x    91] When a SCAN begins, all of the requests are in one of the queues,
+[  28pt x    91] with the other empty.
+[  28pt x    73] 
+[  28pt x    91] During scan, all new requests are put into the other queue.
+[  28pt x    73] 
+[  28pt x    91] Service of new requests is deferred until all of the old requests
+[  28pt x    91] have been processed.
+
+───── page 54/89 ─────
+[  44pt x   435] RAID
+[  28pt x    73] 
+[  28pt x    91] Rate of improvement of secondary storage device performance
+[  28pt x    91] has been staggeringly low compared to the speed of main
+[  28pt x    91] memory and processor.
+[  28pt x    73] 
+[  28pt x    91] Disk storage system has been the focus of concern in improving
+[  28pt x    91] the overall computer system.
+[  28pt x    73] 
+[  28pt x    91] Disk storage designers recognized that if one component can only
+[  28pt x    91] be pushed so far then they should look at gains by using multiple
+[  28pt x    91] parallel components.
+[  28pt x    73] 
+[  28pt x    91] Same idea with multi-core processors.
+[  28pt x    73] 
+[  28pt x    91] In case of disk storage this leads to the development of arrays of
+[  28pt x    91] disks that operate independently and in parallel.
+
+───── page 55/89 ─────
+[  44pt x   435] RAID
+[  28pt x    73] 
+[  28pt x    91] RAID
+[  28pt x   157] Á
+[  28pt x   175] R
+[  28pt x   193] edundant
+[  28pt x   316] A
+[  28pt x   333] rray of
+[  28pt x   414] I
+[  28pt x   422] ndependent
+[  28pt x   574] D
+[  28pt x   594] isks
+[  28pt x    73] 
+[  28pt x    91] Key points:
+[  24pt x   109] 
+[  24pt x   127] With multiple disks, separate I/O requests can be handled in parallel, as
+[  24pt x   127] long as the data required reside on separate disks.
+[  24pt x   109] 
+[  24pt x   127] Further, a single I/O request can be executed in parallel if the block of
+[  24pt x   127] data to be accessed is distributed across multiple disks.
+[  28pt x    73] 
+[  28pt x    91] RAID combines multiple physical disks into one logical unit. Data
+[  28pt x    91] is distributed across these disks in various ways (striping,
+[  28pt x    91] mirroring, parity) to achieve
+[  28pt x   426] performance gains, fault tolerance,
+[  28pt x    91] or both.
+
+───── page 56/89 ─────
+[  44pt x   299] RAID characteristics
+[  14pt x   587] RAID is a set of physical
+[  14pt x   584] disk drives viewed by the
+[  14pt x   593] operating system as a
+[  28pt x    73] 
+[  28pt x    91] Redundant Array of
+[  14pt x   602] single logical drive
+[  28pt x    91] Independent Disks.
+[  28pt x    73] 
+[  28pt x    91] Consists of seven
+[  16pt x   639] Design
+[  28pt x    91] levels, zero through
+[  16pt x   617] architectures
+[  28pt x    91] six.
+[  16pt x   624] share three
+[  16pt x   609] characteristics:
+[  14pt x   432] Redundant disk capacity is
+[  14pt x   743] Data are distributed
+[  14pt x   455] used to store parity
+[  14pt x   745] across the physical
+[  14pt x   457] information, which
+[  14pt x   740] drives of an array in a
+[  14pt x   464] guarantees data
+[  14pt x   748] scheme known as
+[  14pt x   437] recoverability in case of a
+[  14pt x   780] striping
+[  14pt x   480] disk failure
+
+───── page 57/89 ─────
+[  44pt x   435] RAID
+[  26pt x    73] 
+[  26pt x    91] The term was originally coined in a paper by a group of researchers at
+[  26pt x    91] the University of California at Berkeley
+[  22pt x   109] 
+[  22pt x   127] The paper outlined various configurations and applications and introduced the
+[  22pt x   127] definitions of the RAID levels
+[  26pt x    73] 
+[  26pt x    91] Strategy employs multiple disk drives and distributes data in such a
+[  26pt x    91] way as to enable simultaneous access to data from multiple drives
+[  22pt x   109] 
+[  22pt x   127] Improves I/O performance and allows easier incremental increases in capacity
+[  26pt x    73] 
+[  26pt x    91] The unique contribution is to effectively address the need for
+[  26pt x    91] redundancy
+[  26pt x    73] 
+[  26pt x    91] Makes use of stored parity information that enables the recovery of
+[  26pt x    91] data lost due to a disk failure
+
+───── page 58/89 ─────
+[  44pt x    73] RAID Level 0
+[  28pt x    73] 
+[  28pt x    91] Not a true RAID because
+[  28pt x    91] it
+[  28pt x   113] does not include
+[  28pt x    91] redundancy to improve
+[  28pt x    91] performance or provide
+[  28pt x    91] data protection
+[  28pt x    73] 
+[  28pt x    91] User and system data are
+[  28pt x    91] distributed across all of
+[  28pt x    91] the disks in the array
+[  28pt x    73] 
+[  28pt x    91] Logical disk is divided
+[  28pt x    91] into strips
+
+───── page 59/89 ─────
+[  44pt x    73] RAID Level 0
+[  28pt x    73] 
+[  28pt x    91] What is a
+[  28pt x   208] strip?
+[  24pt x   109] 
+[  24pt x   127] A strip is a chunk of data written to one disk in the RAID array.
+[  28pt x    73] 
+[  28pt x    91] What is a
+[  28pt x   208] stripe?
+[  24pt x   109] 
+[  24pt x   127] A stripe is the set of strips (one per disk) that are written at the same offset
+[  24pt x   127] across all disks.
+[  28pt x    73] 
+[  28pt x    91] Analogy
+[  24pt x   109] 
+[  24pt x   127] Imagine a book (your data) being printed across pages (disks):
+[  24pt x   109] 
+[  24pt x   127] Each strip = a paragraph printed on one page.
+[  24pt x   109] 
+[  24pt x   127] Each stripe = all the paragraphs (strips) printed at the same level across
+[  24pt x   127] multiple pages.
+[  24pt x   109] 
+[  24pt x   127] So, a stripe is a horizontal band made of one strip from each disk.
+
+───── page 60/89 ─────
+[  44pt x    73] RAID 0
+[  26pt x    73] 
+[  26pt x    91] Visualization (RAID 0, 4 disks, 64 KB strips)
+[  26pt x    73] 
+[  26pt x    91] File = 384 KB
+[  26pt x    73] 
+[  26pt x    91] Stripe 1:
+[  22pt x   109] 
+[  22pt x   127] Disk 0: [A1]
+[  22pt x   109] 
+[  22pt x   127] Disk 1: [A2]
+[  22pt x   109] 
+[  22pt x   127] Disk 2: [A3]
+[  22pt x   109] 
+[  22pt x   127] Disk 3: [A4]
+[  26pt x    73] 
+[  26pt x    91] Stripe 2 (partial):
+[  22pt x   109] 
+[  22pt x   127] Disk 0: [A5]
+[  22pt x   109] 
+[  22pt x   127] Disk 1: [A6]
+[  22pt x   109] 
+[  22pt x   127] Disk 2: [empty]
+[  22pt x   109] 
+[  22pt x   127] Disk 3: [empty]
+
+───── page 61/89 ─────
+[  44pt x    73] RAID 0
+[  28pt x    73] 
+[  28pt x    91] The advantage of this layout is that if a single I/O request consists
+[  28pt x    91] of multiple logically contiguous strips, then up to n strips for that
+[  28pt x    91] request can be handled in parallel, greatly reducing the I/O
+[  28pt x    91] transfer time.
+
+───── page 62/89 ─────
+[  44pt x    73] RAID Level 0
+[  28pt x    73] 
+[  28pt x    91] RAID 0 improves
+[  28pt x    91] throughput as we can
+[  28pt x    91] read/write in parallel.
+[  28pt x    73] 
+[  28pt x    91] However, RAID 0 has low
+[  28pt x    91] availability than using a
+[  28pt x    91] single drive.
+[  24pt x   109] 
+[  24pt x   127] Why?
+
+───── page 63/89 ─────
+[  44pt x    73] RAID Level 0
+[  28pt x    73] 
+[  28pt x    91]     
+[  28pt x   235] availability
+[  28pt x   380] (or reliability) as the probability that
+[  28pt x   811] all
+[  28pt x    91] your data
+[  28pt x   210] is accessible and intact.
+[  28pt x    73] 
+[  28pt x    91] If a single disk has a probability of working (uptime) of
+[  28pt x   737] .
+[  28pt x   823] 
+[  20pt x   752] /01234
+[  28pt x    91] 𝑧5𝑦
+[  28pt x   156] , where
+[  28pt x   250] 𝑦𝑦*𝑪+𝑪676𝑬𝑫𝑩𝑬-+𝑬𝑩86,𝑩6+67
+[  28pt x    73] 
+[  28pt x    91] For n disk RAID 0, all disk must be working for the array to work.
+[  28pt x    73] 
+[  28pt x    91] Then the probability of array functioning is:
+[  18pt x   300] 1
+[  24pt x   109] 
+[  24pt x   127] .
+[  24pt x   200] 𝑧5
+[  24pt x   276] 𝑦
+[  24pt x   317] (assuming disk failures are independent)
+[  18pt x   140] 789:;
+[  20pt x   179] 1
+[  28pt x    73] 
+[  28pt x   103] 𝑧5𝑦
+[  28pt x   242] 𝑧5𝑦<=
+[  28pt x   400] 𝑧
+[  28pt x    73] 
+[  28pt x    91] The chance of failure increases as you add more disks to RAID 0.
+
+───── page 64/89 ─────
+[  44pt x    73] RAID Level 0
+[  28pt x    73] 
+[  28pt x    91] This RAID configuration is important for applications that require
+[  28pt x    91] performance and capacity over improved reliability.
+
+───── page 65/89 ─────
+[  26pt x   297] 
+[  26pt x   315] Redundancy is achieved by the simple expedient of
+[  26pt x   315] duplicating all the data.
+[  26pt x   297] 
+[  26pt x   315] Each logical strip is mapped to two separate physical
+[  26pt x   315] disks so, every disk in the array has a mirror disk that
+[  26pt x   315] contains the same data
+[  44pt x    53] RAID Level 1
+[  26pt x   297] 
+[  26pt x   315] When a drive fails the data may still be accessed from
+[  26pt x   315] the second drive
+[  26pt x   297] 
+[  26pt x   315] Principal disadvantage is the cost.
+
+───── page 66/89 ─────
+[  44pt x    73] RAID 1 implications
+[  28pt x    73] 
+[  28pt x    91] A read request can be serviced by either of the two disks that
+[  28pt x    91] contains the requested data, whichever one involves the
+[  28pt x    91] minimum seek time plus rotational latency.
+[  28pt x    73] 
+[  28pt x    91] A write request requires both corresponding strips be updated,
+[  28pt x    91] but this can be done in parallel.
+[  28pt x    73] 
+[  28pt x    91] The write performance is dictated by the slower of the two writes.
+[  28pt x    73] 
+[  28pt x    91] Write penalty for the RAID 1 is 2. (because of the duplication)
+[  28pt x    73] 
+[  28pt x    91] Recovery from a failure is simple.
+[  24pt x   109] 
+[  24pt x   127] When a drive fails, the data may still be accessed from the second drive.
+
+───── page 67/89 ─────
+[  44pt x    73] Write penalty
+[  28pt x    73] 
+[  28pt x    91] Write penalty is
+[  28pt x   302] the number of physical disk I/Osneeded to
+[  28pt x    91] complete one
+[  28pt x   264] small
+[  28pt x   341] logical write, meaning a write that changes a
+[  28pt x    91] single strip (ignoring any controller cache).
+[  18pt x   110] RAID Level
+[  18pt x   324] Write penalty
+[  18pt x   537] Why
+[  18pt x   537] Just write the data
+[  18pt x   681] c
+[  18pt x   701] no
+[  18pt x   110] RAID 0
+[  18pt x   324] 1×
+[  18pt x   537] redundancy
+[  18pt x   324] 2×writes
+[  18pt x   397] , but no
+[  18pt x   537] Data written to both disks
+[  18pt x   110] RAID 1
+[  18pt x   324] computation of parity
+[  18pt x   537] c
+[  18pt x   557] simple duplication
+[  18pt x   324] bits
+
+───── page 68/89 ─────
+[  44pt x    73] RAID 1
+[  26pt x    73] 
+[  26pt x    91] Disadvantage
+[  22pt x   109] 
+[  22pt x   127] Cost: It needs twice the disk space of the logical disk it supports.
+[  26pt x    73] 
+[  26pt x    91] Advantages:
+[  22pt x   109] 
+[  22pt x   127] In a transaction-oriented environment, RAID 1 can achieve high I/O request rates
+[  22pt x   127] if the bulk of the requests are reads.
+[  22pt x   109] 
+[  22pt x   127] The performance of RAID 1 could be double that of RAID 0
+[  22pt x   672] c
+[  22pt x   692] because we have
+[  22pt x   127] two copies.
+[  22pt x   109] 
+[  22pt x   127] But if substantial fraction of these requests are WRITE, then we may not see a
+[  22pt x   127] huge improvement.
+[  22pt x   109] 
+[  22pt x   127] RAID 1 may also provide improved performance over RAID 0 for data transfer-
+[  22pt x   127] intensive applications with a high percentage of reads.
+[  22pt x   109] 
+[  22pt x   127] The application can split each read request, so both disk members participate.
+[  22pt x   109] 
+[  22pt x   127] Maximum number of disk failures tolerated is N, as long as paired mirrors do not
+[  22pt x   127] fail at the same time.
+
+───── page 69/89 ─────
+[  26pt x   370] 
+[  26pt x   388] Makes use of a parallel access technique
+[  26pt x   370] 
+[  26pt x   388] Uses bit level strips.
+[  26pt x   370] 
+[  26pt x   388] A Hamming code is used for error correction.
+[  26pt x   370] 
+[  26pt x   388] Effective choice in an environment in which
+[  44pt x    53] RAID Level 2
+[  26pt x   388] many disk errors occur
+[  26pt x   370] 
+[  26pt x   388] >
+[  26pt x   466] ?>=@𝑪𝑭
+[  26pt x   622] 𝑩*6𝑩8+𝑬+𝑩86,𝑩
+[  26pt x   388] 𝑦+6𝑬𝑫𝑩86,A
+
+───── page 70/89 ─────
+[  26pt x   368] 
+[  26pt x   386] Usually
+[  26pt x   476] stripe
+[  26pt x   550] size id 1 Byte or a nibble.
+[  26pt x   368] 
+[  26pt x   386] Strip is 1 bit.
+[  26pt x   368] 
+[  26pt x   386] In the following example stripe is a
+[  26pt x   775] nibble (4
+[  26pt x   386] bits).
+[  26pt x   368] 
+[  26pt x   386] If you have
+[  26pt x   517] B
+[  26pt x   539] bits, the number of parity bits
+[  26pt x   891] C
+[  44pt x    53] RAID Level 2
+[  26pt x   386] needed under hamming code can be
+[  26pt x   386] calculated by
+[  16pt x   435] C
+[  22pt x   404] 
+[  22pt x   422] DEB
+[  22pt x   513] CF
+[  22pt x   404] 
+[  22pt x   422] For
+[  22pt x   457] ,
+[  22pt x   516] it gives
+[  22pt x   602] G
+[  22pt x   637] , since
+[  22pt x   703] HEH
+
+───── page 71/89 ─────
+[  44pt x    73] Hamming-code(7, 4)
+[  26pt x    73] 
+[  26pt x    91] IG𝑩I𝑨𝑩I𝑧𝑩K 𝑩𝑩𝑧𝑩𝑩𝑧𝑩𝑧
+[  26pt x    73] 
+[  26pt x    91] We place them into positions.
+[  22pt x   109] 
+[  22pt x   127] Pos
+[  22pt x   202] 𝑧𝑩𝑨𝑩G𝑩𝑩
+[  22pt x   341] 𝑩J𝑩
+[  22pt x   109] 
+[  22pt x   127] Bits: P1 P2 D3 P4 D2 D1 D0
+[  22pt x   109] 
+[  22pt x   127] #$$%$&%f
+[  26pt x    73] 
+[  26pt x    91] Now compute each parity bit so that
+[  26pt x   501] each parity group has even
+[  26pt x    91] parity
+[  26pt x   160] :
+[  22pt x   109] 
+[  22pt x   127] P1
+[  22pt x   157] h ( t fjkjlj5#6f
+[  22pt x   394] K
+[  22pt x   421] 1
+[  22pt x   437] K
+[  22pt x   464] 0
+[  22pt x   480] K
+[  22pt x   506] %.&#6f.g
+[  22pt x   109] 
+[  22pt x   127] P2
+[  22pt x   157] h ( t 8jkj9j5#68
+[  22pt x   394] K
+[  22pt x   421] 1
+[  22pt x   437] K
+[  22pt x   464] 1
+[  22pt x   480] K
+[  22pt x   506] %.&#68.f
+[  22pt x   109] 
+[  22pt x   127] P4
+[  22pt x   157] h ( t :jlj9j5#6:
+[  22pt x   394] K
+[  22pt x   421] 0
+[  22pt x   437] K
+[  22pt x   464] 1
+[  22pt x   480] K
+[  22pt x   506] %.&#6:.g
+[  26pt x    73] 
+[  26pt x    91] P1 P2 D3 P4 D2 D1 D0 = 0 1 1 0 0 1 1
+
+───── page 72/89 ─────
+[  44pt x    73] Hamming-code(7, 4)
+[  28pt x    73] 
+[  28pt x    91] Now compute each parity bit so that
+[  28pt x   532] each parity group has even
+[  28pt x    91] parity
+[  28pt x   165] :
+[  24pt x   109] 
+[  24pt x   127] P1
+[  24pt x   160] hsits%)kjlj5#-%
+[  24pt x   419] K
+[  24pt x   447] 1
+[  24pt x   465] K
+[  24pt x   494] 0
+[  24pt x   512] K
+[  24pt x   540] f7&#6f7g
+[  24pt x   109] 
+[  24pt x   127] P2
+[  24pt x   160] hsits/)kj9j5#-/
+[  24pt x   419] K
+[  24pt x   447] 1
+[  24pt x   465] K
+[  24pt x   494] 1
+[  24pt x   512] K
+[  24pt x   540] f7&#687f
+[  24pt x   109] 
+[  24pt x   127] P4
+[  24pt x   160] hsits1)lj9j5#-1
+[  24pt x   419] K
+[  24pt x   447] 0
+[  24pt x   465] K
+[  24pt x   494] 1
+[  24pt x   512] K
+[  24pt x   540] f7&#6:7g
+[  28pt x    73] 
+[  28pt x    91] P1 P2 D3 P4 D2 D1 D0 = 0 1 1 0 0 1 1
+[  28pt x    73] 
+[  28pt x    91] We can correct 1 bit errors
+[  28pt x    73] 
+[  28pt x    91] We can detect 2 bit erros but cannot recover the data.
+
+───── page 73/89 ─────
+[  44pt x    73] RAID 2 implications
+[  28pt x    73] 
+[  28pt x    91] RAID 2 requires fewer disks than RAID 1.
+[  28pt x    73] 
+[  28pt x    91] The number of redundant disks is proportional to the log of the
+[  28pt x    91] number of data disks.
+[  28pt x    73] 
+[  28pt x    91] When issuing a single read, all the disks are accessed
+[  28pt x    91] simultaneously.
+[  24pt x   109] 
+[  24pt x   127] Array controller looks at the data and the parity bits, corrects if there is
+[  24pt x   127] one bit error, and sends to the requested party.
+[  28pt x    73] 
+[  28pt x    91] Write penalty is high
+[  28pt x   334] c
+[  28pt x   359] each write requires writing bits and the
+[  28pt x    91] parity bits.
+[  28pt x    73] 
+[  28pt x    91] Can tolerate 1 disk failure.
+
+───── page 74/89 ─────
+[  26pt x   370] 
+[  26pt x   388] Uses
+[  26pt x   450] byte level
+[  26pt x   569] strip.
+[  26pt x   370] 
+[  26pt x   388] Requires only a single redundant disk, no matter
+[  26pt x   388] how large the disk array
+[  26pt x   370] 
+[  26pt x   388] Employs parallel access, with data distributed in
+[  44pt x    53] RAID Level 3
+[  26pt x   388] small strips
+[  26pt x   370] 
+[  26pt x   388] Can achieve very high data transfer rates
+[  26pt x   370] 
+[  26pt x   388] N + 1
+
+───── page 75/89 ─────
+[  44pt x    73] RAID 3
+[  22pt x    73] 
+[  22pt x    91] Uses
+[  22pt x   144] byte level
+[  22pt x   244] strip.
+[  22pt x    73] 
+[  22pt x    91] In this example
+[  19pt x   109] 
+[  19pt x   127] strip is a
+[  19pt x   199] 4bits (a nibble)
+[  19pt x   330] .
+[  19pt x   109] 
+[  19pt x   127] Stripe is 4 nibbles.
+[  22pt x    73] 
+[  22pt x    91] 𝑪𝑧𝑧𝑧
+[  22pt x   190] 𝑪! 𝑪
+[  22pt x   331] 𝑧𝑧𝑧𝑪
+[  22pt x   438] 𝑧𝑧𝑧𝑧
+[  16pt x   102] ;
+[  16pt x   208] 1
+[  16pt x   315] 2
+[  16pt x   422] 3
+[  22pt x    73] 
+[  22pt x    91] 𝑦𝑪
+[  22pt x   168] 𝑧𝑩K𝑧K
+[  22pt x   283] 𝑧K𝑧
+[  22pt x    73] 
+[  22pt x    91] 𝑦𝑪𝑧
+[  22pt x   168] 𝑧𝑩K
+[  22pt x   256] KK
+[  22pt x   327] 𝑧
+[  22pt x    73] 
+[  22pt x    91] 𝑦𝑪𝑨
+[  22pt x   168] 𝑩K
+[  22pt x   256] K𝑧K
+[  22pt x   327] 𝑧
+[  22pt x    73] 
+[  22pt x    91] 𝑦𝑪G
+[  22pt x   168] 𝑧𝑩K
+[  22pt x   256] K𝑧K
+[  22pt x   327] 𝑧𝑧
+[  22pt x    73] 
+[  22pt x    91] 𝑦𝑪
+[  22pt x   163] !
+[  22pt x    73] 
+[  22pt x    91] If one disk fails each strip can be computed again.
+
+───── page 76/89 ─────
+[  44pt x    73] RAID 3 implications
+[  28pt x    73] 
+[  28pt x    91] Each write updates all data disks and the parity disk in parallel;
+[  28pt x    91] parity is computed from the new data, so no reads are needed.
+[  28pt x    73] 
+[  28pt x    91] Because data are striped in very small strips, RAID 3 can achieve
+[  28pt x    91] very high data transfer rates.
+[  28pt x    73] 
+[  28pt x    91] On the other hand, only one I/O request can be executed at a time.
+[  24pt x   109] 
+[  24pt x   127] In a transaction-oriented environment, performance suffers.
+[  28pt x    73] 
+[  28pt x    91] Can tolerate 1 disk failure.
+
+───── page 77/89 ─────
+[  22pt x   370] 
+[  22pt x   388] Uses block-level striping with a dedicated parity disk.
+[  22pt x   370] 
+[  22pt x   388] Makes use of an independent access technique.
+[  19pt x   406] 
+[  19pt x   424] Each member disk operates independently.
+[  22pt x   370] 
+[  22pt x   388] One disk holds parity for each stripe.
+[  22pt x   370] 
+[  22pt x   388] Can tolerate one disk failure.
+[  22pt x   370] 
+[  22pt x   388] A bit-by-bit parity strip is calculated across
+[  22pt x   388] corresponding strips on each data disk, and the parity
+[  44pt x    53] RAID Level 4
+[  22pt x   388] bits are stored in the corresponding strip on the parity
+[  22pt x   388] disk.
+[  22pt x   370] 
+[  22pt x   388] Because strips are large, a small read touches just one
+[  22pt x   388] disk, so different disks can serve different requests at
+[  22pt x   388] once.
+
+───── page 78/89 ─────
+[  28pt x   370] 
+[  28pt x   388] Suppose we have 4 blocks
+[  28pt x   711] IIII
+[  20pt x   729] ;1
+[  20pt x   810] 23
+[  28pt x   370] 
+[  28pt x   388] Parity block is calculated as follows:
+[  24pt x   406] 
+[  24pt x   424] .6I
+[  24pt x   531] 6KI
+[  24pt x   617] 6KI
+[  24pt x   703] 6KI
+[  24pt x   789] 6
+[  18pt x   511] ;
+[  18pt x   597] 1
+[  18pt x   683] 2
+[  18pt x   769] 3
+[  28pt x   370] 
+[  28pt x   388] Involves 4 write penalty.
+[  24pt x   406] 
+[  24pt x   424] Read the old user strip and the old parity strip,
+[  44pt x    53] RAID Level 4
+[  24pt x   424] write the new data and the parity values. (2 reads
+[  24pt x   424] + 2 writes)
+
+───── page 79/89 ─────
+[  28pt x   370] 
+[  28pt x   388] typically, tens to hundreds of KB (64 to 512
+[  28pt x   388] KB is common)
+[  28pt x   576] per strip
+[  28pt x   688] is common in
+[  28pt x   388] practice.
+[  28pt x   370] 
+[  28pt x   388] Parity disk can be a bottleneck.
+[  24pt x   406] 
+[  24pt x   424] Parity disk must be consulted for every data
+[  44pt x    53] RAID Level 4
+[  24pt x   424] reads and writes.
+
+───── page 80/89 ─────
+[  24pt x   373] 
+[  24pt x   391] Similar to RAID-4 but distributes the parity bits
+[  24pt x   391] across all disks
+[  24pt x   373] 
+[  24pt x   391] Typical allocation is a round-robin scheme
+[  24pt x   373] 
+[  24pt x   391] The loss of any one disk does not result in data loss.
+[  24pt x   373] 
+[  24pt x   391] The distribution of parity strips across all drives
+[  24pt x   391] avoids the potential I/O bottleneck of the single
+[  24pt x   391] parity disk found in RAID 4.
+[  44pt x    53] RAID Level 5
+[  24pt x   373] 
+[  24pt x   391] Parity is
+[  24pt x   476] distributed.
+
+───── page 81/89 ─────
+[  26pt x   370] 
+[  26pt x   388] Similar to RAID 5.
+[  26pt x   370] 
+[  26pt x   388] Two different parity calculations are carried out
+[  26pt x   388] and stored in separate blocks on different disks
+[  26pt x   370] 
+[  26pt x   388] Provides extremely high data availability
+[  26pt x   370] 
+[  26pt x   388] Incurs a substantial write penalty because each
+[  26pt x   388] write affects two parity blocks
+[  44pt x    53] RAID Level 6
+[  26pt x   370] 
+[  26pt x   388] N + 2
+
+───── page 82/89 ─────
+[  20pt x   370] 
+[  20pt x   388] P and Q are two different data check algorithms.
+[  20pt x   370] 
+[  20pt x   388] Can tolerate 2 disk fails.
+[  20pt x   370] 
+[  20pt x   388] Distributed parity.
+[  20pt x   370] 
+[  20pt x   388] The advantage of RAID 6 is that it provides extremely high data
+[  20pt x   388] availability.
+[  20pt x   370] 
+[  20pt x   388] Three disks would have to fail within the MTTR (mean time to
+[  20pt x   388] repair) interval to cause data to be lost.
+[  20pt x   370] 
+[  20pt x   388] Causes substantial (6) write penalty.
+[  44pt x    53] RAID Level 6
+[  17pt x   406] 
+[  17pt x   424] reading old data + both old parity blocks, computing new parity, and
+[  17pt x   424] writing new data + both parity blocks.
+
+───── page 86/89 ─────
+[  44pt x    73] Disk Cache
+[  28pt x    67] 
+[  28pt x    85] Cache memory is used to apply to a memory that is smaller and
+[  28pt x    85] faster than main memory and that is interposed between main
+[  28pt x    85] memory and the processor.
+[  28pt x    67] 
+[  28pt x    85] Reduces average memory access time by exploiting the principle
+[  28pt x    85] of locality.
+[  28pt x    67] 
+[  28pt x    85] Disk cache is a
+[  28pt x   271] buffer in main memory
+[  28pt x   565] for disk sectors.
+[  28pt x    67] 
+[  28pt x    85] Contains a copy of some of the sectors on the disk.
+[  14pt x   594] The request is satisfied
+[  14pt x   444] If YES
+[  14pt x   623] via the cache
+[  14pt x   152] When an I/O request is made
+[  14pt x   168] for a particular sector, a
+[  14pt x   150] check is made to determine if
+[  14pt x   170] the sector is in the disk
+[  14pt x   599] The requested sector
+[  14pt x   221] cache
+[  14pt x   446] If NO
+[  14pt x   604] is read into the disk
+[  14pt x   603] cache from the disk
+
+───── page 87/89 ─────
+[  44pt x    73] Disk Cache
+[  36pt x    73] 
+[  36pt x    91] Issues
+[  32pt x   109] 
+[  32pt x   127] How can we deliver the data in the cache to the
+[  32pt x   127] process?
+[  28pt x   145] 
+[  28pt x   163] Bring the data from the cache to the memory assigned to
+[  28pt x   163] the user process.
+[  28pt x   145] 
+[  28pt x   163] Using shared memory by passing a pointer.
+[  32pt x   109] 
+[  32pt x   127] What is the replacement strategy?
+[  28pt x   145] 
+[  28pt x   163] LRU (Least Recently Used)
+[  28pt x   145] 
+[  28pt x   163] LFU (Least Frequently Used)
+
+───── page 88/89 ─────
+[  44pt x    73] Least Recently Used (LRU)
+[  28pt x    73] 
+[  28pt x    91] Most commonly used algorithm that deals with the design issue of
+[  28pt x    91] replacement strategy
+[  28pt x    73] 
+[  28pt x    91] The block that has been in the cache the longest with no reference
+[  28pt x    91] to it is replaced
+[  28pt x    73] 
+[  28pt x    91] A stack of pointers reference the cache
+[  24pt x   109] 
+[  24pt x   127] Most recently referenced block is on the top of the stack
+[  24pt x   109] 
+[  24pt x   127] When a block is referenced or brought into the cache, it is placed on the
+[  24pt x   127] top of the stack.
+[  24pt x   109] 
+[  24pt x   127] We can use a doubly linked list so that we can remove an element from
+[  24pt x   127] the middle and push it to the top.
+
+───── page 89/89 ─────
+[  44pt x    73] Least Frequently Used (LFU)
+[  28pt x    73] 
+[  28pt x    91] The block that has experienced the fewest references is replaced.
+[  28pt x    73] 
+[  28pt x    91] A counter is associated with each block.
+[  28pt x    73] 
+[  28pt x    91] Counter is incremented each time block is accessed.
+[  28pt x    73] 
+[  28pt x    91] When replacement is required, the block with the smallest count
+[  28pt x    91] is selected.

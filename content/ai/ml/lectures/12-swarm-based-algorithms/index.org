@@ -1,0 +1,610 @@
+#+TITLE: 12 Swarm-based Algorithms
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-09
+#+TAGS: evolutionary-algorithms, genetic-algorithms, machine-learning, markov-chains, optimization, particle-swarm-optimization, schema-theorem, swarm-intelligence, week-12
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Slides: [[file:CSCI 447 Week 12.pdf][Week 12: Swarm-based Algorithms (PDF)]]
+
+Despite the title, the first two thirds of the deck finish the genetic algorithm (GA)
+theory from [[file:../11-population-based-algorithms/index.org][11 Population-based Algorithms]]:
+Holland's Schema Theorem (with its proof and its limits), Michalewicz's contraction
+mapping GA, and the Vose/Liepins Markov chain model of a GA. The last third introduces
+swarm intelligence and particle swarm optimization (PSO): the basic algorithm,
+neighborhood topologies, and the three standard fixes for runaway velocities (velocity
+clamping, inertia weight, and the constriction coefficient).
+
+* The Schema Theorem
+
+** Some definitions
+
+- Schema theory proceeds from a "pattern matching" view of evolution.
+- Holland introduced (and proved) a fundamental theorem based on this theory, the
+  {{{hl(blue,Schema Theorem)}}}.
+  - /schema/: a similarity template in which several strings within the vocabulary
+    match. Example: =[1 0 # # 0 # 1]=, where =#= is a "don't care" that matches either
+    0 or 1.
+  - /order/: for some schema $\mathcal{H}$, the number of fixed positions (i.e., not
+    don't cares) present in $\mathcal{H}$, denoted $o(\mathcal{H})$.
+  - /defining length/: the number of bits between the first and last specific string
+    position, denoted $\delta(\mathcal{H})$.
+
+For the example $\mathcal{H} = $ =[1 0 # # 0 # 1]=: the fixed positions are 1, 2, 5, 7,
+so $o(\mathcal{H}) = 4$; the first and last fixed positions are 1 and 7, so
+$\delta(\mathcal{H}) = 7 - 1 = 6$. A schema of order $o$ over strings of length $\ell$
+is matched by $2^{\ell - o}$ distinct strings (here $2^3 = 8$).
+
+** The theorem and its assumptions
+
+- {{{hl(red,Theorem)}}}: Short, low-order, above-average schemata receive exponentially
+  increasing trials in subsequent generations of a genetic algorithm.
+- /Assumptions/:
+  - Fixed-length population of $n$ strings
+  - Reproduction by fitness-proportionate selection
+  - Binary strings
+  - Generational replacement
+- /Proof/ (the next several slides):
+  - We first consider the effects of reproduction and then alteration (crossover and
+    mutation) on the population.
+  - To determine the effects of reproduction on the expected number of schemata in a
+    population, suppose at time step $t$ there are $m$ examples of a /particular
+    schema/ $\mathcal{H}$ in the population. Denote this as $m(\mathcal{H}, t)$.
+
+** Schema growth from reproduction
+
+- Due to fitness-proportionate selection, during reproduction a string is copied in
+  proportion to its fitness:
+
+\[
+  P\big(\text{select}(\mathbf{x})\big) = \frac{f(\mathbf{x})}{\sum_{\mathbf{x}' \in \mathcal{P}} f(\mathbf{x}')}
+\]
+
+- After picking a new population of size $n$ /with replacement/ from the current
+  population, we have $m(\mathcal{H}, t+1)$ representatives of $\mathcal{H}$. This is
+  given by
+
+\[
+  m(\mathcal{H}, t+1) = m(\mathcal{H}, t)\, n \frac{f(\mathcal{H})}{\sum_{\mathbf{x} \in \mathcal{P}} f(\mathbf{x})}
+    = m(\mathcal{H}, t) \frac{f(\mathcal{H})}{f(\mathcal{P})}
+\]
+
+- Thus, representation of schema $\mathcal{H}$ grows/shrinks based on its fitness
+  relative to the average fitness of the population.
+
+Here $f(\mathcal{H})$ is the average fitness of the strings in the population that
+match $\mathcal{H}$, and $f(\mathcal{P}) = \frac{1}{n}\sum_{\mathbf{x} \in \mathcal{P}} f(\mathbf{x})$
+is the average fitness of the whole population (that is where the factor $n$ goes).
+Strictly this is an /expected/ count.
+
+** Schema disruption: crossover
+
+- Recall that $\delta(\mathcal{H})$ is the "defining length" of schema $\mathcal{H}$.
+- Let $\ell$ be the length of the schema (i.e., of the strings).
+- The probability that schema $\mathcal{H}$ would be disrupted by one-point crossover is
+
+\[
+  p_d^c = \frac{\delta(\mathcal{H})}{\ell - 1}
+\]
+
+- Thus the probability that schema $\mathcal{H}$ survives one-point crossover is
+
+\[
+  p_s^c = 1 - p_d^c = 1 - \frac{\delta(\mathcal{H})}{\ell - 1}
+\]
+
+- Assuming a crossover rate of $p_c$, we have
+  $p_s^c \ge 1 - p_c \left(\frac{\delta(\mathcal{H})}{\ell - 1}\right)$, so
+
+\[
+  m(\mathcal{H}, t+1) \ge m(\mathcal{H}, t) \frac{f(\mathcal{H})}{f(\mathcal{P})}
+    \left[ 1 - p_c \frac{\delta(\mathcal{H})}{\ell - 1} \right].
+\]
+
+There are $\ell - 1$ possible cut points, and the cut disrupts the schema only if it
+falls strictly between the first and last fixed positions ($\delta(\mathcal{H})$ of
+them). It is "$\ge$" because a cut inside the schema can still leave it intact (e.g.
+if the mate happens to carry the same bits).
+
+** Schema disruption: mutation
+
+- Let $p_m$ represent the probability of mutation at a single point in the chromosome.
+- For a schema to survive, each of the fixed positions must survive.
+- The number of fixed positions is given by $o(\mathcal{H})$, the order of
+  $\mathcal{H}$. Thus the probability of survival is
+
+\[
+  p_s^m = (1 - p_m)^{o(\mathcal{H})} \approx 1 - o(\mathcal{H})\, p_m.
+\]
+
+- This is based on the Binomial expansion theorem:
+
+\begin{align*}
+  (1 - p_m)^{o(\mathcal{H})}
+    &= 1 + \binom{o(\mathcal{H})}{1}(-p_m) + \cdots + \binom{o(\mathcal{H})}{k}(-p_m^k) + \cdots
+       + \binom{o(\mathcal{H})}{o(\mathcal{H})}\left(-p_m^{o(\mathcal{H})}\right) \\
+    &\approx 1 - o(\mathcal{H})\, p_m
+\end{align*}
+
+(the higher-order terms are dropped since $p_m \ll 1$).
+
+** Full schema growth equation
+
+- Note
+
+\[
+  \left(1 - p_c \frac{\delta(\mathcal{H})}{\ell - 1}\right)\big(1 - o(\mathcal{H}) p_m\big)
+    \ge \left(1 - p_c \frac{\delta(\mathcal{H})}{\ell - 1} - o(\mathcal{H}) p_m\right)
+\]
+
+- Therefore
+
+\begin{align*}
+  m(\mathcal{H}, t+1)
+    &\ge m(\mathcal{H}, t) \frac{f(\mathcal{H})}{f(\mathcal{P})}
+         \left(1 - p_c \frac{\delta(\mathcal{H})}{\ell - 1}\right)\big(1 - o(\mathcal{H}) p_m\big) \\
+    &\ge m(\mathcal{H}, t) \frac{f(\mathcal{H})}{f(\mathcal{P})}
+         \left(1 - p_c \frac{\delta(\mathcal{H})}{\ell - 1} - o(\mathcal{H}) p_m\right)
+\end{align*}
+
+The inequality in the "Note" holds because multiplying out the left side gives the
+right side plus the nonnegative cross term
+$p_c \frac{\delta(\mathcal{H})}{\ell - 1}\, o(\mathcal{H}) p_m$.
+
+** Schema growth over time (finishing the proof)
+
+- Note that for $\mathcal{H}$, the following is a constant:
+
+\[
+  \kappa = \left(1 - p_c \frac{\delta(\mathcal{H})}{\ell - 1} - o(\mathcal{H})\, p_m\right)
+\]
+
+- Note further that reproduction along over $t$ time steps yields the geometric
+  progression
+
+\[
+  m(\mathcal{H}, t) \ge \kappa\, m(\mathcal{H}, 0) \left(1 + \frac{f(\mathcal{H}) - f(\mathcal{P})}{f(\mathcal{P})}\right)^t
+    = \kappa\, m(\mathcal{H}, 0) \left(\frac{f(\mathcal{H})}{f(\mathcal{P})}\right)^t
+\]
+
+- Since we are modifying $m(\mathcal{H}, t)$ by a constant at each step, the genetic
+  operators have no significant impact on exponential growth or decline. *QED*
+
+Writing $f(\mathcal{H}) = (1 + c) f(\mathcal{P})$, a schema that stays a fraction $c$
+above average grows like $(1+c)^t$. "Short" (small $\delta$) and "low-order" (small
+$o$) are exactly what keep $\kappa$ close to 1, which is where the wording of the
+theorem comes from. (The slide applies $\kappa$ once; strictly, the disruption factor
+applies every generation, giving $(\kappa\, f(\mathcal{H})/f(\mathcal{P}))^t$, which is
+still geometric.)
+
+** Limitations
+
+- Unfortunately, the Schema Theorem is flawed.
+- It does provide an intuition behind performance, but convergence is not guaranteed.
+- By applying a fixed population size, the exponential growth behavior will dampen out.
+- Furthermore, the exponential growth is a leading contributor to issues related to
+  {{{hl(red,premature convergence)}}}.
+
+The theorem also assumes $f(\mathcal{H})/f(\mathcal{P})$ stays fixed, but as a good
+schema takes over, the population average rises toward $f(\mathcal{H})$ and the ratio
+heads to 1.
+
+* Contraction Mapping GA
+
+Due to Z. Michalewicz. The idea is to get an actual convergence guarantee by forcing the
+GA to be a contraction on the space of populations and then applying Banach's fixed
+point theorem.
+
+** Definitions
+
+- {{{hl(blue,Def)}}}: Let $\langle \mathbf{S}, \delta \rangle$ be a metric space, and
+  let $f : \mathbf{S} \to \mathbf{S}$ be a mapping. The mapping $f$ is /contractive/ iff
+  there exists a constant $\epsilon \in [0, 1)$ such that
+
+\[
+  \forall x, y \in \mathbf{S},\quad \delta\big(f(x), f(y)\big) \le \epsilon\, \delta(x, y).
+\]
+
+- {{{hl(blue,Def)}}}: Consider a sequence of elements in $\mathbf{S}$
+
+\[
+  p_0, \ldots, p_k, \ldots, p_m, \ldots, p_n, \ldots
+\]
+
+  If for any $\epsilon' > 0$ there exists a $k$ such that
+  $\forall m, n > k,\ \delta(p_m, p_n) < \epsilon'$, then this is a /Cauchy sequence/.
+- {{{hl(blue,Def)}}}: A metric space $\langle \mathbf{S}, \delta \rangle$ is /complete/
+  if any Cauchy sequence $p_0, p_1, \ldots$ has a limit, that is
+
+\[
+  p = \lim_{n \to \infty} p_n.
+\]
+
+(Here $\delta$ is a distance function, not the defining length from the schema section.)
+
+** Fixed points
+
+{{{hl(red,Theorem (Banach Fixed Point))}}}: Let $\langle \mathbf{S}, \delta \rangle$ be a
+complete metric space, and let $f : \mathbf{S} \to \mathbf{S}$ be a contractive mapping.
+Then $f$ has a unique fixed point $x \in \mathbf{S}$ such that for any
+$x_0 \in \mathbf{S}$,
+
+\[
+  x = \lim_{i \to \infty} f^i(x_0)
+\]
+
+where $f^0(x_0) = x_0$ and $f^{i+1}(x_0) = f\big(f^i(x_0)\big)$.
+
+So no matter where you start, repeatedly applying $f$ converges to the same point.
+
+** Setting up a contraction map
+
+- Without loss of generality, let's consider /maximization/ problems.
+- Assume a fixed population of size $n$. The average fitness of a population is
+
+\[
+  \bar{f} = \frac{1}{n} \sum_{x_i \in \mathcal{P}} f(x_i)
+\]
+
+- The set $\mathbf{S}$ consists of all possible populations $P$.
+- Define a distance function $\delta : \mathbf{S} \times \mathbf{S} \to \mathbb{R}$,
+  where $M$ is an upper limit for fitness function $f$:
+
+\[
+  \delta(\mathcal{P}_1, \mathcal{P}_2) =
+  \begin{cases}
+    0 & \mathcal{P}_1 = \mathcal{P}_2 \\
+    |1 + M - f(\mathcal{P}_1)| + |1 + M - f(\mathcal{P}_2)| & \text{otherwise}
+  \end{cases}
+\]
+
+Here $f(\mathcal{P})$ means the average fitness $\bar{f}$ of population $\mathcal{P}$.
+Since $f \le M$, each term is at least 1, and a population's "distance" shrinks as its
+average fitness approaches the ceiling $M$.
+
+** The contraction mapping GA
+
+- Since GAs deal with finite spaces, we also have that $\langle \mathbf{S}, \delta \rangle$
+  is a complete metric space.
+- Now we need to define a contraction mapping on the populations.
+- This will correspond to a single run (or generation) of the GA.
+- Define $CM : \mathbf{S} \to \mathbf{S}$ such that
+
+\[
+  \delta\big(CM(\mathcal{P}_t), CM(\mathcal{P}_{t+1})\big) \le \epsilon\, \delta(\mathcal{P}_t, \mathcal{P}_{t+1}).
+\]
+
+- The way the contraction mapping works is that we test average fitness after an
+  iteration and "hill climb."
+- If average fitness goes up with the new population, retain that new population.
+  Otherwise, retain the old population and try again.
+
+#+begin_example
+CM-GA
+    t := 0;
+    initialize(P_t);
+    evaluate(P_t);
+    while not(terminatep()) do
+        t <- t + 1;
+        P_t <- select(P_{t-1});
+        P_t <- recombine(P_t);
+        evaluate(P_t);
+        if aveFit(P_{t-1}) >= aveFit(P_t) then
+            t <- t - 1;
+#+end_example
+
+Rolling $t$ back means the failed generation is discarded and the next pass of the loop
+breeds again from $\mathcal{P}_{t-1}$. Only strict improvements in average fitness are
+accepted, so the sequence of accepted populations is a contraction, and Banach gives
+convergence (to a population at the fitness optimum). The catch is that nothing bounds
+how many rejected attempts each step takes.
+
+* GAs as Markov Chains
+
+- Based on work by Vose and Liepins.
+- Assume we have a finite population size of size $n$.
+- Let the "state" of the GA be a particular finite population.
+- The possible finite populations can be enumerated in some canonical order and indexed
+  by $i$.
+- Under the standard GA, the current population (i.e., state) depends, stochastically,
+  only on the population in the previous generation, thus the {{{hl(blue,Markov property)}}}
+  holds.
+- To use Markov chain theory, we need to determine the transition probability between
+  pairs of states.
+
+** Representing populations
+
+- Assume a particular population is a vector $\boldsymbol{\phi}_i$ of length $2^L$,
+  where the $y^\text{th}$ component of $\boldsymbol{\phi}_i$ is the number of
+  occurrences of string $y$ in population $\mathcal{P}_i$.
+- Note there are $2^L$ possible binary strings of length $L$. Then the number of possible
+  populations of size $n$ is given by
+
+\[
+  N = \binom{n + 2^L - 1}{2^L - 1}
+\]
+
+- Construct a matrix $\mathbf{Z}$ where $Z_{y,i}$ corresponds to the number of
+  occurrences of string $y$ in population $\mathcal{P}_i$.
+- Then a state in the Markov chain corresponds to a column in $\mathbf{Z}$.
+
+$N$ is the "stars and bars" count of ways to place $n$ identical slots into $2^L$ bins
+(order within a population doesn't matter). $\mathbf{Z}$ is $2^L \times N$ and its
+column $i$ is just $\boldsymbol{\phi}_i$.
+
+** Transition probabilities
+
+- To construct the transition matrix $\mathbf{Q}$, we need to determine the probability
+  of transitioning from one state to a successor state in $\mathbf{Z}$. Let $p_i(y)$
+  denote the probability of generating string $y$ from population $\mathcal{P}_i$ via
+  the genetic operators.
+- The number of ways of generating population $\mathcal{P}_j$ from $\mathcal{P}_i$ is
+
+\[
+  \frac{n!}{Z_{0,j}!\, Z_{1,j}! \cdots Z_{2^L - 1, j}!}.
+\]
+
+- The probability a target number of occurrences of each $y$ is generated is
+
+\[
+  \prod_{y=0}^{2^L - 1} \big[p_i(y)\big]^{Z_{y,j}}.
+\]
+
+- Combining, the probability of generating $\mathcal{P}_j$ from $\mathcal{P}_i$ is the
+  product of the previous two expressions:
+
+\[
+  Q_{ij} = \frac{n!}{Z_{0,j}!\, Z_{1,j}! \cdots Z_{2^L - 1, j}!} \prod_{y=0}^{2^L - 1} \big[p_i(y)\big]^{Z_{y,j}}
+         = n! \prod_{y=0}^{2^L - 1} \frac{\big[p_i(y)\big]^{Z_{y,j}}}{Z_{y,j}!}.
+\]
+
+This is a multinomial distribution: the next generation is $n$ independent draws, each
+producing string $y$ with probability $p_i(y)$. (The slides write the product's upper
+limit as $2^{L-1}$; it should be $2^L - 1$ to range over all strings.)
+
+** Finding $p_i(y)$
+
+- To find $p_i(y)$, let $\mathbf{F}$ be a diagonal matrix of fitness values where
+  $F_{ij} = 0$ when $i \ne j$ and $F_{ii} = f(i)$, the fitness of string $i$ otherwise.
+- Let $\mathbf{M}$ be an operator matrix that creates the recombined, mutated next
+  population $\mathcal{P}_j$.
+- Then the probability string $y$ will be selected is
+
+\[
+  \left( \frac{\mathbf{F}\boldsymbol{\phi}_i}{|\mathbf{F}\boldsymbol{\phi}_i|} \right)_y
+\]
+
+  where $|\mathbf{F}\boldsymbol{\phi}_i|$ denotes the component sum of vector
+  $\mathbf{F}\boldsymbol{\phi}_i$.
+- Then the expected proportion of string $y$ in $\mathcal{P}_j$ is
+
+\[
+  \mathbf{M}\left( \frac{\mathbf{F}\boldsymbol{\phi}_i}{|\mathbf{F}\boldsymbol{\phi}_i|} \right)_y
+\]
+
+$\mathbf{F}\boldsymbol{\phi}_i$ weights each string's count by its fitness, and
+normalizing it is exactly fitness-proportionate selection. (The slide says "the fitness
+of $\mathcal{P}_i$," but since $\mathbf{F}$ is indexed by strings, $f(i)$ is the fitness
+of string $i$.)
+
+** The main result
+
+- Thus
+
+\[
+  Q_{ij} = n! \prod_{y=0}^{2^L - 1}
+    \frac{\left[ \mathbf{M}\left( \dfrac{\mathbf{F}\boldsymbol{\phi}_i}{|\mathbf{F}\boldsymbol{\phi}_i|} \right)_y \right]^{Z_{y,j}}}{Z_{y,j}!}
+\]
+
+- {{{hl(red,Theorem)}}}: As $n \to \infty$, the trajectories of the Markov chain converge
+  to a fixed point with probability arbitrarily close to 1.
+
+* Swarm Intelligence
+
+- "Swarm Intelligence is a property of systems of non-intelligent robots exhibiting
+  collectively intelligent behavior."
+- Characteristics of a swarm:
+  - Distributed, no central control or data source
+  - No (explicit) model of the environment
+  - Perception of environment (i.e. sensing)
+  - Ability to adapt to changing environment
+- Swarm systems are examples of {{{hl(blue,behavior-based systems)}}} exhibiting:
+  - Multiple lower level competencies
+  - Situation in the environment
+  - Limited time to act
+  - Autonomy with no explicit control provided
+  - Emergent problem solving behavior
+  - Strong emphasis on reaction and adaptation
+
+* Particle Swarm Optimization
+
+- Developed by Kennedy and Eberhart (1995)
+- Based on behavior of birds flocking or fish schooling
+- A simple, computationally efficient optimization method that is population-based and
+  stochastic
+- Based on a social-psychological model of social influence and social learning
+- Individuals follow a very simple behavior: emulate the success of neighboring
+  individuals
+- {{{hl(blue,Emergent behavior)}}}: discovery of optimal regions in high dimensional
+  search spaces
+
+** The basic idea
+
+- Each particle is searching for the optimum.
+- Each particle is /moving/ and hence has a /velocity/.
+- Each particle remembers the position it was in where it had its best result so far
+  (its /personal best/).
+- The particles in the swarm /co-operate/. They exchange information about what they've
+  discovered in the places they have visited.
+- The co-operation is simple. In basic PSO it is like this:
+  - A particle has a /neighborhood/ associated with it.
+  - A particle knows the fitness of those in its neighborhood, and uses the /position/
+    of the one with the best fitness.
+  - This position is simply used to adjust the particle's velocity.
+
+** Landscape search
+
+The slide is a picture of particles spread over a fitness landscape (a surface with
+peaks), each with a velocity arrow. Particles are initialized either randomly (green) or
+systematically (blue, e.g. on a grid around the border).
+
+#+CAPTION: Particles on a fitness landscape: random (green) and systematic (blue) initial positions, each with a velocity (arrow).
+#+ATTR_HTML: :width 600px
+[[file:pso-landscape-search.png]]
+
+** PSO behavior
+
+- Particles maintain knowledge of experience (personal best, local best, neighborhood
+  best, global best).
+- Particles have a velocity associated with them, $\mathbf{v}(\mathbf{x})$.
+- Positions are updated based on velocity.
+
+\[
+  \mathbf{x}_t \leftarrow \mathbf{x}_{t-1} + \mathbf{v}(\mathbf{x}_t)
+\]
+
+- Velocities are updated based on experience.
+
+\[
+  \mathbf{v}(\mathbf{x}_t) \leftarrow
+    \underbrace{\omega\, \mathbf{v}(\mathbf{x}_{t-1})}_{\text{inertia}}
+    + \underbrace{c_1 r_1 \big(\mathbf{pbest}(\mathbf{x}_{t-1}) - \mathbf{x}_{t-1}\big)}_{\text{cognitive}}
+    + \underbrace{c_2 r_2 \big(\mathbf{gbest} - \mathbf{x}_{t-1}\big)}_{\text{social}}
+\]
+
+| Term      | Meaning                                                                          |
+|-----------+----------------------------------------------------------------------------------|
+| Inertia   | $\omega\,\mathbf{v}(\mathbf{x}_{t-1})$: keep moving the way you were going        |
+| Cognitive | pull toward this particle's own best position so far, $\mathbf{pbest}$            |
+| Social    | pull toward the best position found by the swarm, $\mathbf{gbest}$                |
+
+$c_1, c_2$ are acceleration constants (how strongly each pull acts) and
+$r_1, r_2 \sim U(0, 1)$ are random numbers redrawn each update (usually per dimension),
+which is what makes PSO stochastic. The velocity is computed first and then used to move
+the particle, which is why the position update uses the new $\mathbf{v}(\mathbf{x}_t)$.
+
+Putting it together, a basic gbest PSO loop (not on the slides, assembled from them):
+
+1. Initialize each particle's position $\mathbf{x}$ (randomly or systematically) and
+   velocity $\mathbf{v}$; set $\mathbf{pbest} \leftarrow \mathbf{x}$.
+2. Evaluate fitness of every particle; set $\mathbf{gbest}$ to the best $\mathbf{pbest}$.
+3. For each particle: update $\mathbf{v}$ with the equation above, then
+   $\mathbf{x} \leftarrow \mathbf{x} + \mathbf{v}$.
+4. Re-evaluate; if a particle beats its $\mathbf{pbest}$, replace it; if any
+   $\mathbf{pbest}$ beats $\mathbf{gbest}$, replace it.
+5. Repeat from 3 until a termination criterion is met; return $\mathbf{gbest}$.
+
+** PSO neighborhoods
+
+The neighborhood topology decides whose best position a particle gets to see (who it is
+"connected" to).
+
+#+CAPTION: Star (fully connected: every particle sees every other, i.e. gbest) and Ring (each particle sees only its two neighbors).
+#+ATTR_HTML: :width 600px
+[[file:pso-neighborhoods-star-ring.png]]
+
+#+CAPTION: Wheel (one hub particle connected to all others, which only talk through it) and Pyramid (a 3D layered lattice).
+#+ATTR_HTML: :width 600px
+[[file:pso-neighborhoods-wheel-pyramid.png]]
+
+#+CAPTION: Multi-Cluster (fully connected clusters linked to each other through a few particles) and Von Neumann (a grid/lattice, each particle connected to its up/down/left/right neighbors).
+#+ATTR_HTML: :width 600px
+[[file:pso-neighborhoods-multi-cluster-von-neumann.png]]
+
+| Topology      | Structure                                              |
+|---------------+--------------------------------------------------------|
+| Star          | complete graph; everyone sees the global best          |
+| Ring          | each particle linked to its two immediate neighbors    |
+| Wheel         | one focal particle linked to all; others isolated      |
+| Pyramid       | 3D layered lattice                                     |
+| Von Neumann   | grid; neighbors above, below, left, right              |
+| Multi-Cluster | dense clusters joined by a few inter-cluster links     |
+
+Sparser topologies spread information slowly, which keeps the swarm exploring longer and
+avoids everyone collapsing onto one (possibly local) optimum.
+
+** Alternative velocity update
+
+- The "gbest" PSO (Star topology) is the most widely used version.
+- The creators of PSO also regard it to be the worst.
+- The alternative neighborhoods suggest a more flexible and more general specification
+  of the velocity update:
+
+\[
+  \mathbf{v}(\mathbf{x}_t) = \omega\, \mathbf{v}(\mathbf{x}_{t-1})
+    + \phi_1 \big(\mathbf{pbest}(\mathbf{x}_{t-1}) - \mathbf{x}_{t-1}\big)
+    + \phi_2 \big(\mathbf{nbest}(\mathbf{x}_{t-1}) - \mathbf{x}_{t-1}\big)
+\]
+
+  where $\phi_1 = c_1 r_1$ and $\phi_2 = c_2 r_2$.
+- This is called an {{{hl(blue,"nbest")}}} or {{{hl(blue,"lbest")}}} PSO.
+
+$\mathbf{nbest}(\mathbf{x})$ is the best position found within that particle's
+neighborhood; with the Star topology the neighborhood is everyone and this reduces to
+gbest.
+
+** Velocity clamping
+
+- Basic PSO has the tendency for velocities to grow to extremely large values.
+- A simple approach is to limit (clamp) velocity.
+
+\[
+  \mathbf{v}(\mathbf{x}_t) \leftarrow
+  \begin{cases}
+    \mathbf{v}(\mathbf{x}_t) & |\mathbf{v}(\mathbf{x}_t)| < \mathbf{v}_{max} \\
+    \mathbf{v}_{max} & |\mathbf{v}(\mathbf{x}_t)| \ge \mathbf{v}_{max}
+  \end{cases}
+\]
+
+- Approach needs to be tuned for the problem.
+- Approach only limits velocity, not position values.
+
+(In practice the clamp is applied per dimension and keeps the sign, i.e. to
+$\pm v_{max}$.)
+
+** Inertia weight
+
+- Developed to balance exploration (large values) and exploitation (small values).
+- Controls momentum.
+- Corresponds to the $\omega\, \mathbf{v}(\mathbf{x})$ part of the velocity update.
+- For $\omega \ge 1$, velocities increase over time and the swarm {{{hl(red,diverges)}}}.
+- For $0 \le \omega < 1$, particles decelerate, and convergence depends on the settings
+  of $\phi_1$ and $\phi_2$.
+- It is recommended to change inertia weights dynamically to control (e.g. start large
+  to explore, then decrease over the run to exploit).
+
+** Constriction coefficient
+
+- Developed to ensure convergence to some stable point without requiring velocity
+  clamping.
+- Modifies the velocity update equation
+
+\[
+  \mathbf{v}(\mathbf{x}_t) \leftarrow \chi \Big[ \mathbf{v}(\mathbf{x}_t)
+    + \phi_1 \big(\mathbf{pbest}_{t-1}(\mathbf{x}_t) - \mathbf{x}_t\big)
+    + \phi_2 \big(\mathbf{nbest} - \mathbf{x}_t\big) \Big]
+\]
+
+  where
+
+\[
+  \chi = \frac{2\kappa}{\left| 2 - \phi - \sqrt{\phi(\phi - 4)} \right|}, \qquad
+  \phi = \phi_1 + \phi_2,\quad \phi_1 = c_1 r_1,\quad \phi_2 = c_2 r_2
+\]
+
+- Guaranteed to converge to stable point when $\phi \ge 4$ and $\kappa \in [0, 1]$.
+
+The square root requires $\phi \ge 4$. $\kappa$ (unrelated to the schema-theorem
+$\kappa$) trades exploration for exploitation: near 1 gives slow convergence and more
+exploration, near 0 gives fast convergence to a local point. A common choice is
+$\kappa = 1$, $c_1 = c_2 = 2.05$ ($\phi = 4.1$), which gives $\chi \approx 0.7298$.
+Multiplying the whole update by $\chi < 1$ plays the same role as an inertia weight,
+damping the velocity without a hard clamp.

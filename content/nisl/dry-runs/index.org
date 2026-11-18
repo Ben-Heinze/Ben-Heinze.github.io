@@ -1,0 +1,140 @@
+#+TITLE: Dry Runs
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-13
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+
+* A Framework for Procedural Fairness in Machine Learning
+
+** Problem
+
+HOw does bias get into an ML model? 
+- Redlining:  
+- COMPAS
+- Amazon
+
+Discriminatory decisions make a record, a model reproduces it
+
+Field already has 
+- metrics: demographic parity, equalized odds, calibration
+- mitigation methods: pre-, in-, post-processing interventions
+- a theory of its own impossibilities
+
+Claim: Outcome fairness medics cannot verity that a model treats groups equatable (procedural fairness) because models with identical parity may reach it through different enteral processes
+
+** Background
+
+Demogtaphic Parity (DP)
+Equalized Odds (EO)
+
+four levels:
+1. feature
+2. representation
+3. explanation
+4. action 
+
+
+* Intro
+
+** 3 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+* Defense
+
+
+Claim: Outcome fairness metrics cannot certify that a model treats groups equitably (outcome fairness) because models with identical parity can reach the same conclusions with different internal processes
+
+Question: which observalbe features carry protected info into a model 
+
+In machine learning, protected attributes (also called sensitive attributes) are characteristics—such as race, gender, age, religion, disability, or national origin—that define groups legally or ethically protected from discrimination. They are used to measure, audit, and mitigate unfair bias in model prediction
+
+5 tests:
+1. does the feature differ by group
+2. do the features together reveal group?
+3. is the link explained by ground truth?
+4. Does it survive among similar applicants?
+5. Does a trained model use it?
+A feature must pass all five tests
+
+Every dataset passed 1,2, and 4. German DS failed some 
+
+
+C2 shows the feature set jointly encodes A in the DS. It does not show whether a trained model constructs and uses such an encoding internally.
+
+Next, how does a model justify its decision? AKA, same decision, different reasoning
+
+GESD: group level explanation stability disparity
+
+A trustworthy explanation should not change when nothing that matters has changed.
+    explanation --> perturbation --> measure --> compare
+
+MESD: Multi-category explanation stability Disparity
+
+UEF: Utility, Explainability, and Fairness;
+NSGA-II: Non-dominated Sorting Genetic Algorithm II 
+
+Can procedural fairness be enforced without trading model accuracy?
+IG: Integrated Gradients
+conclusion: procedural fairness and outcome fairness are two different things. 
+
+
+
+Do two comparable individuals from different groups receive the same reasoning, even when they receive the same decision?
+Methodology: compare reach people and match on merit
+1. Decide what may matter
+2. Find each applicant's counterpart 
+Methodology 2: 
+1. Has two baselines. Explain both people against the same reference. Different baselines get spurious results. 
+
+CEC: Cross-group Explanation consistency. 
+- 0: identical reasoning
+- 1: different reasoning
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

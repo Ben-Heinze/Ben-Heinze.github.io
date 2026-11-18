@@ -1,0 +1,23 @@
+#+TITLE: final
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-04
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+
+Potential final question:
+- Fitness proportion selection.
+  - is fitness proportionate selection high-selection pressure or low selection pressure?
+  
+ learn about high-selection pressure and low selection pressure
+
+- Probably a question on the conceptiual aspect of how a markov chain converge.
+  - "Is it possible for a genetric algorithm to converge to an global optimum?" or soemthing like that

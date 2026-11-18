@@ -1,6 +1,7 @@
 #+TITLE: 10 Deep Learning
 #+AUTHOR: Ben Heinze
 #+DATE: 2026-10-26
+#+TAGS: attention, autoencoders, boltzmann-machines, convolutional-networks, deep-belief-networks, deep-learning, density-estimation, hopfield-networks, machine-learning, recurrent-networks, transformers, week-10
 #+STARTUP: noindent
 
 #+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
@@ -12,106 +13,864 @@
 #+LATEX_HEADER: \usepackage{enumitem}
 #+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
 
+Slides: [[file:CSCI 447 Week 10.pdf][Week 10: Deep Learning (PDF)]]
+
+The deck walks through a family of "deep" architectures, roughly in historical order.
+It starts with the {{{hl(blue,Hopfield network)}}} (an energy-based associative memory),
+generalizes it to the {{{hl(blue,Boltzmann machine)}}} and the {{{hl(blue,restricted Boltzmann machine)}}}
+(RBM), and stacks RBMs into a {{{hl(blue,deep belief network)}}} (DBN). Stacked
+autoencoders give a second route to layerwise pre-training. It then derives convolution
+from kernel density estimation and builds up {{{hl(blue,convolutional neural networks)}}}
+(convolution, pooling, LeNet-5, batch normalization), moves to {{{hl(blue,recurrent neural networks)}}}
+(time-delay, Elman, Jordan, backpropagation through time, real-time recurrent learning),
+and finishes with large language models: attention, self-attention, the transformer, and
+autoregressive models.
+
 * Hopfield Networks
 
-
-Auto-associative network with symmetric weights. There are no self-recurrent loops. Every edge 
-
-
-one-shot learning: If you take a particular pattern, take its outer product, then subtract the identity matrix, you'll get a new matrix
+- An {{{hl(blue,auto-associative)}}} network.
+  - Denoising
+  - Orthogonal patterns
+  - $n \geq 7p$ neurons for $p$ patterns
+- Fully connected (recurrent)
+  - All nodes have values in $\{-1, +1\}$
+  - $w_{ii} = 0$, i.e., no self-loops
+  - $w_{ij} = w_{ji}$
 
 \[
-  \mathbf{w}_p = \mathbf{x}_p \mathbf{x}_p^T  - \text{Identity matrix}
+  f(net_j) = \begin{cases} +1 & net_j > 0 \\ -1 & net_j < 0 \end{cases}
+  \qquad
+  net_j = \sum_i w_{ji} x_i
 \]
+
+#+CAPTION: A fully connected Hopfield network with 8 nodes (every pair joined in both directions, no self-loops).
+#+ATTR_HTML: :width 300px
+[[file:hopfield-network-diagram.png]]
+
+The weights for an 8-node network form a symmetric matrix with a zero diagonal:
+
 \[
+  \mathbf{W} =
+  \begin{pmatrix}
+    0 & w_{1,2} & w_{1,3} & w_{1,4} & w_{1,5} & w_{1,6} & w_{1,7} & w_{1,8} \\
+    w_{2,1} & 0 & w_{2,3} & w_{2,4} & w_{2,5} & w_{2,6} & w_{2,7} & w_{2,8} \\
+    w_{3,1} & w_{3,2} & 0 & w_{3,4} & w_{3,5} & w_{3,6} & w_{3,7} & w_{3,8} \\
+    w_{4,1} & w_{4,2} & w_{4,3} & 0 & w_{4,5} & w_{4,6} & w_{4,7} & w_{4,8} \\
+    w_{5,1} & w_{5,2} & w_{5,3} & w_{5,4} & 0 & w_{5,6} & w_{5,7} & w_{5,8} \\
+    w_{6,1} & w_{6,2} & w_{6,3} & w_{6,4} & w_{6,5} & 0 & w_{6,7} & w_{6,8} \\
+    w_{7,1} & w_{7,2} & w_{7,3} & w_{7,4} & w_{7,5} & w_{7,6} & 0 & w_{7,8} \\
+    w_{8,1} & w_{8,2} & w_{8,3} & w_{8,4} & w_{8,5} & w_{8,6} & w_{8,7} & 0
+  \end{pmatrix}
+\]
+
+From lecture: an auto-associative network with symmetric weights. There are no
+self-recurrent loops. Every edge [note trails off here].
+
+The "$n \geq 7p$" rule is a capacity limit: a network of $n$ neurons can reliably store
+only about $n/7 \approx 0.14n$ patterns. Store more than that and the stored patterns
+start to interfere with each other (spurious attractors appear). Orthogonal patterns
+interfere the least.
+
+** Training a Hopfield Network
+
+\[
+  \mathbf{w}_p = \mathbf{x}_p \mathbf{x}_p^\top - \mathbf{I}
+  \qquad
   \mathbf{W} = \sum_{p \in \mathcal{P}} \mathbf{w}_p
 \]
 
+From lecture: this is {{{hl(blue,one-shot learning)}}}. If you take a particular pattern,
+take its outer product, then subtract the identity matrix, you get a new matrix
+$\mathbf{w}_p$. Summing these over all stored patterns gives the weight matrix. (The
+$-\mathbf{I}$ zeroes the diagonal, since $x_i x_i = 1$ for $\pm 1$ values, enforcing
+$w_{ii} = 0$.) He lectured about training a Hopfield network using these pattern vectors
+for $\mathbf{x}$; the worked example is below.
 
-He lectures about training a hopfield network by using pattern vectors for x. Refer to slides
+*** Worked example: storing three patterns
 
-* Energy in hopfield networks
-
-- let $h_i$ be the activation level of node $i$
-- the activation levels are calcualted as:
-\[
-  h_i = \sum_{j} w_{ij} x_j
-\]
-
-
-Define energy of a node $i$ as:
-
-\[
-  E_i = - \frac{1}{2} h_i x_i
-\]
-
-Energy of the network is then
+\begin{align*}
+  \mathbf{x}_1 &= [+1, -1, +1, -1, +1] \\
+  \mathbf{x}_2 &= [-1, +1, +1, -1, -1] \\
+  \mathbf{x}_3 &= [+1, +1, -1, +1, +1]
+\end{align*}
 
 \[
-  E(x) = \sum_{i} E_i = - \sum_{i} \frac{1}{2} h_i x_i = - \frac{1}{2} \sum_{ij} w_{ij} x_i x_j - \sum_{i} \theta_i x_i
+  \mathbf{w}_1 = \begin{pmatrix}
+     0 & -1 & +1 & -1 & +1 \\
+    -1 &  0 & -1 & +1 & -1 \\
+    +1 & -1 &  0 & -1 & +1 \\
+    -1 & +1 & -1 &  0 & -1 \\
+    +1 & -1 & +1 & -1 &  0
+  \end{pmatrix}
+  \quad
+  \mathbf{w}_2 = \begin{pmatrix}
+     0 & -1 & -1 & +1 & +1 \\
+    -1 &  0 & +1 & -1 & -1 \\
+    -1 & +1 &  0 & -1 & -1 \\
+    +1 & -1 & -1 &  0 & +1 \\
+    +1 & -1 & -1 & +1 &  0
+  \end{pmatrix}
+  \quad
+  \mathbf{w}_3 = \begin{pmatrix}
+     0 & +1 & -1 & +1 & +1 \\
+    +1 &  0 & -1 & +1 & +1 \\
+    -1 & -1 &  0 & -1 & -1 \\
+    +1 & +1 & -1 &  0 & +1 \\
+    +1 & +1 & -1 & +1 &  0
+  \end{pmatrix}
 \]
-
-Hebbian learning: if you have two connected nodes that agree on a state, increase the strength of that state. If they disagree, decrease the weight. 
-The outer product has a Hebbian learning aspect to it: high weights when nodes agree, low weights when nodes disagree
-
-* Boltzmann Machine
-
-A generalization of the Hopfield Network
-
-represents a joint probability distribution
-
-Two categories of nodes:
-- Visible nodes
-- hidden nodes (latent variables)
-
-Graph is fully connected
-
-
-
-* Restricted Boltzmann Machine (w/ bias nodes)
-
-
-
-bipartite graph thats still interpretable as a probability distribution
-
-
-* Deep Belief Network
-Stacking RBM Layers on top of each other
-
-Why don't we hav the vanishing gradient problem here?
-- We first train one RBM layer, generate samples at the hidden layer, then train that until convergece, repeat.
-
-
-
-
-* Convolutional Neural Network (CNN)
-
-
-** Density Estimation 
-
-
-This is an example of a "convolution": 
 
 \[
-  \bar{p}(\mathbf{x}) = \int \delta(\mathbf{x-v})p(\mathbf{v}) \, dv
+  \mathbf{W} = \mathbf{w}_1 + \mathbf{w}_2 + \mathbf{w}_3
+  = \begin{pmatrix}
+     0 & -1 & -1 & +1 & +3 \\
+    -1 &  0 & -1 & +1 & -1 \\
+    -1 & -1 &  0 & -3 & -1 \\
+    +1 & +1 & -3 &  0 & +1 \\
+    +3 & -1 & -1 & +1 &  0
+  \end{pmatrix}
 \]
 
-This operation of the basis is for the CNN.
+Entry $(i, j)$ of $\mathbf{W}$ counts how many stored patterns have nodes $i$ and $j$
+agreeing, minus how many have them disagreeing. For example $w_{1,5} = +3$ because
+nodes 1 and 5 agree in all three patterns.
 
-Let's consider a 1-dimensional case
+** Running a Hopfield Network
 
-C.M. Bishop, Deep Learning, Foundations and Concepts, Springer, 2024
+- Let $net_j = \sum_i w_{ji} x_i$ for node $x_j$.
+- Let $f(net_j)$ be a hard limiter such that
 
+\[
+  f(net_j) = \begin{cases}
+    +1  & net_j > 0 \\
+    -1  & net_j < 0 \\
+    x_j & net_j = 0
+  \end{cases}
+\]
 
+  (a tie leaves the node's current value unchanged).
+- Update neurons until convergence.
+- Can update {{{hl(blue,synchronously)}}} or {{{hl(blue,asynchronously)}}} (convergence to
+  a steady state is only guaranteed if asynchronous).
 
+*** Examples
 
+All three use the $\mathbf{W}$ built above, with synchronous updates
+$\mathbf{net} = \mathbf{W}\mathbf{x}$.
 
+1. Apply $\mathbf{x} = [+1, +1, -1, +1, +1]$
+   - $\mathbf{net} = [+4, 0, -6, +6, +4]$
+   - $f(\mathbf{net}) = [+1, +1, -1, +1, +1] \Rightarrow$ Converged. (This input is
+     exactly the stored pattern $\mathbf{x}_3$, so it is a fixed point.)
+2. Apply $\mathbf{x} = [+1, -1, -1, +1, -1]$
+   - $\mathbf{net} = [0, +2, -2, +2, +6]$
+   - $f(\mathbf{net}) = [+1, +1, -1, +1, +1] \Rightarrow$ Converged (see case 1). Node 1
+     has $net_1 = 0$, so it keeps its old value $+1$. A noisy input was cleaned up to the
+     stored pattern $\mathbf{x}_3$ (denoising).
+3. Apply $\mathbf{x} = [+1, +1, +1, +1, +1]$
+   - $\mathbf{net} = [+2, -2, -6, 0, +4]$
+   - $f(\mathbf{net}) = [+1, -1, -1, +1, +1]$
+   - $\mathbf{net} = [+6, 0, -4, +4, +6]$
+   - $f(\mathbf{net}) = [+1, -1, -1, +1, +1] \Rightarrow$ Converged; the reverse of
+     $\mathbf{x}_2$.
 
+Note on case 3: computing $\mathbf{W}\mathbf{x}$ by hand gives $net_5 = 3 - 1 - 1 + 1 = +2$
+on the first step, not the $+4$ printed on the slide; the sign (and so the result) is the
+same. Case 3 also shows a quirk of Hopfield networks: because $E(\mathbf{x}) = E(-\mathbf{x})$,
+the negation of every stored pattern is also a stable state, so the network can settle on
+$-\mathbf{x}_2$ even though only $\mathbf{x}_2$ was stored.
 
+** Energy in Hopfield Networks
 
+- Let $h_i$ be the activation level of node $i$.
+- The activation levels are calculated as
 
+\[
+  h_i = \sum_j w_{ij} x_j
+\]
 
+- Define the {{{hl(blue,energy)}}} of a node $i$ as
 
+\[
+  E_i = -\frac{1}{2} h_i x_i
+\]
 
+- The energy of the network is then
 
+\[
+  E(\mathbf{x}) = \sum_i E_i = -\sum_i \frac{1}{2} h_i x_i
+    = -\frac{1}{2} \sum_{ij} w_{ij} x_i x_j - \sum_i \theta_i x_i
+\]
 
+The last term (highlighted on the slide) adds a per-node threshold/bias $\theta_i$; without
+biases it is zero. Each asynchronous update can only keep or lower $E$, which is why
+asynchronous updating is guaranteed to reach a stable state: the stored patterns sit at
+local minima of the energy.
+
+From lecture: {{{hl(blue,Hebbian learning)}}}: if two connected nodes agree on a state,
+increase the strength of the connection; if they disagree, decrease the weight. The outer
+product has a Hebbian learning aspect to it: high weights when nodes agree, low weights
+when nodes disagree.
+
+* Boltzmann Machines
+
+- A generalization of the Hopfield network.
+- Represents a {{{hl(blue,joint probability distribution)}}}.
+- Two categories of nodes in the network:
+  - {{{hl(blue,Visible nodes)}}}
+  - {{{hl(blue,Hidden nodes)}}} (i.e., latent variables)
+- Graph is still fully connected.
+
+#+CAPTION: Boltzmann machine: hidden and visible nodes, every pair connected (including within a layer).
+#+ATTR_HTML: :width 450px
+[[file:boltzmann-machine-diagram.png]]
+
+From lecture: a generalization of the Hopfield network that represents a joint probability
+distribution. Two categories of nodes: visible nodes and hidden nodes (latent variables).
+The graph is fully connected.
+
+** Phases of Operation
+
+- Two phases of operation:
+  - Training phase
+  - Operational phase
+- Conforms to a {{{hl(blue,Boltzmann distribution)}}}.
+- Assumptions:
+  - The states of an input vector persist until the network reaches equilibrium.
+  - The nodes in the network can be updated in any order.
+- During training: visible nodes are {{{hl(blue,clamped)}}} to the values in the input vector.
+- A {{{hl(blue,free running)}}} mode is also included, where visible nodes are no longer clamped.
+
+** Training Phase
+
+- Let $\mathbf{x}$ denote the state of the Boltzmann machine.
+- Let $x_i$ denote the state of the $i^{\text{th}}$ visible node.
+- Similar to the Hopfield network, the "energy" of the Boltzmann machine is
+
+\[
+  E(\mathbf{x}) = -\frac{1}{2} \sum_i \sum_j w_{ij} x_i x_j
+\]
+
+- "Gibbs" distribution:
+
+\[
+  p_i = \frac{1}{Z} \exp\left( -\frac{E_i}{T} \right)
+\]
+
+  where $p_i$ is the probability of state $i$ over $\mathbf{X}$ occurring, $T$ is the
+  {{{hl(blue,temperature)}}}, and $Z = \sum_j \exp\left( -\frac{E_j}{T} \right)$ is the
+  {{{hl(blue,partition function)}}} (normalizer).
+
+Low-energy states are exponentially more likely. High $T$ flattens the distribution
+(all states nearly equally likely); low $T$ concentrates it on the minimum-energy states.
+
+** The Probability Distribution
+
+\[
+  P(\mathbf{X} = \mathbf{x})
+    = \frac{1}{Z} \exp\left( -\frac{E(\mathbf{x})}{T} \right)
+    = \frac{1}{Z} \exp\left( \frac{1}{2T} \sum_i \sum_j w_{ij} x_i x_j \right)
+\]
+
+Consider the probability of a variable in the network, conditioned on the rest of the network:
+
+\begin{align*}
+  P\big(X_j = x_j \mid \{X_i = x_i\}_{i=1, i \neq j}^{n}\big)
+    &= \frac{P\big(\{X_i = x_i\}_{i=1}^{n}\big)}{P\big(\{X_i = x_i\}_{i=1, i \neq j}^{n}\big)} \\
+    &= \frac{\frac{1}{Z} \exp\left( \frac{1}{2T} \sum_i w_{ij} x_i x_j \right)}
+            {\frac{1}{Z} \exp\left( \frac{1}{2T} \sum_{i, i \neq j} w_{ij} x_i x_j \right)} \\
+    &= \frac{1}{1 + \exp\left( -\frac{x_j}{T} \sum_i w_{ij} x_i x_j \right)}.
+\end{align*}
+
+The key point: the conditional probability of one node given all the others is a
+{{{hl(blue,logistic (sigmoid))}}} function of that node's weighted input
+$\sum_i w_{ij} x_i$, scaled by $1/T$. That is what lets each node be resampled
+stochastically one at a time.
+
+** Simulated Annealing
+
+- Set temperature $T$ "high" at the start (problem dependent).
+- Gradually reduce temperature over time.
+- At convergence, stable states denote marginal distributions.
+- For input vector $\mathbf{x}$, divide it up as $\mathbf{x} = [\mathbf{x}_\alpha, \mathbf{x}_\beta]^\top$,
+  where $\mathbf{x}_\alpha$ is the set of "visible" nodes and $\mathbf{x}_\beta$ is the set
+  of "hidden" nodes.
+- Training phases:
+  - {{{hl(blue,Positive phase)}}}: network runs in clamped mode.
+  - {{{hl(blue,Negative phase)}}}: network runs in free-running mode.
+
+** Gradient Descent
+
+- Still want to train by following the gradient of a loss function.
+- Use log-likelihood:
+
+\[
+  \mathcal{L}(\mathbf{w}) = \sum_{\mathbf{x}_\alpha \in \mathcal{D}}
+    \left( \log \sum_{\mathbf{x}_\beta} \exp\left( -\frac{E(\mathbf{x})}{T} \right)
+         - \log \sum_{\mathbf{x}} \exp\left( -\frac{E(\mathbf{x})}{T} \right) \right)
+\]
+
+- The partial derivative with respect to the weights:
+
+\[
+  \frac{\partial \mathcal{L}(\mathbf{w})}{\partial w_{ji}}
+    = \frac{1}{T} \sum_{\mathbf{x}_\alpha \in \mathcal{D}}
+      \left( \sum_{\mathbf{x}_\beta} P(\mathbf{X}_\beta = \mathbf{x}_\beta \mid \mathbf{X}_\alpha = \mathbf{x}_\alpha)\, x_j x_i
+           - \sum_{\mathbf{x}} P(\mathbf{X} = \mathbf{x})\, x_j x_i \right)
+\]
+
+- First term: positive phase.
+- Second term: negative phase.
+
+Consider these two terms:
+
+- Positive phase: Hebbian learning
+
+\[
+  \rho_{ji}^{+} = \langle x_j x_i \rangle^{+}
+    = \sum_{\mathbf{x}_\alpha} \sum_{\mathbf{x}_\beta}
+      P(X_\beta = x_\beta \mid X_\alpha = x_\alpha)\, x_j x_i
+\]
+
+- Negative phase: Forgetting
+
+\[
+  \rho_{ji}^{-} = \langle x_j x_i \rangle^{-}
+    = \sum_{\mathbf{x}_\alpha} P(\mathbf{X} = \mathbf{x})\, x_j x_i
+\]
+
+- New gradient calculation:
+
+\[
+  \frac{\partial \mathcal{L}(\mathbf{w})}{\partial w_{ji}}
+    = \frac{1}{T} \left( \rho_{ji}^{+} - \rho_{ji}^{-} \right)
+  \;\Longrightarrow\;
+  \Delta w_{ji} = \eta \left( \rho_{ji}^{+} - \rho_{ji}^{-} \right), \quad \eta = \epsilon / T
+\]
+
+In words: $\rho^{+}$ is how often nodes $i$ and $j$ are on together when the data is
+clamped on the visible nodes; $\rho^{-}$ is how often they are on together when the
+network runs freely. Learning pushes the model's free-running statistics toward the
+data's statistics. (The slide writes the negative-phase sum over $\mathbf{x}_\alpha$; the
+previous slide's version sums over all states $\mathbf{x}$.)
+
+* Restricted Boltzmann Machines
+
+An RBM removes every connection /within/ a layer: hidden nodes connect only to visible
+nodes and vice versa.
+
+#+CAPTION: Restricted Boltzmann machine: a bipartite graph between hidden and visible nodes.
+#+ATTR_HTML: :width 400px
+[[file:rbm-diagram.png]]
+
+From lecture: a {{{hl(blue,bipartite graph)}}} that's still interpretable as a probability
+distribution.
+
+** Restricted Boltzmann Machines (w/ bias)
+
+#+CAPTION: RBM with bias nodes: weights $\mathbf{W}$ between visible nodes $\mathbf{v}$ and hidden nodes $\mathbf{h}$, visible bias $\mathbf{b}$, hidden bias $\mathbf{c}$ (orange).
+#+ATTR_HTML: :width 500px
+[[file:rbm-with-bias-diagram.png]]
+
+** Energy Function
+
+- Define energy as
+
+\[
+  E(\mathbf{v}, \mathbf{h}) = -\mathbf{b}^\top \mathbf{v} - \mathbf{c}^\top \mathbf{h} - \mathbf{h}^\top \mathbf{W} \mathbf{v}.
+\]
+
+- Let $\sigma(\mathbf{x})$ denote the logistic (sigmoid) function.
+- Apply iterative sampling:
+
+\begin{align*}
+  \mathbf{h}^{(t+1)} &\sim P\big(\mathbf{h} \mid \mathbf{v}^{(t)}\big) = \sigma\big(\mathbf{W}\mathbf{v}^{(t)} + \mathbf{c}\big) \\
+  \mathbf{v}^{(t+1)} &\sim P\big(\mathbf{v} \mid \mathbf{h}^{(t+1)}\big) = \sigma\big(\mathbf{h}^{(t+1)}\mathbf{W} + \mathbf{b}\big)
+\end{align*}
+
+- As $t \to \infty$, the accuracy of $P(\mathbf{v}, \mathbf{h})$ increases.
+
+Because there are no within-layer edges, all hidden nodes are conditionally independent
+given $\mathbf{v}$ (and vice versa), so a whole layer can be sampled at once. This
+alternating layer-by-layer sampling is {{{hl(blue,Gibbs sampling)}}}.
+
+** Training an RBM
+
+{{{hl(blue,Contrastive Divergence)}}} (CD), invented by Geoff Hinton:
+
+- First, set visible nodes to a training example.
+- Next, iterate a "truncated" Markov chain.
+
+The standard, recommended method is {{{hl(blue,CD-1)}}} (Gibbs sampling):
+
+1. Assign $\mathbf{x}$ to visible nodes $\mathbf{v}$.
+2. Generate one sample for the hidden nodes: $\mathbf{h} \sim P(\mathbf{h} \mid \mathbf{v})$.
+3. Reconstruct $\mathbf{v}$ from $\mathbf{h}$ through sampling: $\mathbf{v} \sim P(\mathbf{v} \mid \mathbf{h})$.
+4. Update the weights:
+   \[
+     \Delta w_{ij} \leftarrow \eta \left( \langle v_i h_j \rangle_{\text{data}} - \langle v_i h_j \rangle_{\text{recon}} \right)
+   \]
+   where $\langle \cdot \rangle_P$ denotes expected value over the distribution $P$.
+5. Repeat over all $\mathbf{x}$ until convergence.
+
+Instead of running the Markov chain to equilibrium (needed for the exact negative
+phase), CD runs it for only one step; the "reconstruction" stands in for the
+free-running sample.
+
+** Contrastive Divergence (Algorithm 6.1)
+
+#+begin_example
+ 1: procedure CD-1(x_i, α)
+ 2:     // Positive Phase
+ 3:     x⁰ ← x_i
+ 4:     h⁰ ← σ(c + W x⁰)
+ 5:     // Negative Phase
+ 6:     h̃⁰ ~ P(h | x⁰)
+ 7:     x̃  ~ P(x | h̃⁰)
+ 8:     h¹ ← σ(c + W x̃)
+ 9:     // Update Parameters
+10:     b ← b + α(x⁰ − x̃)
+11:     c ← c + α(h⁰ − h¹)
+12:     W ← W + α(h⁰ x⁰ − h¹ x̃)
+13: end procedure
+#+end_example
+
+Here $\alpha$ is the learning rate, $\mathbf{b}$ is the visible bias, and $\mathbf{c}$ the
+hidden bias. The products $\mathbf{h}^0 \mathbf{x}^0$ and $\mathbf{h}^1 \tilde{\mathbf{x}}$
+are outer products (data correlation minus reconstruction correlation).
+
+* Deep Belief Networks
+
+#+CAPTION: Deep belief network: input $\mathbf{x} = \{x_1, \ldots, x_d\}$ passes up through stacked RBM layers to a classification layer producing $\mathbf{c} = \{c_1, \ldots, c_k\}$.
+#+ATTR_HTML: :width 220px
+[[file:deep-belief-network.png]]
+
+From lecture: stacking RBM layers on top of each other.
+
+** ClassDBN
+
+#+CAPTION: ClassDBN: the class labels feed a "Class RBM Layer" that joins the input stack at a shared top RBM layer.
+#+ATTR_HTML: :width 450px
+[[file:class-dbn.png]]
+
+Here the labels $\mathbf{c} = \{c_1, \ldots, c_k\}$ are not a separate output layer on
+top; they enter through their own Class RBM layer, and the top RBM layer models the
+joint distribution of the learned features and the class.
+
+** Training a DBN
+
+{{{hl(blue,Layerwise pre-training)}}}:
+
+1. Train the first RBM, and generate samples at the hidden layer.
+2. Use the generated samples to generate (train) another RBM.
+3. Repeat this process until the desired depth is reached.
+4. Add a classification layer.
+5. Apply gradient descent/backpropagation to the output layer, or to fine-tune the
+   entire network.
+
+Note that the ClassRBM architecture would use CD for all of the layers.
+
+From lecture: why don't we have the vanishing gradient problem here? We first train one
+RBM layer, generate samples at the hidden layer, then train the next layer until
+convergence, and repeat. Each layer is trained on its own (no gradient has to flow back
+through the whole stack), so the gradient never has to survive many layers.
+
+* Stacked Autoencoders
+
+** Autoencoder (Refresh)
+
+- Output matches input.
+- Applications:
+  - Dimensionality reduction
+  - Feature extraction
+  - Denoising
+- Often used for image/audio processing.
+
+#+CAPTION: Autoencoder: 5 inputs, a 4-node bottleneck (encoding) layer, 5 outputs reconstructing the input.
+#+ATTR_HTML: :width 330px
+[[file:autoencoder-diagram.png]]
+
+** Stacking
+
+- Autoencoders are auto-associative.
+- Can stack a sequence of autoencoders.
+- Data generated for each autoencoder is from the encoding layers.
+
+#+CAPTION: The next autoencoder in the stack: its input (dark blue) is the previous autoencoder's encoding layer; it learns a smaller encoding (yellow) of that.
+#+ATTR_HTML: :width 320px
+[[file:stacked-autoencoder.png]]
+
+** Prediction
+
+- Want to train a deep multi-layer network.
+- Need to contend with the {{{hl(blue,vanishing gradient problem)}}}.
+- Train in a layerwise fashion.
+- Classification (softmax output layer over $K$ classes):
+
+\[
+  P(y = j \mid \mathbf{x}) = \frac{e^{\mathbf{x}^\top \mathbf{w}_j}}{\sum_{c=0}^{K} e^{\mathbf{x}^\top \mathbf{w}_c}}
+\]
+
+The slide's diagram shows three encoded features (yellow) fully connected to three
+output nodes giving $P(y = 0 \mid \mathbf{x})$, $P(y = 1 \mid \mathbf{x})$, and
+$P(y = 2 \mid \mathbf{x})$.
+
+** Training Process
+
+- Pre-train layers.
+- Stack the layers as you train.
+- Train the output layer. [Apply backprop to output.]
+- Fine-tune the result (optional). [Apply backprop to network.]
+
+#+CAPTION: The full stacked network: input, first encoding (blue), second encoding (yellow), softmax output layer (green).
+#+ATTR_HTML: :width 600px
+[[file:deep-network-training-process.png]]
+
+* Convolutional Neural Networks (CNN)
+
+** Density Estimation (Refresh)
+
+- Recall that we can estimate the density nonparametrically as follows:
+
+\[
+  \hat{p}(\mathbf{x}) \approx \frac{1}{nV} \sum_{t=1}^{n} K\left( \frac{\mathbf{x} - \mathbf{x}^t}{V} \right)
+\]
+
+- Notice that $\hat{p}(\mathbf{x})$ is an approximation, from which we can estimate an
+  expected value:
+
+\[
+  \bar{p}(\mathbf{x}) = E[\hat{p}(\mathbf{x})]
+    = \int \underbrace{\frac{1}{V} K\left( \frac{\mathbf{x} - \mathbf{v}}{V} \right)}_{\delta(\mathbf{x} - \mathbf{v})} p(\mathbf{v})\, d\mathbf{v}
+\]
+
+** Convolution
+
+- Substituting, we get
+
+\[
+  \bar{p}(\mathbf{x}) = \int \delta(\mathbf{x} - \mathbf{v})\, p(\mathbf{v})\, d\mathbf{v}
+\]
+
+- This is an example of what is called {{{hl(blue,convolution)}}}.
+- This operation is the basis for the convolutional neural network.
+- The book provides details in 2D; let's consider a 1D case.
+
+From lecture: this is an example of a "convolution", and this operation is the basis for
+the CNN. Reference: C.M. Bishop, /Deep Learning: Foundations and Concepts/, Springer, 2024.
+
+A convolution slides one fixed function (here the kernel $\delta$) across another and
+takes a weighted sum (integral) at each position. In a CNN, the kernel is a small set of
+learned weights slid across the input.
+
+** Convolutional Layers
+
+A convolutional layer (stride 2), with {{{hl(blue,weight sharing)}}}:
+
+#+CAPTION: A 1D convolutional layer: a window of 3 inputs feeds each output node, and the window slides right by 2 (the stride) for the next output. The same 3 weights are used at every position.
+#+ATTR_HTML: :width 400px
+[[file:convolutional-layer-stride-2.png]]
+
+Over four slides the red window moves across a 9-cell input: cells 1-3 feed output 1,
+cells 3-5 feed output 2, cells 5-7 feed output 3, and cells 7-9 feed output 4. Because
+the window's weights are shared, the layer has only 3 weights no matter how long the
+input is, and it detects the same local feature wherever it appears.
+
+** Pooling Layers: Maximum or Average
+
+An {{{hl(blue,average pooling)}}} layer (stride 2), input $[1, 2, 3, 2, 4, 2, 3, 1, 2]$
+with a window of 3:
+
+| Window (cells) | Values    | Average |
+|----------------+-----------+---------|
+| 1-3            | 1, 2, 3   |       2 |
+| 3-5            | 3, 2, 4   |       3 |
+| 5-7            | 4, 2, 3   |       3 |
+| 7-9            | 3, 1, 2   |       2 |
+
+#+CAPTION: Average pooling (stride 2): the final output is $[2, 3, 3, 2]$.
+#+ATTR_HTML: :width 400px
+[[file:average-pooling-stride-2.png]]
+
+Pooling has no learned weights; it summarizes each window (by its maximum or its
+average) and, with stride 2, halves the resolution. Max pooling on the same input would
+give $[3, 4, 4, 3]$.
+
+** 2D Convolutional Network
+
+#+CAPTION: Bishop Figure 12.5: The 3 x 3 convolutional layer applies the convolution at all points. The pooling layer pools the values in a 2 x 2 patch, and a stride of 2 lowers the resolution by half.
+#+ATTR_HTML: :width 420px
+[[file:2d-convolutional-network.png]]
+
+** LeNet-5 (Handwritten Digits)
+
+#+CAPTION: Bishop Figure 12.6: LeNet-5 network for recognition of handwritten digits (Le Cun et al. 1998).
+#+ATTR_HTML: :width 700px
+[[file:lenet-5.png]]
+
+| Stage             | Operation       | Output size              |
+|-------------------+-----------------+--------------------------|
+| Input             |                 | 32 x 32                  |
+| C1                | 5 x 5 conv      | 6 x 28 x 28              |
+| S2                | 2 x 2 pool      | 6 x 14 x 14              |
+| C3                | 5 x 5 conv      | 16 x 10 x 10             |
+| S4                | 2 x 2 pool      | 16 x 5 x 5               |
+| F5                | fully connected | 120                      |
+| F6                | fully connected | 84                       |
+| Output            | fully connected | 10 (one per digit)       |
+
+** Batch Normalization
+
+- Recall that it is recommended to normalize all inputs for a neural network.
+- It is customary to apply $z$-score normalization, resulting in a consistent spread and
+  value range of the data.
+- This can be applied to the hidden nodes as well.
+- For each mini-batch used in stochastic gradient descent, when propagating to hidden
+  unit $j$, but before applying the activation at the hidden node, compute
+
+\[
+  \tilde{a}_j = \frac{a_j - \mu_j}{\sigma_j}
+\]
+
+- Apply parameters (to be learned) to compute $\hat{a}_j = \gamma_j \tilde{a}_j + \beta_j$
+  and then apply the activation function.
+- For prediction, compute $\mu_j$ and $\beta_j$ from the entire training set.
+
+Here $\mu_j$ and $\sigma_j$ are the mean and standard deviation of unit $j$'s
+pre-activation $a_j$ over the mini-batch. The learned scale $\gamma_j$ and shift $\beta_j$
+let the network undo the normalization if that helps. (The last bullet presumably means
+$\mu_j$ and $\sigma_j$: at prediction time there is no mini-batch, so the mean and
+standard deviation come from the whole training set, while $\gamma_j$ and $\beta_j$ are
+already learned.)
+
+* Recurrent Neural Networks
+
+** What Is a Recurrent Neural Net?
+
+#+CAPTION: Three kinds of recurrence (Alpaydin, Introduction to Machine Learning, MIT Press, 2020): (a) hidden units feed back to themselves and each other, (b) the output feeds back to itself, (c) the output feeds back to the hidden units. Red dashed arrows are recurrent (time-delayed) connections.
+#+ATTR_HTML: :width 650px
+[[file:recurrent-neural-net-types.png]]
+
+** Time-Delay Neural Network
+
+#+CAPTION: Time-delay neural network (Alpaydin 2020): the input layer holds the current value $x^t$ and delayed copies $x^{t-1}, \ldots, x^{t-T}$; hidden units $z_h$ (weights $w_{hj}$, bias $x_0 = +1$) feed outputs $y_i$ (weights $v_{ih}$, bias $z_0 = +1$).
+#+ATTR_HTML: :width 380px
+[[file:time-delay-neural-network.png]]
+
+A TDNN is really a feedforward network over a sliding window of the last $T + 1$ inputs;
+the "memory" is just the delay line on the input.
+
+** Elman Network
+
+#+CAPTION: Elman network: each hidden unit's output is copied back into a context unit, which is fed as extra input on the next time step.
+#+ATTR_HTML: :width 450px
+[[file:elman-network.png]]
+
+** Jordan Network
+
+#+CAPTION: Jordan network: the outputs $y_1, \ldots, y_M$ (not the hidden units) are fed back into context units, which also have self-loops; inputs are $x_1, \ldots, x_N$ plus bias nodes.
+#+ATTR_HTML: :width 380px
+[[file:jordan-network.png]]
+
+| Network | What is fed back             | Into                      |
+|---------+------------------------------+---------------------------|
+| Elman   | Hidden-layer activations     | Context units (inputs)    |
+| Jordan  | Output-layer activations     | Context units (self-loop) |
+
+** Unfolding in Time
+
+#+CAPTION: (a) A recurrent network with input weights W, recurrent hidden weights R, and output weights V. (b) The same network unfolded over four time steps $x^0, \ldots, x^3$ and $h^0, \ldots, h^3$, with W and R copied at every step (Alpaydin 2020).
+#+ATTR_HTML: :width 600px
+[[file:rnn-unfolding-in-time.png]]
+
+Unrolling turns the recurrent net into a deep feedforward net with shared weights, so it
+can be trained with ordinary backpropagation (next section). The gradient for a shared
+weight is the sum of its gradients over all the copies.
+
+** Backpropagation Through Time
+
+- Epoch-wise {{{hl(blue,BPTT)}}}.
+- Let $t_0$ be the initial epoch and $t_T$ be the final epoch.
+
+\[
+  Err^{\text{total}}(t_0, t_T) = \frac{1}{2} \sum_{t = t_0}^{t_T} \sum_{k \in \text{outputs}} Err_k(t)^2
+\]
+
+\[
+  \delta_k(\tau) = \frac{-\partial Err^{\text{total}}(t_0, t_T)}{\partial s_k(\tau)}
+  = \begin{cases}
+      f_k'[s_k(\tau)]\, Err_k(\tau) & \text{if } \tau = T \\[4pt]
+      f_k'[s_k(\tau)] \left[ Err_k(\tau) + \sum_{l \in \text{outputs}} w_{lk}\, \delta_l(\tau + 1) \right] & \text{otherwise}
+    \end{cases}
+\]
+
+- $s_k(t)$ is the net input to the $k^{\text{th}}$ unit at time $t$.
+- {{{hl(blue,Injection of error)}}}: at every time step, the local error $Err_k(\tau)$ is
+  added ("injected") into the delta, on top of the error propagated back from time
+  $\tau + 1$.
+
+** Real-Time Recurrent Learning
+
+- $\mathbf{y}(t)$ is an $n$-tuple of outputs of all units at time $t$.
+- $\mathbf{x}(t)$ is an $m$-tuple of external input signals at time $t$.
+
+\[
+  z(t) = \langle x_1(t), \ldots, x_m(t), y_1(t), \ldots, y_n(t) \rangle
+\]
+
+- Update rule:
+
+\[
+  \Delta w_{ij}(t) = \eta \sum_{k \in \text{outputs}} Err_k(t)\, p_{ij}^{k}(t)
+\]
+
+\[
+  Err_k(t) = \begin{cases} d_k(t) - y_k(T) & k \in \text{outputs} \\ 0 & \text{otherwise} \end{cases}
+\]
+
+\[
+  p_{ij}^{k}(t + 1) = f_k'(s_k(t)) \left[ \sum_{l \in \text{outputs}} w_{kl}\, p_{ij}^{l} + \delta_{ik}\, z_j(t) \right]
+\]
+
+Here $p_{ij}^{k}(t) = \partial y_k(t) / \partial w_{ij}$ is the sensitivity of unit $k$'s
+output to weight $w_{ij}$, $d_k(t)$ is the desired output, and $\delta_{ik}$ is the
+Kronecker delta (1 if $i = k$, else 0). Unlike BPTT, RTRL carries these sensitivities
+forward in time, so weights can be updated online at every step without storing the
+whole history.
+
+| Method | Direction                         | Memory                    | Update timing      |
+|--------+-----------------------------------+---------------------------+--------------------|
+| BPTT   | Backward through the unrolled net | Must store the whole epoch | End of the epoch   |
+| RTRL   | Forward, alongside the network    | Sensitivities $p_{ij}^k$  | Every time step    |
+
+* Large Language Models
+
+- {{{hl(blue,Generative models)}}} to learn sequence information.
+- Employs {{{hl(blue,self-supervised)}}} learning.
+- Attempts to model $P(token_i \mid token_1, \ldots, token_{i-1})$.
+- Key component is a so-called {{{hl(blue,self-attention)}}} (transformer) construct.
+
+#+CAPTION: The transformer architecture (A. Vaswani, et al., "Attention Is All You Need," NeurIPS 2017): an encoder stack (left) and a decoder stack (right), each N layers of multi-head attention and feed-forward blocks with add and norm, plus positional encoding of the input and output embeddings.
+#+ATTR_HTML: :width 300px
+[[file:transformer-architecture.png]]
+
+** Attention
+
+- Consider the following two sentences:
+  - I swam across the river to get to the other {{{hl(red,bank)}}}.
+  - I walked across the road to get cash from the {{{hl(red,bank)}}}.
+- Notice that the word "bank" has two different meanings, which we are able to extract
+  from the context of the sentence.
+
+#+CAPTION: In the first sentence, "bank" attends most strongly to "swam" and "river," which pin down its meaning (Bishop 2024).
+#+ATTR_HTML: :width 550px
+[[file:attention-bank-example.png]]
+
+** Attention Weights
+
+- Given a set of tokens $\mathbf{x}_1, \ldots, \mathbf{x}_N$ represented in some kind of
+  "latent" embedding space,
+- We seek to map these tokens to another set of tokens $\mathbf{y}_1, \ldots, \mathbf{y}_N$
+  in a new embedding space.
+- This new embedding space should capture "semantic structure."
+
+\[
+  \mathbf{y}_n = \sum_{m=1}^{N} a_{nm} \mathbf{x}_m
+\]
+
+- The $a_{nm}$ are {{{hl(blue,attention weights)}}} that are low for unimportant tokens and
+  high for important tokens.
+- Constraints: $a_{nm} \geq 0$ and $\sum_{m=1}^{N} a_{nm} = 1$.
+
+** Self-Attention
+
+- Let $\mathbf{x}_m$ denote a {{{hl(blue,query)}}} vector.
+- Let $\mathbf{x}_n$ denote a {{{hl(blue,key)}}} vector.
+- We want $a_{nm}$ to represent how much $\mathbf{x}_n$ "attends to" $\mathbf{x}_m$.
+- This can be measured by a dot product: $\mathbf{x}_n^\top \mathbf{x}_m$.
+- To impose our two constraints, we use softmax:
+
+\[
+  a_{nm} = \frac{\exp(\mathbf{x}_n^\top \mathbf{x}_m)}{\sum_{m'=1}^{N} \exp(\mathbf{x}_n^\top \mathbf{x}_{m'})}.
+\]
+
+- In this case, we do not impose a probabilistic interpretation on $a_{nm}$.
+
+Softmax gives exactly the two constraints: every $a_{nm}$ is positive, and each row sums
+to 1. So $\mathbf{y}_n$ is a weighted average of all the tokens, weighted toward the ones
+most similar to $\mathbf{x}_n$.
+
+** The Transformer
+
+- Let
+
+\begin{align*}
+  \text{Query: } \mathbf{Q} &= \mathbf{X}\mathbf{W}^{(q)} \\
+  \text{Key: } \mathbf{K} &= \mathbf{X}\mathbf{W}^{(k)} \\
+  \text{Value: } \mathbf{V} &= \mathbf{X}\mathbf{W}^{(v)}
+\end{align*}
+
+- Then we define the transformer implementing self-attention as
+
+\[
+  \mathbf{Y} = \text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V})
+    = \text{Softmax}\left[ \frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{D_k}} \right] \mathbf{V}
+\]
+
+  where $D_k$ is the variance of the dot product $\mathbf{Q}\mathbf{K}^\top$.
+- This can be {{{hl(blue,multi-headed)}}}.
+- Then a final linear transformation $\mathbf{W}^{(o)}$ is applied to the concatenated heads.
+
+$D_k$ is the dimension of the key vectors. If the entries of a query and a key are
+independent with unit variance, their dot product has variance $D_k$, so dividing by
+$\sqrt{D_k}$ (the standard deviation) keeps the softmax inputs at a reasonable scale.
+The learned matrices $\mathbf{W}^{(q)}, \mathbf{W}^{(k)}, \mathbf{W}^{(v)}$ let the same
+token play different roles as a query, a key, and a value, instead of using
+$\mathbf{x}_n^\top \mathbf{x}_m$ directly.
+
+*** Algorithm 12.2: Multi-head attention (Bishop 2024)
+
+#+begin_example
+Input:  Set of tokens X ∈ R^{N×D} : {x_1, ..., x_N}
+        Query weight matrices {W_1^(q), ..., W_H^(q)} ∈ R^{D×D}
+        Key weight matrices   {W_1^(k), ..., W_H^(k)} ∈ R^{D×D}
+        Value weight matrices {W_1^(v), ..., W_H^(v)} ∈ R^{D×D_v}
+        Output weight matrix  W^(o) ∈ R^{H·D_v × D}
+Output: Y ∈ R^{N×D} : {y_1, ..., y_N}
+
+// compute self-attention for each head (Algorithm 12.1)
+for h = 1, ..., H do
+    Q_h = X W_h^(q),   K_h = X W_h^(k),   V_h = X W_h^(v)
+    H_h = Attention(Q_h, K_h, V_h)        // H_h ∈ R^{N×D_v}
+end for
+H = Concat[H_1, ..., H_H]                 // concatenate heads
+return Y(X) = H W^(o)
+#+end_example
+
+(The slide prints the output set as $\{\mathbf{y}_1, \ldots, \mathbf{x}_N\}$ and the
+concatenation as $[\mathbf{H}_1, \ldots, \mathbf{H}_N]$; both are typos for the versions
+above, since there are $H$ heads.)
+
+** Autoregressive Model
+
+- Lots of details have been left out (e.g., the use of positional encoding, masking, and
+  layer normalization).
+- The purpose is to learn a model that uses the context from the transformer.
+- This leads to an {{{hl(blue,autoregressive model)}}}:
+
+\[
+  P(\mathbf{x}_1, \ldots, \mathbf{x}_N) = \prod_{n=1}^{N} P(\mathbf{x}_n \mid \mathbf{x}_1, \ldots, \mathbf{x}_{n-1}).
+\]
+
+- We can limit computational complexity by restricting the model to a fixed window of
+  reduced dependence (e.g., for $L = 2$), leading to so-called {{{hl(blue,n-gram models)}}}:
+
+\[
+  P(\mathbf{x}_1, \ldots, \mathbf{x}_N) = P(\mathbf{x}_1)\, P(\mathbf{x}_2 \mid \mathbf{x}_1) \prod_{n=3}^{N} P(\mathbf{x}_n \mid \mathbf{x}_{n-1}, \mathbf{x}_{n-2}).
+\]
+
+- These models can all be trained via back-propagation.
+
+The first equation is just the chain rule of probability, so it is exact. The $n$-gram
+version is an approximation: with $L = 2$, each token depends only on the two before it
+(a trigram model).
