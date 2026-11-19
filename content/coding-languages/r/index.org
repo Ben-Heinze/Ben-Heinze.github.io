@@ -1,0 +1,66 @@
+#+TITLE: R
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-18
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+
+* Separate R into the following files:
+
+** Data importing and preprocessing
+- change header names
+- remove NAs
+- convert data types
+- handing indicators
+- handing categorical values
+- handing numerical values
+- handling ordered data
+- one-hot encoding?
+- map values
+- joining datasets and other manipulation
+- normalize columns
+
+
+** Plotting raw data
+- pirate plot
+- pair plot
+- bar chart
+- scatterplot
+- side-by-side plot
+
+
+** Additive vs Interactive models
+- Describe a linear model with latex
+- Create additive LM
+- create interactive LM
+
+
+** Testing assumptions
+- list of assumptions for specific goals
+- Diagnostic plots to check assumptions and what they mean
+- ESS F-test and ANOVA tables
+  
+
+** Misc
+- Variable selection? Own section?
+- Effects plot
+  
+** Linear Mixed Models
+- Do later
+  
+
+
+
+
+
+
+
+  

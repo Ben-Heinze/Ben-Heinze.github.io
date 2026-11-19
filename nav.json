@@ -640,6 +640,10 @@
       {
         "label": "C",
         "href": "/coding-languages/c/index.html"
+      },
+      {
+        "label": "R",
+        "href": "/coding-languages/r/index.html"
       }
     ]
   }
