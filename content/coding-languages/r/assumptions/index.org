@@ -1,0 +1,275 @@
+#+TITLE: 4 Testing Assumptions
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-18
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+#+PROPERTY: header-args:R :session *R* :results silent
+
+Snippets use =df= with generic columns (=col1=, =col2=, =group=, =y=). The sample data is [[file:../data/example.csv][example.csv]].
+
+#+begin_src R
+library(tidyverse)
+library(car)     # vif, Anova, residualPlots
+library(lmtest)  # bptest
+df <- read_csv("../data/example.csv") |> drop_na() |> mutate(group = factor(group))
+fit <- lm(y ~ col1 + col2 + group, data = df)
+#+end_src
+
+* The assumption checklist
+Assess every assumption, using the plots and the study design rather than formal tests.
+
+| Assumption          | Where to look                            | Evidence against                                     |
+|---------------------+------------------------------------------+------------------------------------------------------|
+| Independence        | study design (no plot)                   | repeated measures, related subjects, time/space order, convenience sample |
+| Linearity           | Residuals vs Fitted, scatterplots        | curve instead of random scatter around 0             |
+| Constant variance   | Residuals vs Fitted, Scale-Location      | fanning (spread grows with fitted values), rising red line |
+| Normality           | Normal Q-Q                               | points leave the line, especially in the tails       |
+| Influential points  | Residuals vs Leverage                    | high leverage and Cook's D over 0.5                  |
+| Collinearity (MLR)  | pairs plot, VIF                          | strongly correlated predictors, large VIF            |
+| Additivity          | interaction plot, ESS F-test, context    | non-parallel lines, significant interaction          |
+
+Rate each one as *no / weak / moderate / strong evidence against*, and say whether any violation is *severe*.
+
+** Independence
+Can't be checked from residual plots. State what is assumed independent (e.g. "each penguin's measurements are independent of other penguins'") and give a concrete way it could be violated in context:
+- the same individual measured more than once
+- subjects related to each other (same family, team, classroom)
+- measurements taken over time (e.g. hourly readings)
+- a convenience sample instead of a random one
+
+** Writing the assessment
+Template, one bullet per assumption, always citing the plot:
+- *Independence:* could be violated if ... (specific scenario in context).
+- *Linearity:* weak evidence against; random vertical scatter around 0 in the Residuals vs Fitted plot.
+- *Constant variance:* strong evidence against; the residuals fan out as fitted values increase.
+- *Normality:* moderate evidence against; the upper tail leaves the line in the Q-Q plot.
+- *Influential points:* none; no point has high leverage and a Cook's D over 0.5.
+
+** Which matter for which goal
+Which assumptions you need depends on what the model is used for.
+| Goal                              | Needs                                                  |
+|-----------------------------------+--------------------------------------------------------|
+| Describe trend / estimate slopes  | linearity, no highly influential points                |
+| Inference (CIs, p-values, F-tests) | + independence, constant variance, roughly normal residuals (less critical for large n) |
+| Prediction intervals              | all of the above; normality matters even for large n   |
+
+* Diagnostic plots
+The four standard plots for checking the assumptions of a fitted model.
+#+begin_src R :results graphics file :file images/diagnostics.png :width 700 :height 600
+par(mfrow = c(2, 2))
+plot(fit)
+#+end_src
+#+RESULTS:
+[[file:images/diagnostics.png]]
+
+| Plot                  | Checks              | Good                         | Bad                              |
+|-----------------------+---------------------+------------------------------+----------------------------------|
+| Residuals vs Fitted   | linearity, variance | random vertical scatter around 0 | curve (nonlinear), fanning (variance) |
+| Normal Q-Q            | normality           | points on the line           | tails leave the line             |
+| Scale-Location        | constant variance   | flat red line, even spread   | upward trend                     |
+| Residuals vs Leverage | influential points  | nothing past the 0.5 Cook's distance line | points past the dashed 0.5 line |
+
+Clusters of points in these plots can mean a missing grouping variable; color by group (below) to check.
+
+** Add-ons
+All four plots in a row, with points colored by group to spot clusters in the residuals:
+#+begin_src R :results graphics file :file images/diagnostics-color.png :width 1000 :height 300
+par(mfrow = c(1, 4))
+plot(fit, pch = 19, col = df$group)   # pch = point shape (18 = diamond, 19 = filled circle)
+#+end_src
+#+RESULTS:
+[[file:images/diagnostics-color.png]]
+
+Refit without the most influential point and compare the plots (top row = all data):
+#+begin_src R :results graphics file :file images/diagnostics-drop.png :width 1000 :height 520
+k <- which.max(cooks.distance(fit))
+fit_drop <- lm(y ~ col1 + col2 + group, data = df[-k, ])
+par(mfrow = c(2, 4))
+plot(fit, pch = 18)
+plot(fit_drop, pch = 18)
+#+end_src
+#+RESULTS:
+[[file:images/diagnostics-drop.png]]
+
+* Residuals vs each predictor
+A curve against one predictor suggests a transformation or a squared term.
+#+begin_src R :results graphics file :file images/residual-plots.png :width 800 :height 600
+residualPlots(fit)
+#+end_src
+#+RESULTS:
+[[file:images/residual-plots.png]]
+
+* Collinearity
+Check the pairs plot for strongly correlated predictors, then VIF. A VIF of 16 means the variance of that coefficient is 16 times larger than if the predictor were uncorrelated with the others (its SE is 4 times larger). Above 5 or 10 is a concern.
+#+begin_src R
+car::vif(fit)
+#+end_src
+
+* Influential points
+A point is influential when it has high leverage (unusual x values) and a Cook's D over 0.5.
+#+begin_src R
+cooks.distance(fit) |> sort(decreasing = TRUE) |> head()
+which(cooks.distance(fit) > 0.5)   # flagged cases
+hatvalues(fit) |> sort(decreasing = TRUE) |> head()   # leverage
+#+end_src
+
+Look at a flagged case, and refit without it to see whether conclusions change:
+#+begin_src R
+df[which.max(cooks.distance(fit)), ]
+fit_drop <- lm(y ~ col1 + col2 + group, data = df[-which.max(cooks.distance(fit)), ])
+cbind(all = coef(fit), dropped = coef(fit_drop))
+#+end_src
+
+#+begin_src R :results graphics file :file images/cooks.png
+plot(fit, which = 4)  # Cook's distance per observation
+#+end_src
+#+RESULTS:
+[[file:images/cooks.png]]
+
+* Transformations
+Transform the response to fix curvature, fanning, or skewed residuals.
+#+begin_src R
+fit_log <- lm(log(y) ~ col1 + col2 + group, data = df)
+fit_sqrt <- lm(sqrt(y) ~ col1 + col2 + group, data = df)
+#+end_src
+
+Bounded counts or percentages (e.g. 0 to 100) have non-constant variance; use the logit:
+#+begin_src R :eval no
+df <- df |> mutate(y_logit = log((pct / 100) / (1 - pct / 100)))   # pct strictly between 0 and 100
+#+end_src
+
+Box-Cox suggests a power: around 0 = log, 0.5 = sqrt, 1 = none.
+#+begin_src R :results graphics file :file images/boxcox.png
+MASS::boxcox(y ~ col1 + col2 + group, data = df)
+#+end_src
+#+RESULTS:
+[[file:images/boxcox.png]]
+
+* Optional: formal tests
+Plots are the main tool; these tests are extras. With large n they flag trivial departures, and with small n they miss real ones.
+#+begin_src R
+shapiro.test(resid(fit))   # normality, small p = evidence against
+bptest(fit)                # constant variance (Breusch-Pagan)
+ncvTest(fit)               # car's constant variance test
+durbinWatsonTest(fit)      # independence, only if rows have a time order
+outlierTest(fit)           # largest studentized residual
+#+end_src
+
+* Extra sum of squares F-test
+Compares two nested models: does the full model explain enough extra variation to justify its extra terms?
+\[ F = \frac{(RSS_{reduced} - RSS_{full}) / (df_{reduced} - df_{full})}{RSS_{full} / df_{full}} \]
+A small p-value means the extra terms are worth keeping.
+#+begin_src R
+reduced <- lm(y ~ col1, data = df)
+full <- lm(y ~ col1 + col2 + group, data = df)
+anova(reduced, full)
+#+end_src
+
+* ANOVA tables
+=anova(fit)= is sequential (Type I): each row is tested after the rows above it, so the order of terms matters. =car::Anova()= tests each term after all others (Type II), so the order doesn't matter.
+#+begin_src R
+anova(fit)              # Type I, sequential
+Anova(fit, type = 2)    # Type II, order-independent
+Anova(fit, type = 3)    # Type III, use with interactions + sum-to-zero contrasts
+#+end_src
+
+One-way ANOVA (are group means equal?):
+#+begin_src R
+fit_aov <- aov(y ~ group, data = df)
+summary(fit_aov)
+#+end_src
+
+* Worked Example
+Check a model for fuel economy (=mtcars=), then test whether extra predictors help.
+#+begin_src R :results graphics file :file images/mtcars-diag.png :width 700 :height 600
+fit <- lm(mpg ~ wt + hp, data = mtcars)
+par(mfrow = c(2, 2))
+plot(fit)
+#+end_src
+#+RESULTS:
+[[file:images/mtcars-diag.png]]
+
+- *Independence:* each car is assumed independent of the others; this could be violated because several cars come from the same manufacturer and share engines.
+- *Linearity:* moderate evidence against; the Residuals vs Fitted plot curves (U-shape).
+- *Constant variance:* weak evidence against; the Scale-Location line is fairly flat.
+- *Normality:* moderate evidence against; the upper tail (Chrysler Imperial, Toyota Corolla, Fiat 128) leaves the line in the Q-Q plot.
+- *Influential points:* none; the largest Cook's D is 0.42 (Chrysler Imperial).
+- *Collinearity:* VIF is 1.8 for both predictors, no concern.
+
+#+begin_src R :results output
+car::vif(fit)
+round(sort(cooks.distance(fit), decreasing = TRUE)[1:3], 2)
+#+end_src
+#+RESULTS:
+:       wt       hp
+: 1.766625 1.766625
+: Chrysler Imperial     Maserati Bora    Toyota Corolla
+:              0.42              0.27              0.21
+
+#+begin_src R :results graphics file :file images/mtcars-boxcox.png
+MASS::boxcox(mpg ~ wt + hp, data = mtcars)
+#+end_src
+#+RESULTS:
+[[file:images/mtcars-boxcox.png]]
+
+The interval includes 0, so use =log(mpg)=.
+#+begin_src R :results graphics file :file images/mtcars-diag-log.png :width 700 :height 600
+fit_log <- lm(log(mpg) ~ wt + hp, data = mtcars)
+par(mfrow = c(2, 2))
+plot(fit_log)
+#+end_src
+#+RESULTS:
+[[file:images/mtcars-diag-log.png]]
+
+After the log transform the curve is gone and the Q-Q plot is closer to the line, but Chrysler Imperial is now past the 0.5 Cook's distance line:
+#+begin_src R :results output
+round(sort(cooks.distance(fit_log), decreasing = TRUE)[1:3], 2)
+fit_drop <- lm(log(mpg) ~ wt + hp, data = mtcars[rownames(mtcars) != "Chrysler Imperial", ])
+round(cbind(all = coef(fit_log), dropped = coef(fit_drop)), 4)
+#+end_src
+#+RESULTS:
+:  Chrysler Imperial      Maserati Bora Cadillac Fleetwood
+:               0.62               0.36               0.10
+:                 all dropped
+: (Intercept)  3.8291  3.8992
+: wt          -0.2005 -0.2286
+: hp          -0.0015 -0.0015
+
+Without it the =wt= slope moves from -0.20 to -0.23 (about 14%) and =hp= is unchanged, so the conclusions hold; keep the car and report its influence.
+
+Does adding =qsec= and =am= improve the model? The ESS F-test says no (p > 0.05).
+#+begin_src R :results output
+full <- lm(log(mpg) ~ wt + hp + qsec + am, data = mtcars)
+anova(fit_log, full)
+#+end_src
+#+RESULTS:
+: Analysis of Variance Table
+:
+: Model 1: log(mpg) ~ wt + hp
+: Model 2: log(mpg) ~ wt + hp + qsec + am
+:   Res.Df     RSS Df Sum of Sq      F Pr(>F)
+: 1     29 0.35994
+: 2     27 0.31907  2  0.040866 1.7291 0.1965
+
+#+begin_src R :results output
+Anova(fit_log, type = 2)
+#+end_src
+#+RESULTS:
+: Anova Table (Type II tests)
+:
+: Response: log(mpg)
+:            Sum Sq Df F value    Pr(>F)
+: wt        0.67560  1  54.432 3.962e-08 ***
+: hp        0.19652  1  15.833 0.0004234 ***
+: Residuals 0.35994 29
+: ---
+: Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1

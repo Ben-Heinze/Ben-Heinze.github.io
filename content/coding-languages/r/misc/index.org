@@ -1,0 +1,190 @@
+#+TITLE: 6 Misc
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-18
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+#+PROPERTY: header-args:R :session *R* :results silent
+
+Snippets use =df= with generic columns (=col1=, =col2=, =group=, =y=). The sample data is [[file:../data/example.csv][example.csv]].
+
+#+begin_src R
+library(tidyverse)
+library(effects)  # effect plots
+library(emmeans)  # estimated marginal means
+df <- read_csv("../data/example.csv") |> drop_na() |> mutate(group = factor(group))
+fit <- lm(y ~ col1 * group + col2, data = df)
+#+end_src
+
+* Effects plots
+Shows the fitted effect of each term with the other predictors held at typical values.
+#+begin_src R :results graphics file :file images/all-effects.png :width 800 :height 420
+plot(allEffects(fit))
+#+end_src
+#+RESULTS:
+[[file:images/all-effects.png]]
+
+One term only:
+#+begin_src R :results graphics file :file images/one-effect.png
+plot(Effect("col2", fit))
+#+end_src
+#+RESULTS:
+[[file:images/one-effect.png]]
+
+=ggeffects= version (returns a ggplot, so layers can be added):
+#+begin_src R :results graphics file :file images/ggpredict.png
+library(ggeffects)
+plot(ggpredict(fit, terms = c("col1", "group")), show_data = TRUE)
+#+end_src
+#+RESULTS:
+[[file:images/ggpredict.png]]
+
+* Estimated marginal means
+Mean response per group, adjusted for the other predictors.
+#+begin_src R
+fit_add <- lm(y ~ col1 + col2 + group, data = df)
+emmeans(fit_add, ~ group)
+#+end_src
+
+* Pairwise comparisons
+Find which groups differ from each other after an overall test.
+=pairs()= uses a Tukey adjustment for multiple comparisons by default.
+#+begin_src R
+em <- emmeans(fit_add, ~ group)
+pairs(em)                   # Tukey-adjusted
+pairs(em, adjust = "bonferroni")
+confint(pairs(em))
+#+end_src
+
+Slopes per group in an interaction model:
+#+begin_src R
+emtrends(fit, ~ group, var = "col1")
+#+end_src
+
+* Tukey HSD
+Base R pairwise comparisons for a one-way ANOVA.
+#+begin_src R
+TukeyHSD(aov(y ~ group, data = df))
+#+end_src
+
+* Tukey with multcomp and letter displays
+=glht()= gives Tukey-adjusted comparisons; =cld()= assigns letters so that groups sharing a letter are not significantly different.
+#+begin_src R
+library(multcomp)
+fit_add <- lm(y ~ col1 + col2 + group, data = df)
+tukey <- glht(fit_add, linfct = mcp(group = "Tukey"))
+summary(tukey)
+cld(tukey)
+#+end_src
+
+Family-wise 95% CIs for every pairwise difference; intervals crossing 0 are not significant:
+#+begin_src R :results graphics file :file images/tukey-ci.png
+par(mai = c(1, 1.5, 1, 1))   # wider left margin for labels
+plot(confint(tukey))
+#+end_src
+#+RESULTS:
+[[file:images/tukey-ci.png]]
+
+** Add-ons
+Put the =cld= letters on an effects plot:
+#+begin_src R :results graphics file :file images/cld-effects.png
+pred <- ggpredict(fit_add, terms = "group")
+df_cld <- as.data.frame(pred) |>            # x = group, predicted = estimated mean
+  mutate(cld = cld(tukey)$mcletters$Letters)
+
+plot(pred) +
+  geom_label(data = df_cld, aes(x = as.numeric(x), y = predicted, label = cld),
+             inherit.aes = FALSE, nudge_x = 0.25)
+#+end_src
+#+RESULTS:
+[[file:images/cld-effects.png]]
+
+To compare every combination of two factors, flatten them into one factor first:
+#+begin_src R
+df <- df |> mutate(flat_trt = interaction(group, flag))
+fit_flat <- lm(y ~ flat_trt, data = df)
+glht(fit_flat, linfct = mcp(flat_trt = "Tukey"))
+#+end_src
+
+* Correlation
+Measure the strength and direction of the linear relationship between two numeric variables.
+#+begin_src R
+cor(df$col1, df$col2)
+cor(dplyr::select(df, col1, col2, y))  # multcomp loads MASS, which masks select()
+cor.test(df$col1, df$y)
+#+end_src
+
+* Worked Example
+How do vitamin C dose and delivery method affect tooth growth (=ToothGrowth=)?
+#+begin_src R :results output
+tg <- ToothGrowth |> mutate(dose = factor(dose))
+fit_tg <- lm(len ~ supp * dose, data = tg)
+anova(fit_tg)
+#+end_src
+#+RESULTS:
+: Analysis of Variance Table
+:
+: Response: len
+:           Df  Sum Sq Mean Sq F value    Pr(>F)
+: supp       1  205.35  205.35  15.572 0.0002312 ***
+: dose       2 2426.43 1213.22  92.000 < 2.2e-16 ***
+: supp:dose  2  108.32   54.16   4.107 0.0218603 *
+: Residuals 54  712.11   13.19
+: ---
+: Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+The interaction is significant, so compare the delivery methods within each dose.
+#+begin_src R :results graphics file :file images/tooth-effects.png
+plot(Effect(c("supp", "dose"), fit_tg), multiline = TRUE)
+#+end_src
+#+RESULTS:
+[[file:images/tooth-effects.png]]
+
+#+begin_src R :results output
+pairs(emmeans(fit_tg, ~ supp | dose))
+#+end_src
+#+RESULTS:
+: dose = 0.5:
+:  contrast estimate   SE df t.ratio p.value
+:  OJ - VC      5.25 1.62 54   3.233  0.0021
+:
+: dose = 1:
+:  contrast estimate   SE df t.ratio p.value
+:  OJ - VC      5.93 1.62 54   3.651  0.0006
+:
+: dose = 2:
+:  contrast estimate   SE df t.ratio p.value
+:  OJ - VC     -0.08 1.62 54  -0.049  0.9609
+:
+
+Orange juice (OJ) beats ascorbic acid (VC) at doses 0.5 and 1, but not at 2.
+
+All 6 supplement-dose combinations, with letters from Tukey's comparisons:
+#+begin_src R :results graphics file :file images/tooth-cld.png :width 700 :height 420
+library(multcomp)
+tg_flat <- tg |> mutate(flat_trt = interaction(supp, dose))
+fit_flat <- lm(len ~ flat_trt, data = tg_flat)
+tukey_tg <- glht(fit_flat, linfct = mcp(flat_trt = "Tukey"))
+
+df_cld <- tg_flat |>
+  group_by(flat_trt) |>
+  summarize(avg_len = mean(len)) |>
+  mutate(cld = cld(tukey_tg)$mcletters$Letters)
+
+plot(ggpredict(fit_flat, terms = "flat_trt")) +
+  geom_label(data = df_cld, aes(x = as.numeric(flat_trt), y = avg_len, label = cld),
+             inherit.aes = FALSE, nudge_x = 0.3) +
+  labs(x = "Supplement.dose", y = "Tooth length", title = NULL)
+#+end_src
+#+RESULTS:
+[[file:images/tooth-cld.png]]
+
+OJ.2 and VC.2 share the letter "c", so they don't differ; at the lower doses OJ and VC have different letters.

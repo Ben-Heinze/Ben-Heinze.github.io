@@ -12,55 +12,58 @@
 #+LATEX_HEADER: \usepackage{enumitem}
 #+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
 
+Quick-reference R snippets. Each page uses =df= with generic columns (=col1=, =col2=, =group=, =y=) from [[file:data/example.csv][example.csv]] and ends with a worked example.
 
-* Separate R into the following files:
+* Pages
+- [[file:preprocessing/index.org][1 Data Importing and Preprocessing]]
+- [[file:plotting/index.org][2 Plotting Raw Data]]
+- [[file:additive-vs-interactive/index.org][3 Additive vs Interactive Models]]
+- [[file:assumptions/index.org][4 Testing Assumptions]]
+- [[file:variable-selection/index.org][5 Variable Selection]]
+- [[file:misc/index.org][6 Misc]]
+- [[file:mixed-models/index.org][7 Linear Mixed Models]]
 
-** Data importing and preprocessing
-- change header names
-- remove NAs
-- convert data types
-- handing indicators
-- handing categorical values
-- handing numerical values
-- handling ordered data
-- one-hot encoding?
-- map values
-- joining datasets and other manipulation
-- normalize columns
+* Useful Libraries
+| Library     | Purpose                                                  |
+|-------------+----------------------------------------------------------|
+| =tidyverse= | data wrangling (dplyr, tidyr), plotting (ggplot2), CSV import (readr), dates (lubridate) |
+| =car=       | =vif()=, =Anova()= Type II/III tables, =residualPlots()= |
+| =lmtest=    | =bptest()= for constant variance                         |
+| =MASS=      | =boxcox()= transformations                               |
+| =leaps=     | =regsubsets()= best-subsets selection                    |
+| =effects=   | effect plots for fitted models                           |
+| =ggeffects= | =ggpredict()= effect plots as ggplots                    |
+| =MuMIn=     | =dredge()= all-subsets selection                         |
+| =multcomp=  | =glht()= Tukey comparisons, =cld()= letters              |
+| =catstats=  | =intplot()= interaction plots (GitHub only)              |
+| =palmerpenguins= | =penguins= dataset                                  |
+| =emmeans=   | marginal means and pairwise comparisons                  |
+| =GGally=    | =ggpairs()= pair plots                                   |
+| =yarrr=     | =pirateplot()=                                           |
+| =patchwork= | place ggplots side by side                               |
+| =Sleuth3=   | datasets from /The Statistical Sleuth/                   |
+| =lme4=      | linear mixed models                                      |
 
+#+begin_src R :eval no
+install.packages(c("tidyverse", "car", "lmtest", "leaps", "effects",
+                   "emmeans", "GGally", "yarrr", "patchwork", "Sleuth3", "lme4",
+                   "ggeffects", "MuMIn", "multcomp", "palmerpenguins"))
+remotes::install_github("greenwood-stat/catstats")
 
-** Plotting raw data
-- pirate plot
-- pair plot
-- bar chart
-- scatterplot
-- side-by-side plot
-
-
-** Additive vs Interactive models
-- Describe a linear model with latex
-- Create additive LM
-- create interactive LM
-
-
-** Testing assumptions
-- list of assumptions for specific goals
-- Diagnostic plots to check assumptions and what they mean
-- ESS F-test and ANOVA tables
-  
-
-** Misc
-- Variable selection? Own section?
-- Effects plot
-  
-** Linear Mixed Models
-- Do later
-  
-
-
-
-
-
-
-
-  
+library(MASS)       # load before tidyverse, since it masks dplyr::select()
+library(tidyverse)
+library(car)
+library(lmtest)
+library(leaps)
+library(effects)
+library(ggeffects)
+library(MuMIn)
+library(multcomp)   # also loads MASS, so use dplyr::select()
+library(palmerpenguins)
+library(emmeans)
+library(GGally)
+library(yarrr)
+library(patchwork)
+library(Sleuth3)
+library(lme4)
+#+end_src

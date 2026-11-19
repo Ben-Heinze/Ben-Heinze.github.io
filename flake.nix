@@ -32,6 +32,15 @@
             dispmod   # orobanche dataset
             effects   # allEffects plots
             car       # crPlots, some
+            yarrr     # pirateplot
+            GGally    # ggpairs
+            leaps     # regsubsets
+            emmeans   # pairwise comparisons
+            patchwork # combine ggplots
+            ggeffects # ggpredict effect plots
+            MuMIn     # dredge all-subsets selection
+            multcomp  # glht Tukey, cld letters
+            palmerpenguins # penguins dataset
           ];
         };
       in

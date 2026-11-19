@@ -1,0 +1,186 @@
+#+TITLE: 3 Additive vs Interactive Models
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-18
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+#+PROPERTY: header-args:R :session *R* :results silent
+
+Snippets use =df= with generic columns (=col1=, =col2=, =group=, =y=). The sample data is [[file:../data/example.csv][example.csv]].
+
+#+begin_src R
+library(tidyverse)
+df <- read_csv("../data/example.csv") |> drop_na() |> mutate(group = factor(group), flag = factor(flag))
+#+end_src
+
+* Writing the model in LaTeX
+Additive: each predictor has one slope, whatever the other predictors are.
+\[ y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \epsilon_i, \quad \epsilon_i \sim N(0, \sigma^2) \]
+
+Interactive: the slope of $x_1$ changes with $x_2$.
+\[ y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \beta_3 x_{1i} x_{2i} + \epsilon_i \]
+
+With a categorical predictor, each level other than the baseline gets an indicator:
+\[ \mu(y \mid x_1, G) = \beta_0 + \beta_1 x_1 + \beta_2 I_B + \beta_3 I_C \]
+
+Source for the lines above:
+#+begin_example
+\[ y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \epsilon_i, \quad \epsilon_i \sim N(0, \sigma^2) \]
+\[ y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \beta_3 x_{1i} x_{2i} + \epsilon_i \]
+\[ \mu(y \mid x_1, G) = \beta_0 + \beta_1 x_1 + \beta_2 I_B + \beta_3 I_C \]
+#+end_example
+
+* Formula syntax
+How to tell =lm()= which terms to include.
+| Formula            | Meaning                               |
+|--------------------+---------------------------------------|
+| =y ~ col1 + col2=  | additive                              |
+| =y ~ col1 * col2=  | main effects + interaction            |
+| =y ~ col1:col2=    | interaction term only                 |
+| =y ~ .=            | all other columns                     |
+| =y ~ . - col2=     | all except col2                       |
+| =y ~ col1 + I(col1^2)= | quadratic term                    |
+| =log(y) ~ col1=    | transformed response                  |
+
+* Additive model
+Fit a model where the effect of =col1= is the same in every group (parallel lines).
+#+begin_src R
+fit_add <- lm(y ~ col1 + group, data = df)
+#+end_src
+
+* Interactive model
+Fit a model where the effect of =col1= can differ by group (different slopes).
+#+begin_src R
+fit_int <- lm(y ~ col1 * group, data = df)
+#+end_src
+
+* Inspect a fit
+See the estimates, their uncertainty, and how well the model fits.
+#+begin_src R
+summary(fit_int)    # estimates, SEs, t-tests, R^2
+coef(fit_int)
+confint(fit_int)    # 95% CIs for the coefficients
+anova(fit_add, fit_int)  # does the interaction help? (see Testing Assumptions)
+#+end_src
+
+* Predict
+Estimate the mean response, or a new observation, at chosen predictor values.
+#+begin_src R
+new <- tibble(col1 = c(40, 60), group = c("A", "B"))
+predict(fit_add, new, interval = "confidence")  # CI for the mean
+predict(fit_add, new, interval = "prediction")  # PI for one new observation
+#+end_src
+
+* Plotting the two models
+Additive gives parallel lines; interactive lets the slopes differ.
+#+begin_src R :results graphics file :file images/add-vs-int.png :width 800 :height 340
+library(patchwork)
+df$pred_add <- fitted(fit_add)
+df$pred_int <- fitted(fit_int)
+p1 <- ggplot(df, aes(col1, y, color = group)) + geom_point() +
+  geom_line(aes(y = pred_add)) + ggtitle("Additive")
+p2 <- ggplot(df, aes(col1, y, color = group)) + geom_point() +
+  geom_line(aes(y = pred_int)) + ggtitle("Interactive")
+p1 + p2
+#+end_src
+#+RESULTS:
+[[file:images/add-vs-int.png]]
+
+* Effects plot of the fitted model
+=ggpredict()= plots the model's estimated means with 95% CIs; the first term goes on the x-axis, the second becomes colors.
+#+begin_src R :results graphics file :file images/ggpredict.png
+library(ggeffects)
+plot(ggpredict(fit_int, terms = c("col1", "group")))
+#+end_src
+#+RESULTS:
+[[file:images/ggpredict.png]]
+
+** Add-ons
+Show the raw data behind the lines, and use =facets= to split groups into panels:
+#+begin_src R :results graphics file :file images/ggpredict-data.png :width 800 :height 340
+plot(ggpredict(fit_int, terms = c("col1", "group")),
+     show_data = TRUE,   # add the observed points
+     facets = TRUE)      # one panel per group
+#+end_src
+#+RESULTS:
+[[file:images/ggpredict-data.png]]
+
+With two categorical predictors, connect the means with dashed lines to compare the patterns:
+#+begin_src R :results graphics file :file images/ggpredict-cat.png
+fit_cat <- lm(y ~ group * flag, data = df)
+plot(ggpredict(fit_cat, terms = c("group", "flag"))) +
+  geom_line(lty = 2) +   # lty = 2 is dashed
+  labs(x = "Group", y = "Estimated mean", color = "Flag", title = NULL)
+#+end_src
+#+RESULTS:
+[[file:images/ggpredict-cat.png]]
+
+* Worked Example
+Does the effect of weight on fuel economy depend on transmission type (=mtcars=)?
+#+begin_src R :results output
+cars <- mtcars |> mutate(am = factor(am, labels = c("auto", "manual")))
+add <- lm(mpg ~ wt + am, data = cars)
+int <- lm(mpg ~ wt * am, data = cars)
+summary(int)
+#+end_src
+#+RESULTS:
+:
+: Call:
+: lm(formula = mpg ~ wt * am, data = cars)
+:
+: Residuals:
+:     Min      1Q  Median      3Q     Max
+: -3.6004 -1.5446 -0.5325  0.9012  6.0909
+:
+: Coefficients:
+:             Estimate Std. Error t value Pr(>|t|)
+: (Intercept)  31.4161     3.0201  10.402 4.00e-11 ***
+: wt           -3.7859     0.7856  -4.819 4.55e-05 ***
+: ammanual     14.8784     4.2640   3.489  0.00162 **
+: wt:ammanual  -5.2984     1.4447  -3.667  0.00102 **
+: ---
+: Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+:
+: Residual standard error: 2.591 on 28 degrees of freedom
+: Multiple R-squared:  0.833,	Adjusted R-squared:  0.8151
+: F-statistic: 46.57 on 3 and 28 DF,  p-value: 5.209e-11
+:
+
+The =wt:ammanual= row is the change in slope for manual cars. It is significant, so the interactive model is kept.
+#+begin_src R :results output
+anova(add, int)
+#+end_src
+#+RESULTS:
+: Analysis of Variance Table
+:
+: Model 1: mpg ~ wt + am
+: Model 2: mpg ~ wt * am
+:   Res.Df    RSS Df Sum of Sq     F   Pr(>F)
+: 1     29 278.32
+: 2     28 188.01  1    90.312 13.45 0.001017 **
+: ---
+: Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+#+begin_src R :results output
+predict(int, tibble(wt = 3, am = c("auto", "manual")), interval = "confidence")
+#+end_src
+#+RESULTS:
+:        fit      lwr      upr
+: 1 20.05833 18.32224 21.79442
+: 2 19.04167 16.96635 21.11699
+
+#+begin_src R :results graphics file :file images/mtcars-int.png
+ggplot(cars, aes(wt, mpg, color = am)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE)
+#+end_src
+#+RESULTS:
+[[file:images/mtcars-int.png]]

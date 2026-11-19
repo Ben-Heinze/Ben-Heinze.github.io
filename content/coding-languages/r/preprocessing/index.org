@@ -1,0 +1,227 @@
+#+TITLE: 1 Data Importing and Preprocessing
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-18
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+#+PROPERTY: header-args:R :session *R* :results silent
+
+Snippets use =df= with generic columns (=col1=, =col2=, =group=, ...). The sample data is [[file:../data/example.csv][example.csv]].
+
+#+begin_src R
+library(tidyverse)
+#+end_src
+
+* Import from a library
+Load a dataset that comes with R or a package, so no file is needed.
+#+begin_src R
+data(mtcars)                         # built-in dataset
+data(case0901, package = "Sleuth3")  # dataset from a package
+df <- mtcars
+#+end_src
+
+* Import from a CSV
+Read your own data file into a data frame.
+#+begin_src R
+df <- read.csv("../data/example.csv")  # base R, data.frame
+df <- read_csv("../data/example.csv")  # readr, tibble
+#+end_src
+
+* Inspect
+Check the size, column types, and value ranges before doing anything else.
+#+begin_src R
+head(df)
+str(df)
+glimpse(df)
+summary(df)
+dim(df)
+names(df)
+#+end_src
+
+* Change header names
+Give columns short, consistent names that are easy to type in code.
+#+begin_src R :eval no
+df <- df |> rename(new_name = old_name)
+names(df) <- c("a", "b", "c")    # replace all names
+names(df) <- tolower(names(df))
+#+end_src
+
+* Remove NAs
+Find missing values and drop or fill them, since models silently drop rows with NAs.
+#+begin_src R
+colSums(is.na(df))               # count NAs per column
+df_complete <- drop_na(df)       # drop rows with any NA
+df_complete <- drop_na(df, col1) # drop rows with NA in col1
+df_filled <- df |> mutate(col1 = replace_na(col1, mean(col1, na.rm = TRUE)))
+#+end_src
+
+* Convert data types
+Fix columns read in as the wrong type (e.g. numbers stored as text) so functions treat them correctly.
+#+begin_src R
+df <- df |> mutate(col2 = as.numeric(col2),
+                   id = as.character(id),
+                   group = as.factor(group))
+#+end_src
+
+* Handling indicators
+Turn a yes/no column into 0/1 so it can be used as a numeric indicator.
+#+begin_src R
+df <- df |> mutate(flag_ind = ifelse(flag == "yes", 1, 0))
+#+end_src
+
+* Handling categorical values
+Store categories as factors so models fit one coefficient per level, compared against a baseline level.
+#+begin_src R
+df <- df |> mutate(group = factor(group))
+levels(df$group)
+table(df$group)
+df <- df |> mutate(group = relevel(group, ref = "B"))  # change the baseline level
+#+end_src
+
+* Handling numerical values
+Group a number into bins, or transform it (e.g. log) to reduce skew.
+#+begin_src R
+df <- df |> mutate(col1_bin = cut(col1, breaks = c(0, 40, 60, Inf),
+                                  labels = c("low", "mid", "high")),
+                   col2_log = log(col2 + 1))
+#+end_src
+
+* Add a log-transformed column
+Add a new column holding the log of a numeric column, often used to reduce right skew or straighten a curved relationship.
+#+begin_src R
+df <- df |> mutate(col1_log = log(col1))   # tidyverse
+df$col1_log <- log(df$col1)                # base R, same result
+df <- df |> mutate(col2_log = log(col2 + 1))   # add 1 first if the column contains 0s
+#+end_src
+
+* Handling ordered data
+Tell R the categories have a natural order (small < medium < large), so sorting, comparisons, and plots follow it.
+#+begin_src R
+df <- df |> mutate(size = factor(size, levels = c("small", "medium", "large"),
+                                 ordered = TRUE))
+df |> filter(size > "small")
+#+end_src
+
+* One-hot encoding
+Create a separate 0/1 column for each category level.
+=lm()= does this automatically for factors; only needed for other tools.
+#+begin_src R
+onehot <- model.matrix(~ group - 1, data = df)
+#+end_src
+
+* Map values
+Replace values with new ones, e.g. codes with readable labels or categories with numbers.
+#+begin_src R
+df <- df |> mutate(group_name = recode(group, A = "Alpha", B = "Beta", C = "Gamma"))
+df <- df |> mutate(size_num = case_when(size == "small" ~ 1,
+                                        size == "medium" ~ 2,
+                                        size == "large" ~ 3))
+#+end_src
+
+* Filter, select, sort, summarize
+Keep only the rows and columns you need, sort them, and compute group summaries.
+#+begin_src R
+df |> filter(col1 > 50, group == "A")
+df |> select(id, col1, col2)
+df |> arrange(desc(col1))
+df |> group_by(group) |> summarize(mean_y = mean(y), n = n())
+#+end_src
+
+* Joining datasets
+Combine two datasets that share a key column, or stack datasets with the same columns.
+#+begin_src R
+df2 <- tibble(group = c("A", "B", "C"), region = c("North", "South", "East"))
+left_join(df, df2, by = "group")   # keep all rows of df
+inner_join(df, df2, by = "group")  # keep matching rows only
+bind_rows(df, df)                  # stack rows
+#+end_src
+
+* Pivot long / wide
+Reshape data: long (one row per measurement) for ggplot, wide (one column per variable) for tables.
+#+begin_src R
+long <- df |> pivot_longer(cols = c(col1, col2), names_to = "variable", values_to = "value")
+wide <- long |> pivot_wider(names_from = variable, values_from = value)
+#+end_src
+
+* Dates
+Turn text into real dates so you can sort by time and pull out the month or year.
+#+begin_src R
+df <- df |> mutate(date = mdy(date),  # also ymd(), dmy()
+                   month = month(date),
+                   year = year(date))
+#+end_src
+
+* Normalize columns
+Put columns on a common scale so they can be compared or combined fairly.
+#+begin_src R
+df <- df |> mutate(col1_z = as.numeric(scale(col1)),  # mean 0, sd 1
+                   col2_01 = (col2 - min(col2)) / (max(col2) - min(col2)))  # 0 to 1
+#+end_src
+
+* Save a plot as PNG
+Write a plot to an image file for reports or slides.
+ggplot:
+#+begin_src R :eval no
+p <- ggplot(df, aes(x = col1, y = y)) + geom_point()
+ggsave("plot.png", plot = p, width = 6, height = 4, dpi = 300)  # size in inches
+#+end_src
+
+Base R plots: open a PNG device, draw, then close it.
+#+begin_src R :eval no
+png("plot.png", width = 800, height = 600)  # size in pixels
+plot(df$col1, df$y)
+dev.off()
+#+end_src
+
+* Worked Example
+Clean [[file:../data/example.csv][example.csv]] for modeling.
+#+begin_src R :results output
+raw <- read_csv("../data/example.csv", show_col_types = FALSE)
+colSums(is.na(raw))
+#+end_src
+#+RESULTS:
+:    id  col1  col2 group  size  flag  date     y
+:     0     2     0     1     0     0     0     0
+
+#+begin_src R :results output
+clean <- raw |>
+  drop_na() |>
+  rename(score = y) |>
+  mutate(group = factor(group),
+         size = factor(size, levels = c("small", "medium", "large"), ordered = TRUE),
+         flag = ifelse(flag == "yes", 1, 0),
+         date = mdy(date),
+         col1_z = as.numeric(scale(col1))) |>
+  select(-id)
+glimpse(clean)
+#+end_src
+#+RESULTS:
+: Rows: 37
+: Columns: 8
+: $ col1   <dbl> 43.7, 51.8, 66.0, 53.3, 41.8, 54.9, 57.4, 55.8, 46.9, 65.1, 53.…
+: $ col2   <dbl> 8.7, 14.3, 6.5, 15.1, 4.1, 14.2, 2.4, 4.9, 2.9, 4.8, 1.2, 12.8,…
+: $ group  <fct> B, C, C, A, B, B, A, C, C, B, C, B, A, B, A, C, A, B, A, C, B, …
+: $ size   <ord> large, large, small, medium, medium, small, medium, large, larg…
+: $ flag   <dbl> 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, …
+: $ date   <date> 2024-03-04, 2024-05-08, 2024-07-30, 2024-12-27, 2024-12-09, 20…
+: $ score  <dbl> 66.3, 59.2, 61.0, 61.7, 51.7, 79.5, 68.4, 52.6, 44.6, 71.8, 42.…
+: $ col1_z <dbl> -0.81289843, 0.08212604, 1.65118127, 0.24787131, -1.02284244, 0…
+
+#+begin_src R :results output
+clean |> group_by(group) |> summarize(n = n(), mean_score = mean(score))
+#+end_src
+#+RESULTS:
+: # A tibble: 3 × 3
+:   group     n mean_score
+:   <fct> <int>      <dbl>
+: 1 A        12       61.0
+: 2 B        14       71.9
+: 3 C        11       53.9

@@ -643,7 +643,37 @@
       },
       {
         "label": "R",
-        "href": "/coding-languages/r/index.html"
+        "href": "/coding-languages/r/index.html",
+        "children": [
+          {
+            "label": "1 Data Importing and Preprocessing",
+            "href": "/coding-languages/r/preprocessing/index.html"
+          },
+          {
+            "label": "2 Plotting Raw Data",
+            "href": "/coding-languages/r/plotting/index.html"
+          },
+          {
+            "label": "3 Additive vs Interactive Models",
+            "href": "/coding-languages/r/additive-vs-interactive/index.html"
+          },
+          {
+            "label": "4 Testing Assumptions",
+            "href": "/coding-languages/r/assumptions/index.html"
+          },
+          {
+            "label": "5 Variable Selection",
+            "href": "/coding-languages/r/variable-selection/index.html"
+          },
+          {
+            "label": "6 Misc",
+            "href": "/coding-languages/r/misc/index.html"
+          },
+          {
+            "label": "7 Linear Mixed Models",
+            "href": "/coding-languages/r/mixed-models/index.html"
+          }
+        ]
       }
     ]
   }

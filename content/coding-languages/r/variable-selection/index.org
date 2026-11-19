@@ -1,0 +1,142 @@
+#+TITLE: 5 Variable Selection
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-18
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+#+PROPERTY: header-args:R :session *R* :results silent
+
+Snippets use =df= with generic columns (=col1=, =col2=, =group=, =y=). The sample data is [[file:../data/example.csv][example.csv]].
+
+#+begin_src R
+library(tidyverse)
+library(leaps)  # regsubsets
+df <- read_csv("../data/example.csv") |> drop_na() |>
+  mutate(group = factor(group), size = factor(size), flag = factor(flag))
+#+end_src
+
+* Comparing models
+Lower AIC/BIC is better. BIC penalizes extra terms more, so it picks smaller models.
+#+begin_src R
+fit1 <- lm(y ~ col1, data = df)
+fit2 <- lm(y ~ col1 + col2 + group, data = df)
+AIC(fit1, fit2)
+BIC(fit1, fit2)
+summary(fit2)$adj.r.squared
+#+end_src
+
+* Stepwise selection
+Add or remove one term at a time until AIC (or BIC) stops improving.
+#+begin_src R
+null <- lm(y ~ 1, data = df)
+full <- lm(y ~ col1 + col2 + group + size + flag, data = df)
+
+step(full, direction = "backward")                       # AIC, start full
+step(null, scope = formula(full), direction = "forward") # AIC, start empty
+step(full, direction = "both", k = log(nrow(df)))        # BIC instead of AIC
+#+end_src
+
+Add =trace = 0= to hide the step-by-step output.
+
+* Best subsets
+Fits the best model of each size; pick the size by adjusted R^2, Cp, or BIC.
+#+begin_src R
+subs <- regsubsets(y ~ col1 + col2 + group + size + flag, data = df)
+s <- summary(subs)
+s$which                 # variables in the best model of each size
+which.max(s$adjr2)      # best size by adjusted R^2
+which.min(s$bic)        # best size by BIC
+coef(subs, which.min(s$bic))
+#+end_src
+
+#+begin_src R :results graphics file :file images/regsubsets.png
+plot(subs, scale = "bic")  # top row = best model, black = included
+#+end_src
+#+RESULTS:
+[[file:images/regsubsets.png]]
+
+* All subsets with MuMIn
+=dredge()= fits every sub-model of the full model and ranks them. Models within 2 BIC of the best have similar support.
+#+begin_src R
+library(MuMIn)
+options(na.action = "na.fail")   # required: every model must use the same rows
+full <- lm(y ~ col1 + col2 + group + size + flag, data = df)
+all_subsets <- dredge(full, rank = "BIC")
+subset(all_subsets, delta < 4)   # models within 4 BIC of the best
+#+end_src
+
+#+begin_src R :results graphics file :file images/dredge.png :width 700 :height 500
+par(mar = c(3, 5, 6, 4))
+plot(subset(all_subsets, delta < 4), labAsExpr = TRUE)  # rows = models, shaded = included
+#+end_src
+#+RESULTS:
+[[file:images/dredge.png]]
+
+** Add-ons
+Change the ranking criterion, limit model size, or pull out a model.
+#+begin_src R
+dredge(full, rank = "AIC")           # rank by AIC instead
+dredge(full, rank = "BIC", m.lim = c(1, 3))  # only models with 1 to 3 terms
+get.models(all_subsets, 1)[[1]]      # pull out the best model
+options(na.action = "na.omit")       # reset the default afterwards
+#+end_src
+
+* Worked Example
+Pick predictors for =mpg= from all of =mtcars=.
+#+begin_src R :results output
+full <- lm(mpg ~ ., data = mtcars)
+best_bic <- step(full, direction = "both", k = log(nrow(mtcars)), trace = 0)
+formula(best_bic)
+#+end_src
+#+RESULTS:
+: mpg ~ wt + qsec + am
+
+#+begin_src R :results output
+subs <- regsubsets(mpg ~ ., data = mtcars)
+s <- summary(subs)
+data.frame(size = 1:8, adjr2 = round(s$adjr2, 3), bic = round(s$bic, 1))
+#+end_src
+#+RESULTS:
+:   size adjr2   bic
+: 1    1 0.745 -37.8
+: 2    2 0.819 -46.3
+: 3    3 0.834 -46.8
+: 4    4 0.837 -45.1
+: 5    5 0.838 -43.0
+: 6    6 0.835 -40.2
+: 7    7 0.830 -37.1
+: 8    8 0.823 -33.8
+
+#+begin_src R :results graphics file :file images/mtcars-subsets.png
+plot(subs, scale = "bic")
+#+end_src
+#+RESULTS:
+[[file:images/mtcars-subsets.png]]
+
+#+begin_src R :results graphics file :file images/mtcars-dredge.png :width 700 :height 500
+options(na.action = "na.fail")
+mt_subsets <- dredge(lm(mpg ~ ., data = mtcars), rank = "BIC")
+par(mar = c(3, 5, 6, 4))
+plot(subset(mt_subsets, delta < 2), labAsExpr = TRUE)
+#+end_src
+#+RESULTS:
+[[file:images/mtcars-dredge.png]]
+
+All three methods choose =wt + qsec + am=.
+#+begin_src R :results output
+summary(lm(mpg ~ wt + qsec + am, data = mtcars))$coefficients
+#+end_src
+#+RESULTS:
+:              Estimate Std. Error   t value     Pr(>|t|)
+: (Intercept)  9.617781  6.9595930  1.381946 1.779152e-01
+: wt          -3.916504  0.7112016 -5.506882 6.952711e-06
+: qsec         1.225886  0.2886696  4.246676 2.161737e-04
+: am           2.935837  1.4109045  2.080819 4.671551e-02

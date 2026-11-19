@@ -1,0 +1,339 @@
+#+TITLE: 2 Plotting Raw Data
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-11-18
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+#+PROPERTY: header-args:R :session *R* :results silent
+
+Snippets use =df= with generic columns (=col1=, =col2=, =y= numeric; =group=, =size=, =flag= categorical). The sample data is [[file:../data/example.csv][example.csv]].
+
+#+begin_src R
+library(tidyverse)
+df <- read_csv("../data/example.csv") |>
+  drop_na() |>
+  mutate(group = factor(group),
+         size = factor(size, levels = c("small", "medium", "large")),
+         flag = factor(flag))
+#+end_src
+
+* Quick reference: what to add
+Common pieces you can add to any ggplot.
+| Want                           | Add                                              |
+|--------------------------------+--------------------------------------------------|
+| color points by a column       | =aes(color = group)=                             |
+| fill bars/boxes by a column    | =aes(fill = group)=                              |
+| shape by a column              | =aes(shape = size)=                              |
+| point size by a number         | =aes(size = col2)=                               |
+| see-through points             | =geom_point(alpha = 0.6)=                        |
+| fitted line per color          | =geom_smooth(method = "lm", se = FALSE)=         |
+| one panel per category         | =facet_wrap(~ flag)=                             |
+| grid of panels                 | =facet_grid(flag ~ size)=                        |
+| axis, legend, and plot titles  | =labs(x = , y = , color = , title = )=           |
+| clean white theme              | =theme_bw()=                                     |
+| move/hide legend               | =theme(legend.position = "bottom")= / ="none"=   |
+| pick colors yourself           | =scale_color_manual(values = c("red", "blue", "darkgreen"))= |
+| log-scale axis                 | =scale_x_log10()=                                |
+
+=aes(color = group)= inside =ggplot()= applies to every layer; inside one =geom_*()= it applies only to that layer.
+
+* Scatterplot
+Show the relationship between two numeric variables.
+#+begin_src R :results graphics file :file images/scatter.png
+ggplot(df, aes(x = col1, y = y, color = group)) +
+  geom_point(alpha = 0.6) +
+  labs(x = "Column 1", y = "Response", color = "Group") +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/scatter.png]]
+
+** Add-ons
+Each line adds one thing: shape by a second category, a fitted line per group, and a panel per =flag=.
+#+begin_src R :results graphics file :file images/scatter-addons.png :width 800 :height 380
+ggplot(df, aes(x = col1, y = y, color = group)) +
+  geom_point(aes(shape = size), alpha = 0.6) +   # shape by a second category
+  geom_smooth(method = "lm", se = FALSE) +       # fitted line per color
+  facet_wrap(~ flag) +                           # one panel per level of flag
+  labs(x = "Column 1", y = "Response",
+       color = "Group", shape = "Size") +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/scatter-addons.png]]
+
+Save a plot as an object to add layers later:
+#+begin_src R :results graphics file :file images/scatter-saved.png
+base_plot <- ggplot(df, aes(x = col1, y = y, color = group)) +
+  geom_point(alpha = 0.6)
+base_plot + geom_smooth(method = "lm", se = FALSE)
+#+end_src
+#+RESULTS:
+[[file:images/scatter-saved.png]]
+
+** Label points
+Labels help spot outliers or high-leverage points.
+#+begin_src R :results graphics file :file images/scatter-labels.png
+ggplot(df, aes(x = col1, y = y, label = id)) +
+  geom_smooth(method = "lm") +
+  geom_label(alpha = 0.5) +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/scatter-labels.png]]
+
+Label only some points:
+#+begin_src R :results graphics file :file images/scatter-some-labels.png
+ggplot(df, aes(x = col1, y = y)) +
+  geom_point() +
+  geom_label(data = filter(df, y > 85), aes(label = id), nudge_y = 3) +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/scatter-some-labels.png]]
+
+* Bar chart
+Compare a count or a mean across categories.
+Mean per group with error bars:
+#+begin_src R :results graphics file :file images/bar-mean.png
+df |>
+  group_by(group) |>
+  summarize(mean_y = mean(y), se = sd(y) / sqrt(n())) |>
+  ggplot(aes(x = group, y = mean_y, fill = group)) +
+  geom_col() +
+  geom_errorbar(aes(ymin = mean_y - 2 * se, ymax = mean_y + 2 * se), width = 0.2) +
+  labs(x = "Group", y = "Mean response") +
+  theme_bw() +
+  theme(legend.position = "none")
+#+end_src
+#+RESULTS:
+[[file:images/bar-mean.png]]
+
+** Add-ons
+Counts split by a second category, with bars side by side (="dodge"=) instead of stacked:
+#+begin_src R :results graphics file :file images/bar-dodge.png
+ggplot(df, aes(x = group, fill = size)) +
+  geom_bar(position = "dodge") +   # "stack" (default) or "fill" for proportions
+  labs(x = "Group", y = "Count", fill = "Size") +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/bar-dodge.png]]
+
+* Histogram
+Show the shape, center, and spread of one numeric variable.
+#+begin_src R :results graphics file :file images/histogram.png
+ggplot(df, aes(x = y)) +
+  geom_histogram(bins = 15, color = "white") +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/histogram.png]]
+
+** Add-ons
+Overlapping histograms by group, and a density curve:
+#+begin_src R :results graphics file :file images/histogram-addons.png :width 800 :height 340
+library(patchwork)
+p1 <- ggplot(df, aes(x = y, fill = group)) +
+  geom_histogram(bins = 15, alpha = 0.5, position = "identity") +  # overlap, don't stack
+  theme_bw()
+p2 <- ggplot(df, aes(x = y, color = group)) +
+  geom_density() +
+  theme_bw()
+p1 + p2
+#+end_src
+#+RESULTS:
+[[file:images/histogram-addons.png]]
+
+* Boxplot and violin plot
+Compare the distribution of a numeric variable across groups.
+Violin shows the shape of the distribution; jittered points show the raw data colored by a second category.
+#+begin_src R :results graphics file :file images/violin.png
+ggplot(df, aes(x = group, y = y)) +
+  geom_violin() +
+  geom_jitter(aes(color = flag), width = 0.2, size = 1.5, alpha = 0.7) +
+  labs(x = "Group", y = "Response", color = "Flag") +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/violin.png]]
+
+** Add-ons
+Boxplot with points on top, split by a second category:
+#+begin_src R :results graphics file :file images/boxplot-addons.png
+ggplot(df, aes(x = group, y = y, fill = flag)) +
+  geom_boxplot(outlier.shape = NA) +                         # hide duplicate outlier dots
+  geom_point(position = position_jitterdodge(jitter.width = 0.15), alpha = 0.6) +
+  labs(x = "Group", y = "Response", fill = "Flag") +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/boxplot-addons.png]]
+
+* Pirate plot
+Compare groups while showing every raw data point.
+Raw points, mean bar, distribution, and 95% interval per group.
+#+begin_src R :results graphics file :file images/pirate.png
+library(yarrr)
+pirateplot(y ~ group, data = df)
+#+end_src
+#+RESULTS:
+[[file:images/pirate.png]]
+
+** Add-ons
+Two categories at once (=y ~ A + B=), CI shown as a line, gray palette:
+#+begin_src R :results graphics file :file images/pirate-addons.png :width 800 :height 420
+pirateplot(y ~ group + flag, data = df,
+           inf.method = "ci",   # "ci", "hdi", or "iqr"
+           inf.disp = "line",   # "rect", "line", or "bean"
+           pal = "gray")        # see piratepal("all") for palettes
+#+end_src
+#+RESULTS:
+[[file:images/pirate-addons.png]]
+
+* Interaction (means) plot
+Mean response for every combination of two categories. Non-parallel lines suggest an interaction.
+#+begin_src R :results graphics file :file images/interaction.png
+df |>
+  group_by(group, flag) |>
+  summarize(mean_y = mean(y), .groups = "drop") |>
+  ggplot(aes(x = group, y = mean_y, group = flag, color = flag)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Group", y = "Mean response", color = "Flag") +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/interaction.png]]
+
+Base R and =catstats= versions:
+#+begin_src R :results graphics file :file images/interaction-base.png
+with(df, interaction.plot(group, flag, y))
+#+end_src
+#+RESULTS:
+[[file:images/interaction-base.png]]
+
+#+begin_src R :eval no
+library(catstats)   # remotes::install_github("greenwood-stat/catstats")
+intplot(y ~ flag * group, data = df)   # means with error bars
+#+end_src
+
+* Pair plot
+Check relationships and collinearity among several numeric variables.
+Every pairwise scatterplot, distribution, and correlation at once.
+#+begin_src R :results graphics file :file images/pairs.png :width 700 :height 600
+library(GGally)
+df |>
+  select(col1, col2, y) |>
+  ggpairs()
+#+end_src
+#+RESULTS:
+[[file:images/pairs.png]]
+
+** Add-ons
+Color everything by a category (correlations are then also given per group):
+#+begin_src R :results graphics file :file images/pairs-color.png :width 800 :height 700
+ggpairs(df, columns = c("col1", "col2", "y"),
+        aes(color = group, alpha = 0.5))
+#+end_src
+#+RESULTS:
+[[file:images/pairs-color.png]]
+
+Pick columns by position; putting the response last makes it the bottom row:
+#+begin_src R :eval no
+ggpairs(df[, c(2, 3, 8)])
+#+end_src
+
+* Side-by-side plots
+Compare related plots next to each other.
+One plot split into panels by a category:
+#+begin_src R :results graphics file :file images/facet.png :width 800 :height 320
+ggplot(df, aes(x = col1, y = y)) +
+  geom_point() +
+  facet_wrap(~ group) +   # facet_wrap(~ group, scales = "free_y") to free the axes
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/facet.png]]
+
+Different plots next to each other:
+#+begin_src R :results graphics file :file images/patchwork.png :width 800 :height 320
+library(patchwork)
+p1 <- ggplot(df, aes(x = col1, y = y)) + geom_point() + theme_bw()
+p2 <- ggplot(df, aes(x = col2, y = y)) + geom_point() + theme_bw()
+p1 + p2   # side by side
+#+end_src
+#+RESULTS:
+[[file:images/patchwork.png]]
+
+** Add-ons
+Arrange plots into custom layouts with a shared title and panel tags.
+#+begin_src R :results graphics file :file images/patchwork-addons.png :width 800 :height 600
+p3 <- ggplot(df, aes(x = group, y = y)) + geom_boxplot() + theme_bw()
+(p1 + p2) / p3 +                                       # / stacks vertically
+  plot_layout(heights = c(2, 1)) +                     # top row twice as tall
+  plot_annotation(title = "Overall title", tag_levels = "A")  # A, B, C tags
+#+end_src
+#+RESULTS:
+[[file:images/patchwork-addons.png]]
+
+* Saving a plot
+Write the last ggplot to an image file.
+#+begin_src R :eval no
+ggsave("plot.png", width = 6, height = 4)  # saves the last ggplot
+#+end_src
+
+* Worked Example
+How does flipper length relate to bill length, and does it differ by species and sex (=palmerpenguins=)?
+#+begin_src R :results graphics file :file images/penguins-pairs.png :width 800 :height 700
+library(palmerpenguins)
+df_penguin <- penguins |>
+  select(species, sex, flipper_length_mm, bill_length_mm, body_mass_g) |>
+  drop_na()
+ggpairs(df_penguin, columns = 3:5, aes(color = species, alpha = 0.5))
+#+end_src
+#+RESULTS:
+[[file:images/penguins-pairs.png]]
+
+Color by species, panel by sex, and add a fitted line per species to see the three-way relationship:
+#+begin_src R :results graphics file :file images/penguins-scatter.png :width 800 :height 380
+coded_scatter <- df_penguin |>
+  ggplot(aes(x = flipper_length_mm, y = bill_length_mm, color = species)) +
+  geom_point(alpha = 0.6) +
+  facet_wrap(~ sex) +
+  labs(x = "Flipper length (mm)", y = "Bill length (mm)", color = "Species") +
+  theme_bw()
+coded_scatter + geom_smooth(method = "lm", se = FALSE)
+#+end_src
+#+RESULTS:
+[[file:images/penguins-scatter.png]]
+
+#+begin_src R :results graphics file :file images/penguins-pirate.png :width 800 :height 420
+pirateplot(body_mass_g ~ species + sex, data = df_penguin,
+           inf.method = "ci", inf.disp = "line")
+#+end_src
+#+RESULTS:
+[[file:images/penguins-pirate.png]]
+
+#+begin_src R :results graphics file :file images/penguins-interaction.png
+df_penguin |>
+  group_by(species, sex) |>
+  summarize(mean_mass = mean(body_mass_g), .groups = "drop") |>
+  ggplot(aes(x = species, y = mean_mass, group = sex, color = sex)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Species", y = "Mean body mass (g)", color = "Sex") +
+  theme_bw()
+#+end_src
+#+RESULTS:
+[[file:images/penguins-interaction.png]]
+
+Males are heavier in every species, but the gap is smaller for Chinstrap (about 400 g vs 700-800 g), a hint of a species-by-sex interaction.
