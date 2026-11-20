@@ -8,14 +8,18 @@ way through the wiki: a page lists the subjects it touches, and any two pages
 sharing a subject are linked no matter which sections they live in.
 
 Pick a tag to see every page carrying it, or open the *Graph* to see the whole
-wiki laid out by subject: every tagged page is a point, and two pages are joined
-when they share a tag — the more tags in common, the stronger the pull between
-them. Drag things around; click a page to go to it.
+wiki laid out as a map of subjects. Every tagged page is a point colored by its
+section, and two pages are joined when they share a tag. Zoom in and the
+sections open up into their pages. Click anything to see what it connects to,
+search with =/=, filter by several tags at once, or focus on one page's
+neighborhood.
 
 A page's own tags are the chips under its title, and you can filter search with
 =tag:name= from anywhere — press ~Ctrl~/~Cmd~ + ~K~ and try =tag:probability=.
 
 #+begin_export html
 <div id="tags-app">Loading tags&#8230;</div>
-<script src="/tags.js?v=5" defer></script>
+<script src="/graph-core.js?v=1" defer></script>
+<script src="/graph-view.js?v=1" defer></script>
+<script src="/tags.js?v=6" defer></script>
 #+end_export

@@ -148,7 +148,10 @@ yappopotamus/
 │   ├── search.js              Site search: the Ctrl/Cmd-K overlay and /search/
 │   ├── learn.js               Per-page Learn mode (flashcards, cloze, MC)
 │   ├── quiz.js                Gradeable quiz widgets
-│   └── tags.js                The /tags/ browser and the subject graph
+│   ├── tags.js                The /tags/ browser (tag list, per-tag pages)
+│   ├── graph-core.js          Subject graph: model, layout, palette, drawing
+│   ├── graph-view.js          The full interactive graph at /tags/#graph
+│   └── local-graph.js         "Related pages" mini graph on each tagged page
 │
 └── public/                    Generated output — do not edit by hand
     ├── index.html
@@ -549,21 +552,34 @@ Once tags exist, four things pick them up automatically on the next build:
 
 `nav.json` is a tree, so every page hangs in exactly one place. The graph is the other view of the same wiki: each tagged page is a vertex, and two pages are joined whenever they share a tag — the more tags in common, the harder the edge pulls them together. Clusters form on their own, and they are the honest ones: the algorithms pages pull into a knot, the OS lectures chain off to one side, the ML and probability notes overlap wherever entropy or likelihood shows up in both.
 
-Hover a page to light up its neighbours and read its tags, click to open it, drag to rearrange. The tag row above the canvas highlights everything carrying one tag without hiding the rest, so you keep the whole map for context.
+It reads like a map. Each top-level section gets its own color, and once a section opens up its pages sit inside a soft tinted blob with the section's name above it. Edges are drawn bolder the more specific the tags behind them: two pages sharing a rare tag like `entropy` are joined firmly, while a link made only of a broad tag like `machine-learning` stays faint, so a big subject doesn't turn into a hairball.
 
-**Zooming reveals more.** Scrolling doesn't magnify — it changes how much of the hierarchy is unpacked. Zoomed out, every page under a section collapses into one vertex sized by how much it holds, and all the tag links between two sections merge into a single thick edge:
+**Zooming reveals more.** Scroll, pinch or use the +/− buttons, and the camera really zooms. Zoomed out, every section is a single vertex sized by how many pages it holds, and all the tag links between two sections merge into one edge. As you zoom in, each section opens on its own once its subsections have room on screen: spread-out sections open first and dense knots last, the way a map reveals street names district by district. Pages slide out of the spot their section occupied, and fold back into it when you zoom out.
 
-```
-depth 1  ●Algorithms (19)   ●AI (7)   ●Operating Systems (5)   ●Statistics (3)  …
-depth 2  ●Machine Learning (7)  ●Spanning Trees (3)  ●Greedy Scheduling (3)  …
-depth 4  ●Kruskal's Algorithm  ●Prim's Algorithm  ●5 Tree Learning  …  (all 37)
-```
+That transition is a tween between two known arrangements, never a live re-simulation, so nothing jitters. The page layout is solved once when the graph loads (deterministically, so it looks the same on every visit), and every section's position is the centroid of its pages.
 
-Scroll in and each group splits into its subsections, then into the pages themselves; scroll out and they fold back. Clicking a grouped vertex opens just that one up. Children unfold from wherever their group was standing, so the picture stays recognisable across a level change instead of rearranging itself.
+**Exploring:**
 
-The levels come from the `content/` path — `ai/ml/lectures/5-tree-learning` is four deep, so there are four levels — which means this keeps working as the wiki grows: at 300 pages the top level is still a handful of sections. Grouped vertices are titled from `nav.json`, so a section reads "AI" and "NISL" rather than a de-slugified "Ai" and "Nisl".
+- **Click** a page or section to open the details panel: its breadcrumb, its tags, and every connected page together with the tags they share. Click a connected page to fly to it. **Double-click** a page (or use *Open page*) to go there. Clicking a section also flies into it.
+- **Hover** an edge to see exactly which tags link the two ends.
+- **Search** (press `/`) finds any page or section and flies the camera to it.
+- **Focus** (in the panel) fades everything except the selected page's neighborhood, one or two hops out.
+- **Tag filter:** pick several tags and match *Any* or *All* of them. *Color: Tags* recolors the pages by the selected tags, so you can see where two subjects overlap.
+- **Drag** a page or section to move it, or drag the background to pan. The ↺ button puts everything back. `0` fits the whole wiki, and `Esc` clears focus, selection and filters in that order.
 
-It is drawn by `static/tags.js` from `public/tag-index.json` — a small force-directed layout on a canvas, written out rather than pulled from a library, so `static/` stays dependency-free and the graph inherits the site's light/dark variables instead of fighting them.
+The state lives in the URL, so a view can be bookmarked or linked: `/tags/#graph?sel=algorithms/spanning-trees/kruskal&focus=1`.
+
+**Related pages.** Every tagged page also ends with a small *Related pages* graph. It puts the page in the middle with everything sharing a tag around it (closer means more tags in common), plus a faint outer ring of pages two steps away. Underneath is a plain list of the same neighbors with their shared tags, and *Open in full graph* jumps to the page focused in the big graph.
+
+The levels come from the `content/` path, so this keeps working as the wiki grows: at 300 pages the zoomed-out view is still a handful of sections. Section vertices are titled from `nav.json`, so a section reads "AI" and "NISL" rather than a de-slugified "Ai" and "Nisl".
+
+The code is in three dependency-free files in `static/`:
+
+- `graph-core.js` holds the model, the layout, the palette and the drawing helpers.
+- `graph-view.js` is the full graph.
+- `local-graph.js` is the per-page mini graph, injected by `wiki-inject-tags` in `publish.el`.
+
+All three read `public/tag-index.json`. Section colors come from `--graph-c1` to `--graph-c8` in `style.css`, which has a separate set of values for the dark theme.
 
 **Private pages and the graph**
 

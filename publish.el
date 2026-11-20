@@ -179,7 +179,7 @@ key so `wiki-cite-export-citation' links can jump straight to it."
 ;; typeset like the rest of the page's math. It waits for MathJax's own startup
 ;; promise first so the retypeset can't race the async MathJax bootstrap.
 (defvar wiki-html-head
-  "<link rel=\"stylesheet\" href=\"/style.css?v=26\" />
+  "<link rel=\"stylesheet\" href=\"/style.css?v=27\" />
 <script>(function(){try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('sidebarCollapsed')==='1'){document.documentElement.classList.add('nav-collapsed');}}catch(e){}})();</script>
 <script>document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.mermaid'))return;var s=document.createElement('script');s.type='module';s.textContent=\"import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';import elk from 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.0/dist/mermaid-layout-elk.esm.min.mjs';mermaid.registerLayoutLoaders(elk);var dark=document.documentElement.getAttribute('data-theme')==='dark';mermaid.initialize({startOnLoad:false,securityLevel:'loose',theme:dark?'dark':'neutral',layout:'elk',flowchart:{curve:'linear',nodeSpacing:55,rankSpacing:75}});await mermaid.run({querySelector:'.mermaid'});if(window.MathJax&&window.MathJax.startup&&window.MathJax.typesetPromise){await window.MathJax.startup.promise;await window.MathJax.typesetPromise(Array.from(document.querySelectorAll('.mermaid')));}\";document.head.appendChild(s);});</script>")
 
@@ -1200,20 +1200,33 @@ names through the search index."
                      tags "")
           "</div>\n"))
 
+(defconst wiki-local-graph-scripts
+  "<script src=\"/graph-core.js?v=1\" defer></script>\n<script src=\"/local-graph.js?v=1\" data-page=\"%s\" defer></script>\n"
+  "The \"Related pages\" mini graph, injected before </body> on tagged pages.
+%s is the page's href, which static/local-graph.js looks up in tag-index.json.")
+
 (defun wiki-inject-tags (_project)
   "Splice each tagged page's chip row into its published HTML, immediately after
-the <h1 class=\"title\"> Org emitted.
+the <h1 class=\"title\"> Org emitted, and the \"Related pages\" mini graph's
+scripts before </body>.
 
 Done as a post-export pass rather than authored into the Org source because the
 chips are chrome: in the source they would also reach the PDF export, and
 anything inside the h1 would be swept into every search record by
 `wiki-page-title-in-buffer'. Safe to sit inside the title record's region
-because `wiki-region-body-text' only harvests <p> there, never <div>."
+because `wiki-region-body-text' only harvests <p> there, never <div>.
+
+The mini graph is only a pair of <script> tags: static/local-graph.js builds
+its own markup at the end of #content in the browser, so nothing it shows can
+reach the search index, and it reads the same filtered tag-index.json as the
+full graph, so a private page cannot leak through it. Each insertion has its
+own guard, so re-running this over already-injected output is a no-op."
   (dolist (entry (wiki-tag-map))
     (let* ((href (nth 0 entry))
            (tags (nth 2 entry))
            (html (expand-file-name (replace-regexp-in-string "\\`/" "" href)
-                                   (expand-file-name "public/"))))
+                                   (expand-file-name "public/")))
+           (changed nil))
       (when (and tags (file-exists-p html))
         (with-temp-buffer
           (insert-file-contents html)
@@ -1225,10 +1238,22 @@ because `wiki-region-body-text' only harvests <p> there, never <div>."
             (when (re-search-forward "<h1 class=\"title\">\\(?:.\\|\n\\)*?</h1>\n?" nil t)
               (goto-char (match-end 0))
               (insert (wiki-tag-chips-html tags))
-              (let ((coding-system-for-write 'utf-8))
-                ;; 'silent: without it every injected page logs "Wrote …", which
-                ;; floods `just run' once most pages carry tags.
-                (write-region (point-min) (point-max) html nil 'silent)))))))))
+              (setq changed t)))
+          ;; /search/ and /tags/ are chrome and absent from the manifest.
+          (unless (string-match-p "\\`/\\(search\\|tags\\)/" href)
+            (goto-char (point-min))
+            (unless (search-forward "src=\"/local-graph.js" nil t)
+              (goto-char (point-max))
+              (when (search-backward "</body>" nil t)
+                (insert (format wiki-local-graph-scripts
+                                (replace-regexp-in-string
+                                 "\"" "&quot;" (wiki-html-escape href) t t)))
+                (setq changed t))))
+          (when changed
+            (let ((coding-system-for-write 'utf-8))
+              ;; 'silent: without it every injected page logs "Wrote …", which
+              ;; floods `just run' once most pages carry tags.
+              (write-region (point-min) (point-max) html nil 'silent))))))))
 
 ;; ── Private-page leak check ──────────────────────────────────────────────────
 ;; Keeping a private page off the deployed site is not one gate but several: the

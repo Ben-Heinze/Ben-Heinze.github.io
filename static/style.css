@@ -31,6 +31,19 @@
   --panel-bg: #fff;
   --shadow: rgba(0, 0, 0, 0.18);
   --hl-yellow: #B8860B;
+  /* Subject graph: one categorical hue per top-level section, in fixed order
+     (static/graph-core.js assigns them biggest section first). Light and dark
+     are separately selected steps of the same eight hues. */
+  --graph-c1: #2a78d6;
+  --graph-c2: #eb6834;
+  --graph-c3: #1baf7a;
+  --graph-c4: #eda100;
+  --graph-c5: #e87ba4;
+  --graph-c6: #008300;
+  --graph-c7: #6250d6;
+  --graph-c8: #e34948;
+  --graph-other: #8a8a8a;
+  --graph-stage: #f7f7f5;
 }
 
 /* Neutral dark theme: plain dark grays, never pure black, so it reads easy on
@@ -63,6 +76,16 @@
   --panel-bg: #2a2a2a;
   --shadow: rgba(0, 0, 0, 0.5);
   --hl-yellow: #d4c04a;
+  --graph-c1: #3987e5;
+  --graph-c2: #d95926;
+  --graph-c3: #199e70;
+  --graph-c4: #c98500;
+  --graph-c5: #d55181;
+  --graph-c6: #0ca30c;
+  --graph-c7: #9085e9;
+  --graph-c8: #e66767;
+  --graph-other: #7a7a7a;
+  --graph-stage: #212121;
 }
 
 * {
@@ -1380,22 +1403,146 @@ a.page-tag:hover {
 .tag-view-link:hover { color: var(--accent); text-decoration: none; }
 .tag-view-link.is-active { color: var(--heading); border-bottom-color: var(--accent); }
 
+
 /* ── Subject graph ──
    Pages are vertices, shared tags are edges. The canvas is painted by
-   static/tags.js, which reads the theme variables above so it repaints itself
-   on a light/dark switch; everything here is the chrome around it. */
+   static/graph-view.js (on static/graph-core.js), which reads the theme
+   variables above — including --graph-c1…8 and --graph-stage — so it repaints
+   itself on a light/dark switch; everything here is the chrome around it. */
 
-/* Capped at roughly two rows: a wiki with 40+ tags would otherwise push the
-   canvas itself below the fold. */
+.tag-graph {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.4;
+}
+.graph-meta { margin-bottom: 0.7rem; }
+
+.graph-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--panel-bg);
+}
+
+/* Toolbar: search on the left, tag-filter controls on the right. */
+.graph-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+.graph-search { position: relative; flex: 1 1 16rem; max-width: 26rem; }
+.graph-search-icon {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  display: flex;
+  pointer-events: none;
+}
+.graph-search-input,
+.graph-tag-filter {
+  width: 100%;
+  padding: 0.45rem 0.7rem 0.45rem 2.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+.graph-tag-filter { width: 10rem; padding-left: 0.7rem; font-size: 0.8rem; padding-top: 0.32rem; padding-bottom: 0.32rem; }
+.graph-search-input:focus,
+.graph-tag-filter:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+
+.graph-results {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  padding: 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.graph-result {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.graph-result.is-active,
+.graph-result:hover { background: var(--nav-hover-bg); }
+.graph-result-text { display: flex; flex-direction: column; min-width: 0; }
+.graph-result-title { color: var(--heading); font-size: 0.88rem; }
+.graph-result-sub,
+.graph-result-none { color: var(--muted); font-size: 0.72rem; }
+.graph-result-none { padding: 0.4rem 0.5rem; }
+
+.graph-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.graph-seg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  overflow: hidden;
+}
+.graph-seg-label {
+  padding: 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.graph-seg-btn {
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.graph-seg-btn:first-child { border-left: 0; }
+.graph-seg-btn:hover { color: var(--accent); }
+.graph-seg-btn.is-on { background: var(--nav-active-bg); color: var(--heading); font-weight: 600; }
+.graph-seg.is-idle { opacity: 0.55; }
+.graph-clear {
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.graph-clear[hidden] { display: none; }
+
+/* The tag row: capped at roughly two lines, scrolls beyond that. */
 .graph-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  max-height: 4.4rem;
+  max-height: 3.35rem;
   overflow-y: auto;
-  margin-bottom: 0.8rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  margin-bottom: 0.7rem;
+  padding: 0.05rem 0;
 }
 .graph-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.14rem 0.6rem;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -1408,94 +1555,322 @@ a.page-tag:hover {
 .graph-tag:hover { border-color: var(--accent); color: var(--accent); }
 .graph-tag.is-on {
   border-color: var(--accent);
-  color: var(--accent);
+  background: var(--nav-active-bg);
+  color: var(--heading);
   font-weight: 600;
 }
+.graph-tag .graph-dot { width: 0.5rem; height: 0.5rem; box-shadow: none; }
+.graph-tag-count { color: var(--muted); font-size: 0.68rem; font-variant-numeric: tabular-nums; font-weight: 400; }
+.graph-tag-none { color: var(--muted); font-size: 0.78rem; }
 
 .graph-stage {
   position: relative;
-  height: min(68vh, 620px);
-  min-height: 340px;
+  height: min(74vh, 700px);
+  min-height: 360px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--toc-bg);
+  border-radius: 12px;
+  background: var(--graph-stage);
   overflow: hidden;
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.03);
 }
 .graph-canvas { display: block; cursor: grab; touch-action: none; }
 
-.graph-tip {
+/* Full screen: the whole graph block, with the stage taking what is left. */
+.tag-graph:fullscreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  background: var(--bg);
+}
+.tag-graph:fullscreen .graph-stage { flex: 1; height: auto; }
+.tag-graph:fullscreen .graph-hint { display: none; }
+
+/* Legend: a row between the tag chips and the stage, so it never covers
+   the map. Sections fly the camera there on click. */
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.4rem;
+  margin: -0.2rem 0 0.5rem;
+}
+.graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.12rem 0.4rem;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+span.graph-legend-item { cursor: default; }
+button.graph-legend-item:hover { background: var(--nav-hover-bg); }
+.graph-legend .graph-dot { box-shadow: none; }
+
+/* Overlays inside the stage. */
+.graph-status {
   position: absolute;
-  z-index: 2;
-  max-width: 17rem;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--panel-bg);
-  box-shadow: 0 2px 10px var(--shadow);
+  left: 0.8rem;
+  bottom: 0.6rem;
+  z-index: 3;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-.graph-tip-title { color: var(--heading); font-size: 0.9rem; }
+
+.graph-tip {
+  position: absolute;
+  z-index: 6;
+  max-width: 18rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  box-shadow: 0 6px 20px var(--shadow);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.graph-tip-title { color: var(--heading); font-size: 0.88rem; font-weight: 600; }
 .graph-tip-crumb {
-  margin-top: 0.1rem;
+  margin-bottom: 0.1rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+.graph-tip-line { margin-top: 0.25rem; color: var(--text); font-size: 0.76rem; }
 .graph-tip-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.4rem; }
+.graph-tip-tags .page-tag.is-on { border-color: var(--accent); color: var(--accent); }
 .graph-tip-more { align-self: center; color: var(--muted); font-size: 0.72rem; }
 
-/* Zoom controls: a small stacked +/− in the corner of the stage, over the
-   canvas. Map-control convention — + on top zooms in (more detail), − below
-   folds pages back into sections, the readout between shows depth of maxDepth.
-   Sits above the tooltip so the buttons stay clickable. */
+/* Controls: a vertical stack in the bottom-right corner, map convention. */
 .graph-zoom {
   position: absolute;
   right: 0.6rem;
   bottom: 0.6rem;
-  z-index: 3;
+  z-index: 4;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--panel-bg);
   box-shadow: 0 2px 10px var(--shadow);
   overflow: hidden;
 }
 .graph-zoom-btn {
-  width: 2rem;
-  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
   border: 0;
+  border-top: 1px solid var(--border);
   background: transparent;
   color: var(--text);
-  font: inherit;
-  font-size: 1.25rem;
-  line-height: 1;
   cursor: pointer;
 }
+.graph-zoom-btn:first-child { border-top: 0; }
+.graph-zoom-btn[hidden] { display: none; }
 .graph-zoom-btn:hover:not(:disabled) { background: var(--nav-hover-bg); color: var(--accent); }
 .graph-zoom-btn:disabled { opacity: 0.32; cursor: default; }
-.graph-zoom-level {
-  padding: 0.15rem 0;
+
+/* Details panel: a drawer on the right of the stage. */
+.graph-panel {
+  position: absolute;
+  z-index: 5;
+  top: 0.6rem;
+  right: 3.3rem;
+  bottom: 0.6rem;
+  width: 19rem;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  box-shadow: 0 10px 30px var(--shadow);
+  overflow: hidden;
+  animation: graph-panel-in 0.22s ease-out;
+}
+.graph-panel[hidden] { display: none; }
+@keyframes graph-panel-in {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .graph-panel { animation: none; } }
+.graph-panel-head { position: relative; padding: 0.8rem 2.4rem 0.4rem 0.9rem; }
+.graph-panel-crumb {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.graph-panel-crumb .graph-dot { box-shadow: none; }
+.graph-panel-title {
+  display: block;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--heading);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+a.graph-panel-title:visited { color: var(--heading); }
+a.graph-panel-title:hover { color: var(--accent); }
+.graph-panel-close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: flex;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.graph-panel-close:hover { background: var(--nav-hover-bg); color: var(--heading); }
+.graph-panel-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.3rem 0.9rem 0.7rem; }
+.graph-btn {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+a.graph-btn:visited { color: var(--text); }
+.graph-btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.graph-btn.is-on { border-color: var(--accent); background: var(--nav-active-bg); color: var(--heading); }
+.graph-btn-primary,
+a.graph-btn-primary:visited { border-color: var(--accent); background: var(--accent); color: var(--panel-bg); }
+.graph-btn-primary:hover { color: var(--panel-bg); opacity: 0.88; }
+.graph-hops .graph-seg-btn { padding: 0.25rem 0.5rem; }
+.graph-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0.9rem 0.9rem;
   border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+}
+.graph-panel-h {
+  margin: 0.8rem 0 0.4rem;
   color: var(--muted);
   font-size: 0.68rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
+.graph-panel-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.graph-panel-list { display: flex; flex-direction: column; gap: 0.1rem; margin: 0 -0.4rem; }
+.graph-panel-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.graph-panel-row:hover { background: var(--nav-hover-bg); }
+.graph-panel-row .graph-dot { box-shadow: none; transform: translateY(-0.05rem); }
+.graph-panel-row-text { display: flex; flex-direction: column; min-width: 0; }
+.graph-panel-row-title { color: var(--heading); font-size: 0.84rem; }
+.graph-panel-row-sub { color: var(--muted); font-size: 0.7rem; }
 
 .graph-hint {
   margin: 0.6rem 0 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 @media (max-width: 768px) {
-  .graph-stage { height: 58vh; }
-  /* Pointer affordances that don't exist on touch. */
+  .graph-stage { height: 64vh; }
+  .graph-search { max-width: none; }
   .graph-hint { font-size: 0.72rem; }
-  /* Roomier tap targets on touch. */
-  .graph-zoom-btn { width: 2.4rem; height: 2.4rem; }
+  .graph-zoom-btn { width: 2.5rem; height: 2.5rem; }
+  /* The panel becomes a bottom sheet. */
+  .graph-panel {
+    top: auto;
+    left: 0.4rem;
+    right: 0.4rem;
+    bottom: 0.4rem;
+    width: auto;
+    max-height: 48%;
+    animation-name: graph-sheet-in;
+  }
+  @keyframes graph-sheet-in {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
 }
+
+/* ── Related pages (static/local-graph.js) ──
+   A neighborhood mini graph at the foot of every tagged page. */
+.local-graph {
+  margin: 3rem 0 1rem;
+  padding: 1rem 1.1rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--graph-stage);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.4;
+}
+.local-graph-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; }
+.local-graph-title { color: var(--heading); font-size: 1rem; font-weight: 600; }
+.local-graph-count { color: var(--muted); font-size: 0.78rem; }
+.local-graph-open { margin-left: auto; font-size: 0.8rem; }
+.local-graph-stage { position: relative; height: 300px; margin: 0.4rem -0.4rem 0.4rem; }
+.local-graph-canvas { display: block; }
+.local-graph-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.15rem 1rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+.local-graph-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.2rem 0.3rem;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.84rem;
+  text-decoration: none;
+}
+.local-graph-row[hidden] { display: none; }
+.local-graph-row:visited { color: var(--text); }
+.local-graph-row:hover { background: var(--nav-hover-bg); text-decoration: none; }
+.local-graph-row .graph-dot { box-shadow: none; transform: translateY(-0.05rem); }
+.local-graph-row-title { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.local-graph-row-tags { min-width: 0; overflow: hidden; color: var(--muted); font-size: 0.7rem; text-overflow: ellipsis; white-space: nowrap; }
+.local-graph-more {
+  margin-top: 0.4rem;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+@media print { .local-graph { display: none; } }
