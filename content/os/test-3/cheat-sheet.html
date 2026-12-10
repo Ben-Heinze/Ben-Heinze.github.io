@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OS Test 3: Cheat Sheet</title>
+<style>
+  @page { size: letter; margin: 0.25in 0.25in; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font: 6.33pt/1.1 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #000; background: #fff; margin: 0;
+    column-count: 3; column-gap: 0.17in; column-fill: auto;
+    orphans: 2; widows: 2;
+    hyphens: auto; -webkit-hyphens: auto;
+  }
+  h1 { font-size: 10.04pt; margin: 0 0 2.01pt; letter-spacing: -0.20pt; }
+  h1 + .sub { font-size: 6.03pt; margin: 0 0 4.02pt; color: #444; }
+  h2 {
+    font-size: 6.93pt; margin: 5.02pt 0 2.01pt; padding: 0 0 0.50pt;
+    border-bottom: 1.51pt solid #000; color: #000; letter-spacing: 0.20pt;
+    text-transform: uppercase; break-after: avoid;
+  }
+  h3 {
+    font-size: 6.53pt; margin: 3.01pt 0 1.00pt; padding-bottom: 0.50pt;
+    border-bottom: 0.50pt solid #000; break-after: avoid;
+  }
+  p, ul, ol, table { margin: 1.00pt 0; }
+  ul, ol { padding-left: 7.53pt; }
+  li { margin: 0.31pt 0; }
+  b, strong { font-weight: 700; }
+  i, em { font-style: italic; }
+  table { width: 100%; border-collapse: collapse; font-size: 5.97pt; }
+  td, th { border: 0.40pt solid #999; padding: 0.60pt 1.61pt; vertical-align: top; text-align: left; }
+  th { background: #e8e8e8; font-weight: 700; }
+  .box { border: 0.60pt solid #000; padding: 2.01pt 3.01pt; margin: 2.51pt 0; break-inside: avoid; }
+  .box.key { background: #f0f0f0; }
+  .box h3 { margin-top: 0; border: 0; font-size: 6.53pt; }
+  .f { font-family: "Courier New", monospace; font-size: 6.03pt; }
+  code { font-family: "Courier New", monospace; font-size: 6.33pt; }
+  .tight li { margin: 0; }
+  .no-break { break-inside: avoid; }
+  /* Firefox ignores break-after:avoid in multicol, so bind this heading to
+     its table to stop it being stranded at the foot of a column. */
+  .keep { break-inside: avoid; }
+  .box.flow-ok { break-inside: auto; }
+  body > :last-child { margin-bottom: 0; }
+  /* Arrows mean one thing only: a move from one state to the next. */
+  .arrow::before { content: "\2192"; }
+</style>
+</head>
+<body>
+
+<h1>Operating Systems: Test 3</h1>
+<p class="sub">Device Management · Multiprocessor Scheduling · Real-Time Scheduling · Security · Diffie-Hellman + RSA · Distributed Mutual Exclusion. One letter sheet both sides.</p>
+
+<div class="box key no-break">
+<h3>Disk scheduling (calc: order, tracks per move, average)</h3>
+<p>Move = abs(next − current). <b>Average = total tracks ÷ number of requests.</b> Direction only matters for SCAN / C-SCAN.</p>
+<ul class="tight"><li><b>FIFO</b>: arrival order. <b>SSTF</b>: nearest pending request each time (re-pick from the <i>new</i> position).</li>
+<li><b>SCAN</b>: serve all in current direction, <b>reverse at the last request (NOT the disk edge)</b>, serve the rest.</li>
+<li><b>C-SCAN</b>: serve all in current direction, jump to the <b>farthest request at the other end</b>, continue in the <b>same</b> direction. <b>The jump counts as tracks.</b></li></ul>
+<p class="f">Pop-up 5: head 100, moving → 0, tracks 0-199; queue 27 129 110 186 147 41 10 64 120 150<br>
+FIFO&nbsp;&nbsp; 27 129 110 186 147 41 10 64 120 150 | 73 102 19 76 39 106 31 54 56 30 = 586 → <b>58.6</b><br>
+SSTF&nbsp;&nbsp; 110 120 129 147 150 186 64 41 27 10 | 10 10 9 18 3 36 122 23 14 17 = 262 → <b>26.2</b><br>
+SCAN&nbsp;&nbsp; 64 41 27 10 110 120 129 147 150 186 | 36 23 14 17 <b>100</b> 10 9 18 3 36 = 266 → <b>26.6</b><br>
+C-SCAN 64 41 27 10 186 150 147 129 120 110 | 36 23 14 17 <b>176</b> 36 3 18 9 10 = 342 → <b>34.2</b></p>
+<p><b>Disk timing:</b> wait device → wait channel → seek → rotational delay → transfer. <b>Access = seek + rot delay.</b> Rotation = 60000/rpm ms; avg rot delay = ½ rotation; 1 sector = rotation ÷ sectors/track.</p>
+</div>
+
+<div class="box key no-break">
+<h3>RMS calculation (Pop-up Test 7 form)</h3>
+<p>Periodic tasks, period <b>T<sub>i</sub></b>, service time <b>C<sub>i</sub></b> (C ≤ T), deadline = end of period, all released at t=0. Rate = 1/T (T=50 ms → 20 Hz).</p>
+<ol class="tight">
+<li><b>U = Σ C<sub>i</sub>/T<sub>i</sub></b> (keep 4 decimals).</li>
+<li><b>U &gt; 1</b> → <b>nothing</b> can schedule it (not even a perfect algorithm) → RMS no. Stop.</li>
+<li><b>U ≤ 1</b> → a perfect algorithm (EDF) can. Bound <b>B = n(2<sup>1/n</sup> − 1)</b>; 2<sup>1/4</sup> = √√2.</li>
+<li><b>U ≤ B</b> → RMS <b>guaranteed</b>, no deadline missed.</li>
+<li><b>B &lt; U ≤ 1</b> → inconclusive (bound is sufficient, not necessary): <b>draw the schedule</b> over lcm of periods; any miss → RMS fails.</li>
+</ol>
+<table><tr><th>n</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>∞</td></tr>
+<tr><th>B</th><td>1.0000</td><td>0.8284</td><td>0.7798</td><td>0.7568</td><td>0.7435</td><td>0.7348</td><td>ln 2 = 0.693</td></tr>
+<tr><th>2<sup>1/n</sup></th><td>2</td><td>1.4142</td><td>1.2599</td><td>1.1892</td><td>1.1487</td><td>1.1225</td><td>1</td></tr></table>
+<p><b>Priorities:</b> shortest period (highest rate 1/T) = highest priority; static; preemptive. <b>Schedule:</b> at every instant run the ready task with the shortest period; task i re-released at each multiple of T<sub>i</sub>; a new shorter-period job preempts.</p>
+<p class="f"><b>Pop-up 7 S1</b> T=30,45,55,60 C=15,9,7,11<br>U=.5000+.2000+.1273+.1833=<b>1.0106&gt;1</b> → perfect NO, RMS NO<br>
+<b>Pop-up 7 S2</b> T=35,45,60,75 C=12,9,6,8<br>U=.3429+.2000+.1000+.1067=<b>0.7495</b>≤1 → perfect YES<br>B=4(1.189207−1)=<b>0.7568</b>; .7495≤.7568 → <b>RMS YES</b><br>P(T1)&gt;P(T2)&gt;P(T3)&gt;P(T4) since 1/35&gt;1/45&gt;1/60&gt;1/75<br>
+T1 0–12 | T2 12–21 | T3 21–27 | T4 27–35 | T1 35–47 | T2 47–56 | idle 56–60 | T3 60–66 | idle 66–70 | T1 70–82 | T4 82–90<br>(T2 arrives 45, T4 arrives 75: both wait for T1.) EDF chart: <b>same</b> here (deadlines 35,45,60,75 = period order).</p>
+<p class="f"><b>Inconclusive, fails</b> (Fig 10.8) (T,C)=(4,1),(5,2),(7,2): U=.25+.4+.2857=0.9357 &gt; 0.7798<br>T1 0–1 | T2 1–3 | T3 3–4 | T1 4–5 | T2 5–7 → <b>T3 has 1 of 2 at t=7: MISS</b> (EDF: T3 3–5, OK)<br>
+<b>Inconclusive, works</b> T=5,10,20 C=2,3,6: U=1.0000 &gt; 0.7798<br>T1 0–2 | T2 2–5 | T1 5–7 | T3 7–10 | T1 10–12 | T2 12–15 | T1 15–17 | T3 17–20, no miss → RMS YES</p>
+</div>
+<div class="box no-break">
+<h3>Earliest deadline (EDF)</h3>
+<p>Run the task with the <b>earliest deadline</b>: optimal w.r.t. feasibility on a uniprocessor; works up to <b>U ≤ 1</b>. <b>Starting</b> deadlines → <b>nonpreemptive</b>; <b>completion</b> deadlines → <b>preemptive</b> (earlier-deadline arrival preempts; tie → running task continues).</p>
+<p class="f">A(T20,C10) B(T50,C25), U=1.0: A priority → B1 misses (20 of 25 by 50); B priority → A1, A4 miss<br>EDF: A1 0–10 B1 10–20 A2 20–30 B1 30–45 A3 45–55 B2 55–60 A4 60–70 B2 70–90 A5 90–100, none missed</p>
+<p><b>EDF vs RMS:</b> EDF better utilization (100% vs bound). RMS still used in industry: difference small in practice; handles hard + soft mix; <b>stability</b> easier (critical tasks get highest fixed priorities, still meet deadlines in overload).</p>
+</div>
+
+<div class="box key no-break">
+<h3>Diffie-Hellman shared secret (calculation, Pop-up 6 Q1)</h3>
+<p><b>Public</b>: base x, modulus z, both sent values. <b>Secret</b>: S<sub>a</sub>, S<sub>b</sub> (and the result S). Exponent = <i>your own</i> secret, base = <i>other side's</i> sent value. S is <b>not</b> A·B, not x<sup>Sa+Sb</sup>.</p>
+<p class="f">A = x^Sa mod z (Alice sends) &nbsp; B = x^Sb mod z (Bob sends)<br>S = B^Sa mod z (Alice) = A^Sb mod z (Bob) = x^(Sa·Sb) mod z</p>
+<p class="f">x=11 z=17 Sa=12 Sb=15: 11^2→2, 11^4→4, 11^8→16<br>A = 11^12 = 16·4 = 64 → <b>13</b>; B = 11^15 = 13·2·11 = 286 → <b>14</b><br>Alice 14^12: 14^2→9, 14^4→13, 14^8→16; 16·13 = 208 → <b>4</b><br>Bob 13^15: 13^2→16, 13^4→1, 13^8→1; 16·13 = 208 → <b>4</b> &nbsp; <b>S = 4</b><br>Slides (2,19), 8, 15: A=9, B=12, S=11</p>
+</div>
+<div class="box key no-break">
+<h3>RSA keys, encrypt/decrypt, sign/verify (calculation, Pop-up 6 Q2)</h3>
+<ol class="tight">
+<li>n = p·q.</li>
+<li>Φ(n) = (p−1)(q−1).</li>
+<li><b>e</b>: 1 &lt; e &lt; Φ(n), gcd(e, Φ(n)) = 1 (shares no factor). Prof: <b>don't pick p or q</b>.</li>
+<li><b>d</b>: e·d mod Φ(n) = 1. Try k = 1, 2, …: (k·Φ + 1)/e whole → d. Prof: <b>d ≠ e</b> (add Φ for the next one); d = n not good either.</li>
+<li><b>Public (e, n)</b>, <b>private (d, n)</b>. Message 0 ≤ m &lt; n.</li>
+</ol>
+<p class="f">encrypt c = m^e mod n (receiver's PUBLIC)<br>decrypt m = c^d mod n (receiver's PRIVATE)<br>sign &nbsp;&nbsp; s = m^d mod n (signer's PRIVATE)<br>verify &nbsp;s^e mod n == m ? (signer's PUBLIC)</p>
+<p class="f">p=3 q=5: n=15, Φ=8. e: 2,4,6 share factor; 3,5 = p,q → <b>e=7</b><br>7k mod 8: 7,6,5,4,3,2,1 → k=7 = e ✗ → <b>d=15</b> (105 mod 8 = 1)<br>public (7,15) private (15,15)<br>enc 3: 3^7 = 2187 = 145·15 + 12 → <b>c=12</b><br>dec 12^15: 12^2→9, 12^4→6, 12^8→6; 6·6→6, ·9→9, ·12 = 108 → <b>3</b></p>
+<p class="f">Slides p=5 q=11: n=55 Φ=40 e=3 d=27 (3·27 = 81 = 2·40+1)<br>m=7: c = 343 mod 55 = 13; 13^27 → 7. Sign 7: 7^27 → 28; 28^3 → 7 ✓<br>Slide pair (5,14)/(11,14): Φ=6, 5·11 = 55 mod 6 = 1</p>
+<p><b>Repeated squaring</b> b<sup>e</sup> mod n: write e in powers of 2 (27 = 16+8+2+1); square b→b^2→b^4→b^8…, reducing mod n each time; multiply the needed entries, reducing after each product. <b>Mod on a calculator</b>: x ÷ n, drop decimals → q; x − q·n (1296/55 = 23.56 → 1296 − 23·55 = 31).</p>
+</div>
+
+<div class="box key no-break">
+<h3>Access control: DAC / MAC / RBAC / ABAC</h3>
+<table>
+<tr><th></th><th>DAC</th><th>MAC</th><th>RBAC</th><th>ABAC</th></tr>
+<tr><td>Based on</td><td><b>identity</b> of requestor + access rules</td><td>security <b>labels</b> vs <b>clearances</b></td><td><b>roles</b> users hold + rules per role</td><td><b>attributes</b> of user, resource, environment</td></tr>
+<tr><td>Set by</td><td>resource <b>owner</b></td><td>system / central policy</td><td>admin: rights→roles, users→roles</td><td>admin: attribute rules</td></tr>
+<tr><td>Pass on?</td><td><b>yes</b> (own volition)</td><td><b>no</b></td><td>no (need the role)</td><td>no (must satisfy rules)</td></tr>
+<tr><td>Structure</td><td>access matrix, ACLs, capability lists</td><td>labels, levels</td><td>user×role + role×object matrices</td><td>predicates checked per request</td></tr>
+<tr><td>+</td><td>simple, flexible</td><td>strongest central control</td><td>easy admin: many users, few stable roles</td><td>most flexible, fine-grained, context-aware</td></tr>
+<tr><td>−</td><td>trusts every owner; rights spread</td><td>rigid; label everything</td><td>roles need design/upkeep; coarse</td><td>cost of evaluating rules each access</td></tr>
+</table>
+<p><b>Same:</b> all are access control <b>policies</b> (what access, under what circumstances, by whom); <b>not mutually exclusive</b> (can combine); RBAC role×object matrix = DAC matrix with roles as subjects; MAC/RBAC/ABAC centrally administered, <b>only DAC lets the owner decide</b>.</p>
+<p><b>Differ:</b> DAC rights on user identities vs RBAC rights on roles (change a person = change roles; user→role changes often, roles static; <b>least privilege</b> = minimum rights per role). RBAC = roles only; ABAC = any attributes, a role is one attribute so <b>ABAC generalizes RBAC</b>. ABAC attributes: <b>subject</b> (name, org, title), <b>object</b> (title, author, date), <b>environment</b> (time, network security level). <i>(Textbook, not slides.)</i></p>
+</div>
+
+<h2>I · Device Management</h2>
+<h3>I/O techniques</h3>
+<table><tr><th></th><th>No interrupts</th><th>Interrupts</th></tr><tr><td>Transfer through CPU</td><td>Programmed</td><td>Interrupt-driven</td></tr><tr><td>Direct I/O↔memory</td><td></td><td>DMA</td></tr></table>
+<ul class="tight"><li><b>Programmed</b>: CPU issues command, <b>busy waits</b> polling status, moves every word. Wastes CPU.</li>
+<li><b>Interrupt-driven</b>: issue command, do something else; interrupt <b>per word</b>; CPU still moves every word. Non-blocking: same process continues; blocking: OS blocks it, schedules another.</li>
+<li><b>DMA</b>: CPU sends one block command (device, memory address, word count, read/write); DMA module moves whole block device↔memory, <b>data never passes through CPU</b>; <b>one interrupt per block</b>; CPU reads DMA status.</li></ul>
+<h3>Buffering (C = compute, T = block transfer, M = move buffer→user)</h3>
+<p><b>Block-oriented</b>: fixed-size blocks, one block at a time, addressable by block # (disk, USB). <b>Stream-oriented</b>: byte stream, no block structure (terminal, printer, comm port, mouse).</p>
+<table><tr><th>Scheme</th><th>What</th><th>Time/block</th><th>+ / −</th></tr><tr><td>None</td><td>device → user process directly</td><td>C + T</td><td>+ simple; − no overlap, process can't be swapped during I/O</td></tr><tr><td>Single</td><td>1 buffer in <b>system</b> memory; <b>read ahead</b> (anticipated input)</td><td>max(C,T) + M</td><td>+ process works on a block while next is read; OS can swap process out; − complicates OS logic, swapping logic affected</td></tr><tr><td>Double (buffer swapping)</td><td>2 buffers: process uses one while OS fills/empties other</td><td>max(C+M, T) ≈ max(C,T)</td><td>+ overlaps compute and I/O, more throughput; C ≤ T: device at full speed; C &gt; T: device waits; − inadequate for rapid I/O bursts</td></tr><tr><td>Circular</td><td>&gt; 2 buffers, each one unit</td><td></td><td>+ handles bursts</td></tr></table>
+<p>Stream single buffer: <b>line-at-a-time</b> (scroll-mode/dumb terminals, CR ends line) vs <b>byte-at-a-time</b> (forms-mode terminals, sensors, controllers). E.g. C=30 T=50 M=2: none 80, single 52, double 50.</p>
+<h3>Disk scheduling policies</h3>
+<table><tr><th>Policy</th><th>How</th><th>Remark / ±</th></tr><tr><td>Random, FIFO, PRI, LIFO</td><td colspan="2"><i>by requestor</i>. Random: benchmark. <b>FIFO</b>: fairest; ≈ random with many processes. <b>PRI</b>: control outside disk mgmt, short batch + interactive first; good interactive response; long jobs starve; poor for databases. LIFO: locality.</td></tr><tr><td>SSTF</td><td>least arm movement; random tie-break</td><td>high utilization, small queues</td></tr><tr><td>SCAN (elevator)</td><td>one direction, then reverse</td><td>better service distribution; favors innermost/outermost tracks + latest arrivals in sweep direction</td></tr><tr><td>C-SCAN</td><td>one direction only, fast return</td><td>lower service variability</td></tr><tr><td>N-step-SCAN</td><td>subqueues of length N, each done with SCAN; new requests go to another queue</td><td>service guarantee; N=1 → FIFO, large N → SCAN</td></tr><tr><td>FSCAN</td><td>2 queues; new requests during a scan go to the other queue</td><td>load sensitive</td></tr></table>
+<p><b>Arm stickiness</b>: repeated requests to one track monopolize the arm (SSTF, SCAN, C-SCAN) → fixed by N-step-SCAN / FSCAN. Seek = startup + traverse (+ settling). Track/sector(512B)/cylinder; CAV: same sectors per track, simple addressing, wastes outer tracks → multiple zone recording.</p>
+<h3>RAID (N data disks) and disk cache</h3>
+<table><tr><th>Lvl</th><th>Scheme</th><th>Disks</th><th>Notes</th></tr><tr><td>0</td><td>striping, no redundancy</td><td>N</td><td>write penalty 1; availability (1−p)<sup>n</sup> &lt; single disk</td></tr><tr><td>1</td><td>mirroring</td><td>2N</td><td>penalty 2; read from faster copy; − cost</td></tr><tr><td>2 / 3</td><td>parallel access: bit strips + Hamming (2<sup>r</sup> ≥ k+r+1) / byte strips + 1 parity disk</td><td>N+m / N+1</td><td>high transfer rate, one request at a time; 1 failure</td></tr><tr><td>4 / 5</td><td>independent access, block parity: dedicated disk / distributed round-robin</td><td>N+1</td><td>penalty 4 (2R+2W); RAID 4 parity disk = bottleneck, 5 fixes it</td></tr><tr><td>6</td><td>dual distributed parity (P, Q)</td><td>N+2</td><td>penalty 6; survives 2 failures</td></tr></table>
+
+<h2>II · Multiprocessor scheduling</h2>
+<p><b>Granularity</b> (sync interval, instructions): fine &lt;20 (single instruction stream; SIMD) · medium 20–200 (threads in one app; one thread's scheduling affects whole app) · coarse 200–2000 (concurrent processes; make -j) · very coarse 2000–1M (distributed) · independent (unrelated processes; shorter avg response time).</p>
+<p><b>3 design issues:</b> assignment of processes to processors · multiprogramming on individual processors (coarse/independent: yes; medium: maybe wait for several free processors) · actual dispatching (simple <b>FCFS</b> or FCFS in static priority suffices: algorithm choice matters much less with more processors, Fig 10.1 RR/FCFS 1.14 → 1.04, SRT/FCFS 1.20 → 1.06).</p>
+<table><tr><th>Assignment</th><th>How</th><th>+</th><th>−</th></tr>
+<tr><td><b>Static</b></td><td>permanent processor, per-processor queue</td><td>less scheduling overhead; allows gang scheduling</td><td>one idle with empty queue while another has backlog (fix: common queue, dynamic load balancing)</td></tr>
+<tr><td><b>Dynamic</b></td><td>one global queue, any free processor</td><td>no idle processor while work waits</td><td></td></tr>
+<tr><td><b>Master/slave</b></td><td>kernel on master; master schedules; slaves send requests</td><td>simple, little change from uniprocessor OS; conflict resolution simplified</td><td>master failure kills system; master = bottleneck</td></tr>
+<tr><td><b>Peer</b></td><td>kernel on any processor; self-scheduling</td><td>(no single point of failure)</td><td>complicates OS: two processors must not pick same process; none lost</td></tr></table>
+<table><tr><th>Thread sched.</th><th>Idea</th><th>+</th><th>−</th></tr>
+<tr><td><b>Load sharing</b></td><td>global ready-thread queue; idle processor picks one. Versions: FCFS, smallest # threads first, preemptive smallest # threads first</td><td>load even, no idle processor while work exists; no central scheduler; any Ch 9 queue scheme; most common</td><td>queue needs mutual exclusion → bottleneck; thread rarely resumes on same processor → poor caching; a program's threads rarely all run together → process switches</td></tr>
+<tr><td><b>Gang</b></td><td>all threads of one process scheduled simultaneously on a set of processors</td><td>less sync blocking, less process switching, less scheduling overhead; best for medium–fine grain</td><td>idle processors when gang is small (uniform); fix by weighting</td></tr>
+<tr><td><b>Dedicated processor</b></td><td>each thread owns a processor until the app completes</td><td>no process switching at all → speedup; utilization matters less with 10s–100s of processors</td><td>blocked thread's processor idles; no multiprogramming</td></tr>
+<tr><td><b>Dynamic</b></td><td># threads changes at run time; OS only allocates processors, app picks which tasks run</td><td>OS adjusts load, better utilization; superior to gang/dedicated when usable</td><td>needs language + system tool support; only some apps</td></tr></table>
+<p class="f">Gang waste, N=4, A 4 threads, B 1: uniform (each 1/M time) ½×¾ = 37.5%; weighted (by # threads) ⅕×¾ = 15%</p>
+<h2>III · Real-time scheduling</h2>
+<p><b>Real-time task:</b> tied to external events, <b>must meet deadlines</b> (start or completion). Correctness = logical result <b>+ time</b> it is produced. Scheduler goal: all hard tasks meet deadlines, as many soft as possible; fairness and avg response time not paramount.</p>
+<table><tr><td><b>Hard</b>: must meet deadline, else unacceptable damage/fatal error (flight control, nuclear plant)</td><td><b>Soft</b>: deadline desirable, not mandatory; still worth finishing late (streaming, gaming, stock trading)</td></tr>
+<tr><td><b>Periodic</b>: once per period T / exactly T apart (sensor sampling, heartbeat)</td><td><b>Aperiodic</b>: deadline to start or finish, or both (emergency braking, intrusion detection)</td></tr></table>
+<p><b>5 characteristics:</b> <b>Determinism</b>: delay before OS <i>acknowledges</i> interrupt (ops at fixed/predetermined times; depends on interrupt speed + capacity; multi-process never fully deterministic) · <b>Responsiveness</b>: time to <i>service</i> interrupt after acknowledgment (start ISR, run ISR, interrupt nesting); determinism + responsiveness = <b>response time</b> · <b>User control</b>: fine-grained priorities, hard vs soft, paging/swapping, resident processes, disk algorithms, rights per priority band · <b>Reliability</b>: can't just reboot; failure = financial loss, equipment damage, loss of life · <b>Fail-soft</b>: fail preserving max capability + data; <b>stable</b> = most critical, highest-priority deadlines still met when not all can be.</p>
+<p><b>Common RTOS features:</b> stricter priorities + preemptive scheduling · bounded, short interrupt latency (interrupt generated → serviced) · precise, predictable timing.</p>
+<h3>Priority inversion</h3>
+<p>Higher-priority task forced to <b>wait for a lower-priority task</b>; any priority-based preemptive scheme. <b>Unbounded</b>: duration also depends on unrelated tasks. T3 (low) locks s → T1 (high) preempts, blocks on s → <b>T2 (medium) preempts T3</b> → T1 effectively waits on T2. <b>Mars Pathfinder</b>: low = meteorological task holds bus mutex, high = bus management blocks, medium = communications runs; watchdog timer resets system.</p>
+<table><tr><th></th><th>Priority inheritance</th><th>Priority ceiling</th></tr>
+<tr><td>Attached to</td><td>task: lock holder inherits priority of higher-priority task pending on shared resource</td><td>resource: one level above its highest-priority user</td></tr>
+<tr><td>Boost when</td><td>only when the higher task actually blocks</td><td>as soon as any task accesses the resource</td></tr>
+<tr><td>Ends</td><td>holder releases resource</td><td>task finishes with resource</td></tr></table>
+<p>With inheritance T2 cannot preempt T3; T1 waits only for T3's critical section → bounded.</p>
+
+<h2>IV · Cryptography (DH + RSA)</h2>
+<p><b>Goals</b>: <b>confidentiality</b> (eavesdroppers can't read), <b>integrity</b> (received correctly), <b>authentication</b> (verify sender's identity). OS uses: TLS/SSH/VPN, package updates, login.</p>
+<p><b>Symmetric</b>: same key K encrypts + decrypts; fast; both must already share K. Tampering → send encrypted <b>hash</b> with message. <b>Hash</b>: any size → fixed size, easy to compute, can't reverse, small change → different hash.</p>
+<p><b>Modular exponentiation</b> X<sup>Y</sup> mod Z: <b>easy to calculate, difficult to invert</b>. <b>Discrete log problem</b>: given X, z, k find ? with X<sup>?</sup> mod z = k; no known efficient classical algorithm → Mallory sees x, z, A, B but can't get S<sub>a</sub>/S<sub>b</sub>.</p>
+<p><b>Modulus</b>: large, <b>prime</b> (≥ 2048 bits; prime guarantees a generator/primitive root). <b>Base</b>: need not be large, must <b>generate all (nonzero) remainders</b>, else easier brute force. Mod 19: base 1 → only 1; 4, 5 → 9 values; <b>2, 3 → all 18</b>. Mod 15 (composite): base 2 → 4 values.</p>
+<table>
+<tr><th></th><th>Symmetric</th><th>Asymmetric (RSA)</th><th>Diffie-Hellman</th></tr>
+<tr><td>Keys</td><td>one shared K</td><td>public (shared) + private (secret)</td><td>each side a secret; derive common S</td></tr>
+<tr><td>Gives</td><td>fast enc/dec</td><td>enc/dec + <b>sign/verify</b> (sender authenticity)</td><td>shared secret only</td></tr>
+</table>
+<p><b>RSA</b> = Rivest-Shamir-Adleman. Encrypt with public, decrypt with private; <b>can't decrypt with the same public key</b>. Keys are pairs, not random values. Φ = Euler's totient = # of integers ≤ n coprime with n. Coprime: gcd = 1.</p>
+<p><b>Man-in-the-middle</b>: Mallory intercepts both public keys, gives each side <i>her</i> public key; decrypts, reads, re-encrypts. Plain RSA can't tell whose key it is → <b>digitally sign the public key</b>.</p>
+<p><b>Certificate authority (CA)</b>: business of signing certificates = signs others' public keys; verify with the CA's public key. <b>Assume</b>: CA verified the key's owner; we hold the correct CA public key; CA private key not compromised. <b>Trusted store</b>: where CA public keys are kept (OS has one; some browsers too).</p>
+
+<h2>V · Distributed Mutual Exclusion</h2>
+<p><b>ME requirements</b>: (1) one process at a time in CS; (2) halting in non-CS doesn't interfere; (3) no indefinite delay (no deadlock/starvation); (4) free CS + requesters → one eventually enters; (5) no assumptions on speeds / # processors; (6) finite time in CS.</p>
+<p><b>Centralized</b>: one <b>control node</b>. Process → local RP → <b>Request</b> to control node → <b>Reply</b> (permission) when free → <b>Release</b> when done. Only control node decides; all info there. + straightforward. − <b>single point of failure, bottleneck</b>.</p>
+<p><b>Fully distributed</b>: equal information; only local info; equal responsibility (no privileged node); equal effort; node failure doesn't collapse system; <b>no systemwide common clock</b>. Hard because of <b>communication delay + no common clock</b> → event order, conflicting requests, fairness.</p>
+<div class="box no-break">
+<h3>Lamport timestamps (order events without clocks)</h3>
+<p class="f">send: Ci = Ci + 1; message (m, Ti = Ci, i)<br>receive at j: Cj = 1 + max(Cj, Ti)<br>x precedes y if Ti &lt; Tj, or Ti == Tj and i &lt; j (site # breaks ties)</p>
+<p class="f">Fig 19.8 (broadcast = 1 send): P1 a(1,1); P2,P3 → 2; P2 x(3,2);<br>P1,P3 → 4; P1 b(5,1), P3 j(5,3); order a &lt; x &lt; b &lt; j; end 6,7,6</p>
+<p>Order need <b>not match real time</b>; only matters that <b>all processes agree</b>.</p>
+</div>
+<p><b>Dist. Queue V1 (Lamport) assumptions</b>: N nodes numbered 1..N; one requesting/arbitrator process per node; <b>messages arrive in order sent</b>; delivered correctly in finite time (TCP); fully connected; one resource. Every site keeps the same queue q; q[j] = latest message from P<sub>j</sub>.</p>
+<ol class="tight">
+<li>P<sub>i</sub> sends (Request, T<sub>i</sub>, i) to all others, stores in q[i].</li>
+<li>P<sub>j</sub> stores it in q[i]; if q[j] is not a request → (Reply, T<sub>j</sub>, j).</li>
+<li>P<sub>i</sub> enters when (a) own request is <b>earliest request</b> in q <b>and</b> (b) <b>all other messages in q are later</b> (so nothing earlier is in transit).</li>
+<li>Exit: (Release, T<sub>i</sub>, i) to all. Release/Reply from P<sub>j</sub> replaces q[j].</li>
+</ol>
+<p>V1: ME enforced, fair (timestamp order), deadlock free, starvation free. − high message complexity; blocks on one slow/failed process; no fault tolerance (needs timeouts/failure detection).</p>
+<p><b>V2</b> (refinement; no in-order assumption; <b>no Release</b>). P<sub>i</sub> sends Request to all. P<sub>j</sub> on Request: <b>in CS → defer</b>; <b>not waiting → Reply</b>; waiting + incoming <b>follows</b> own → defer; waiting + incoming <b>precedes</b> own → Reply. Enter when Replies from <b>all</b> others; on exit Reply to each pending Request. States: Computation → Requesting ME → Wait → Critical Section → Activating Others.</p>
+<table>
+<tr><th>Algorithm</th><th>Msgs / CS entry</th><th>Types</th><th>Weakness</th></tr>
+<tr><td>Centralized</td><td>3 (not on slides)</td><td>Req, Reply, Release</td><td>single point of failure, bottleneck</td></tr>
+<tr><td>Queue V1</td><td><b>3(N−1)</b>; N=5 → 12</td><td>Req, Reply, Release</td><td>msg cost; needs ordered delivery; blocks; no fault tolerance</td></tr>
+<tr><td>Queue V2</td><td><b>2(N−1)</b>; N=5 → 8</td><td>Req, Reply</td><td>still needs Reply from all</td></tr>
+</table>
+<p><b>Bully election</b> (unique IDs known to all; crash detection by timeout; synchronous): <b>highest ID leads</b>. P notices no coordinator → <i>elect</i> to all <b>higher</b> IDs → any reply: P exits; none: P wins, sends <i>coordinator</i> to all. On <i>elect</i>: reply + start own election.</p>
+<p><b>Ring election</b> (logical ring, know next neighbor, unique IDs): P sends <i>elect</i>(own ID) to next. Receiver not in list: higher than max → <b>add</b> ID, forward; lower → forward unchanged. Own ID in list (went around) → send (<i>coordinator</i>, highest ID) around ring. Ring 1,3,7,5,2, node 3 starts → list (3,7) → leader 7.</p>
+
+<h2>VI · Operating System Security</h2>
+<p>Kernel mode = privileged instructions + protected memory; <b>apps run in user mode even as root.</b> Goal: <b>prevent or at least detect</b> unauthorized access. Threats = <b>intruders + malware</b>.</p>
+<table>
+<tr><th>Intruder</th><th>Who</th><th>In/out</th></tr>
+<tr><td><b>Masquerader</b></td><td><b>not authorized</b>; penetrates access controls to exploit a legitimate user's account</td><td>outsider</td></tr>
+<tr><td><b>Misfeasor</b></td><td><b>legitimate user</b>; accesses what they are not authorized for, or misuses privileges they do have</td><td>insider</td></tr>
+<tr><td><b>Clandestine user</b></td><td>seizes <b>supervisory control</b>; evades auditing/access controls, suppresses audit collection</td><td>either</td></tr>
+</table>
+<p><b>Malware.</b> <b>Parasitic</b> (needs host program): virus, logic bomb, backdoor. <b>Independent</b>: worm, bot. Virus spreads when host runs; worm self-replicates over networks; logic bomb fires on a condition; backdoor bypasses authentication.</p>
+<p><b>Countermeasures</b>: IDS, authentication, access control, firewalls. <b>IDS</b>: monitors + analyzes events, warns of unauthorized access; <b>host-based</b> vs <b>network-based</b>; sensors → analyzers → user interface. IDS <b>alerts</b>; antivirus <b>removes</b> malware. <b>Authentication</b>: identification then verification; by what you <b>know</b> (password) · <b>possess</b> (token) · <b>are</b> (fingerprint) · <b>do</b> (voice, typing). <b>Firewall</b>: all traffic passes through it, only authorized traffic passes, itself hardened.</p>
+<h3>Buffer overflow (overrun)</h3>
+<p>NIST: more input placed into a buffer than its allocated capacity, <b>overwriting other information</b>; used to crash system or insert code to gain control. <b>Cause: programming error</b>, storing past a fixed-size buffer → <b>overwrites adjacent memory</b>: other variables/parameters, <b>return addresses</b>, pointers to previous stack frames. Buffer in <b>stack, heap, or data section</b>.</p>
+<p class="f">char str1[8], str2[8]; next_tag(str1); gets(str2); // no length check<br>if (strncmp(str1,str2,8)==0) valid=TRUE;<br>stack low→high: str2, str1, valid, old base ptr, return addr<br>START → str1(START) str2(START) valid(1)<br>EVILINPUTVALUE → str1(TVALUE) str2(EVILINPUTVALUE) valid(0)<br>BADINPUTBADINPUT → str1(BADINPUT) valid(1) <b>without knowing tag</b></p>
+<p>Safe input ≤ 7 chars + null; longer reaches valid, base ptr, <b>return address</b> (redirect control flow).</p>
+<table>
+<tr><th>Compile-time (harden programs)</th><th>Runtime (detect + abort attacks)</th></tr>
+<tr><td><b>Language choice</b>: strongly typed high-level language; costs resources at compile + run time<br><b>Safe coding</b>: inspect, rewrite unsafe constructs; audit code base<br><b>Language extensions / safe libraries</b>: compiler range checks on pointers; <b>Libsafe</b> checks copies stay in stack frame<br><b>Stack protection</b>: <b>StackGuard</b> (GCC) function entry sets, exit checks a <b>canary</b></td><td><b>Executable address space protection</b>: <b>NX bit</b>, no executing code on stack; needs MMU support<br><b>Address space randomization</b>: move stack (~1 MB), randomize library load order/addresses → addresses unpredictable (esp. 64-bit)<br><b>Guard pages</b>: gaps between critical regions flagged illegal in MMU → <b>segmentation fault</b>, process aborted; also between stack frames / heap allocations</td></tr>
+</table>
+<p><b>Stack canary</b>: secret random value (4 or 8 B) between local buffer and saved EBP/return address. Overflow <b>must overwrite canary</b> to reach return address; canary changed → program halted.</p>
+<h3>Access control structures</h3>
+<p><b>Access matrix</b>: rows = subjects, columns = objects, cell = rights. <b>ACL</b> = by <b>column</b> (per object: users + rights). <b>Capability list</b> = by <b>row</b> (per user: objects + rights). Matrix sparse → stored as ACLs (who can use this resource?) or capabilities (what can this user access?).</p>
+<p class="f">&nbsp;&nbsp;F1&nbsp;&nbsp;F2&nbsp;&nbsp;F3&nbsp;&nbsp;F4 &nbsp;(O=Own)<br>A ORW -&nbsp;&nbsp; ORW -<br>B R&nbsp;&nbsp; ORW W&nbsp;&nbsp; R<br>C RW&nbsp;&nbsp;R&nbsp;&nbsp; -&nbsp;&nbsp; ORW<br>ACL F1: A ORW; B R; C RW &nbsp;·&nbsp; Cap B: F1 R; F2 ORW; F3 W; F4 R</p>
+<p><b>Extended matrix (DAC)</b>: objects also include subjects, processes, disks; <b>*</b> = copy flag (may pass right on); owner can grant. <b>RBAC</b>: users↔roles and roles↔resources both many-to-many.</p>
+
+</body>
+</html>

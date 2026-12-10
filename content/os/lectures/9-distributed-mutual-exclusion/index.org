@@ -1,0 +1,485 @@
+#+TITLE: 9 Distributed Mutual Exclusion
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-09
+#+TAGS: operating-systems, concurrency, mutual-exclusion, distributed-systems, lamport-timestamps, leader-election
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Slides: [[file:Distributed Mutual Exclusion.pdf][Distributed Mutual Exclusion (PDF)]]: Adiesha Liyana Ralalage
+
+How processes on different machines get mutually exclusive access to a shared
+resource: the requirements, the centralized algorithm, Lamport timestamps for
+ordering events without a common clock, and two versions of the distributed queue
+algorithm. The deck ends with two leader election algorithms (bully and ring).
+
+[The slides name no textbook. The figures carry the numbers 19.7 and 19.8, and
+anything in square brackets on this page is my own addition, not slide content.]
+
+* Why We Learn About Distributed Mutual Exclusion
+
+- *Resource sharing in distributed systems*
+  - In a distributed system, multiple processes on different machines may need to
+    access a shared resource, such as a file, database, or printer, at the same time
+- *Avoiding data corruption and conflicts*
+  - Without mutual exclusion, simultaneous access to a shared resource could lead
+    to {{{hl(red,data corruption or inconsistency)}}}.
+- *Fault tolerance and scalability*
+  - Fault tolerance is a desirable property of distributed mutual exclusion
+    algorithms. However, not all distributed mutual exclusion algorithms tolerate
+    node or communication failures.
+
+* Requirements for Mutual Exclusion
+
+Mutual exclusion support must meet the following requirements:
+
+1. When mutual exclusion is enforced: {{{hl(green,only one process at a time is
+   allowed into its critical section)}}}, among all processes that have critical
+   sections for the same resource or shared object.
+2. A process that halts in its noncritical section must do so without interfering
+   with other processes.
+3. It must not be possible for a process requiring access to a critical section to
+   be delayed indefinitely: {{{hl(red,no deadlock or starvation)}}}.
+4. If the critical section is unoccupied and processes are requesting entry, the
+   algorithm must eventually allow one of the requesting processes to enter.
+5. No assumptions are made about relative process speeds or number of processors.
+   (The ME algorithm should not be dependent on the speed of nodes.)
+6. A process remains inside its critical section for a finite time only.
+
+** System Model
+
+- There are $N$ systems (nodes) connected by a network: System 1, ..., System $j$,
+  ..., System $N$.
+- $RP_j$ = *resource-controlling process* in system $j$
+- $P_{ji}$ = user process $i$ in system $j$ (each system has $P_{j1} \dots P_{jk}$)
+- $R_{ji}$ = resource $i$ in system $j$ (each system has $R_{j1} \dots R_{jm}$)
+- Inside a system, the user processes and the resources all connect to that
+  system's $RP_j$; the $RP$s talk to each other over the network.
+
+#+CAPTION: Figure 19.7 Model for Mutual Exclusion Problem in Distributed Process Management
+#+ATTR_HTML: :width 600px :alt Figure 19.7 Model for Mutual Exclusion Problem in Distributed Process Management
+[[file:fig-19-7-model-for-mutual-exclusion-problem.png]]
+
+* Centralized Algorithm for M.E.
+
+- One node is designated as the *control node* and controls access to all shared
+  objects.
+
+Steps:
+1. When any process requires access to a critical resource, it issues a Request to
+   its *local resource-controlling process*.
+2. This process, in turn, sends a *Request* message to the control node.
+3. The control node returns a *Reply* (*permission*) message when the shared object
+   becomes available.
+4. When a process has finished with a resource, a *Release* message is sent to the
+   control node.
+
+[The slides give no message count for the centralized algorithm. Counting the
+messages listed above, one critical-section entry costs 3 messages: Request,
+Reply, Release.]
+
+** Key Properties
+- {{{hl(green,Only the control node makes resource-allocation decisions.)}}}
+- All necessary information is concentrated in the control node, including the
+  identity and location of all resources and the allocation status of each resource.
+
+** Evaluation
+- Straightforward
+- The control node will not satisfy a request for a resource until that resource
+  has been released.
+- *Drawbacks*
+  - {{{hl(red,Single point of failure.)}}}
+  - {{{hl(red,Control node becomes a bottleneck.)}}}
+
+** Can We Improve?
+- What if we distribute the responsibility to all the nodes in the system?
+- Then it would be a *distributed algorithm*.
+
+* Distributed Algorithm for M.E.
+
+A *fully distributed algorithm* is characterized by the following properties:
+
+| Property | Explanation |
+|----------+-------------|
+| All nodes have roughly *equal amount of information* | Cannot expect some nodes to have extra information |
+| Each node *has only some local information of the system* | There is generally no instantaneous, perfectly consistent global view |
+| All nodes bear *equal responsibility for the final decision* (no special privileges) | All nodes participate equally in reaching the final decision; there are no special coordinator or leader nodes with extra privileges |
+| All nodes *expend roughly equal effort in making a final decision* | Each node performs a comparable amount of computation and communication effort in achieving consensus or a global outcome |
+| Failure of a node does not make the system collapse (*more resilient to node failures*) | The failure or removal of one or a few nodes does not cause system-wide collapse. The algorithm continues to function correctly with reduced capacity |
+| There is *no systemwide common clock* for the whole system (coordination happens using messages) | It is impossible to maintain a centralized system-wide clock and synchronize all local clocks. There will be a drift among various local clocks |
+
+[Slide typo: the slide says "expand roughly equal effort"; it should be "expend".]
+
+** Why It Is Harder Than the Centralized Case
+- It is the {{{hl(red,delay in communication\, coupled with the lack of a common
+  clock)}}}, that makes it much more difficult to develop mutual exclusion mechanisms
+  in a distributed system compared to a centralized system.
+- Before looking at a distributed algorithm for M.E. we need to look at an approach
+  to overcoming the clock inconsistency problem.
+- Why?
+  - Difficulty in determining event order.
+  - Potential for conflicting access requests.
+  - Difficulty in achieving fairness.
+
+* Ordering of Events in a Distributed System
+
+- We would like to be able to say that an event $a$ at system $i$ occurred before
+  (or after) event $b$ at system $j$, and we would like to be able to arrive
+  consistently at this conclusion at all systems in the network.
+- Unfortunately:
+  - There may be a delay between the actual occurrence of an event and the time
+    that it is observed on some other system.
+  - The lack of synchronization leads to a variance in clock readings on different
+    systems.
+
+* Lamport Timestamps
+
+- Orders events in a distributed system {{{hl(green,without using system clocks)}}}.
+- Some definitions:
+  - *Event*: actions that occur at a local system (e.g., a process entering its
+    critical section).
+  - A message is sent with each event.
+- Each system $i$ maintains a *local counter* $C_i$.
+
+** Rules
+
+*Sending.* When a system transmits a message, it increments the counter by 1, then
+the message is sent in the form
+
+\[
+(m,\ T_i,\ i)
+\]
+
+where
+- $m$ = contents of the message
+- $T_i$ = timestamp for this message, set to equal $C_i$
+- $i$ = numerical identifier of this system in the distributed system
+
+*Receiving.* When a message is received, the receiving system $j$ sets its clock to
+one more than the maximum of its current value and the incoming timestamp:
+
+\[
+C_j \leftarrow 1 + \max[C_j,\ T_i]
+\]
+
+*Ordering.* Ordering of the events is determined by the following rules. For a
+message $x$ from site $i$ and a message $y$ from site $j$, $x$ is said to
+{{{hl(green,precede)}}} $y$ if one of the following conditions holds:
+
+1. $T_i < T_j$, or
+2. $T_i = T_j$ and $i < j$
+
+Two messages with the same timestamp are ordered by the numbers of their sites.
+
+** Example (Figure 19.8)
+
+Three processes $P_1, P_2, P_3$, each with a local clock starting at 0. Time runs
+downward.
+
+#+CAPTION: Figure 19.8 Example of Operation of Timestamping Algorithm
+#+ATTR_HTML: :width 550px :alt Figure 19.8 Example of Operation of Timestamping Algorithm
+[[file:fig-19-8-timestamping-algorithm-example.png]]
+
+The slide shows only the figure. [The walkthrough below is my own reading of it,
+applying the two clock rules above.]
+
+| Step | Event | Clock update | Clocks after ($C_1, C_2, C_3$) |
+|------+-------+--------------+--------------------------------|
+| 0 | Start | | 0, 0, 0 |
+| 1 | $P_1$ sends $(a, 1, 1)$ to $P_2$ and $P_3$ | $C_1 = 0 + 1 = 1$ | 1, 0, 0 |
+| 2 | $P_2$ receives $a$ | $C_2 = 1 + \max[0, 1] = 2$ | 1, 2, 0 |
+| 3 | $P_3$ receives $a$ | $C_3 = 1 + \max[0, 1] = 2$ | 1, 2, 2 |
+| 4 | $P_2$ sends $(x, 3, 2)$ to $P_1$ and $P_3$ | $C_2 = 2 + 1 = 3$ | 1, 3, 2 |
+| 5 | $P_1$ receives $x$ | $C_1 = 1 + \max[1, 3] = 4$ | 4, 3, 2 |
+| 6 | $P_3$ receives $x$ | $C_3 = 1 + \max[2, 3] = 4$ | 4, 3, 4 |
+| 7 | $P_1$ sends $(b, 5, 1)$ to $P_2$ and $P_3$ | $C_1 = 4 + 1 = 5$ | 5, 3, 4 |
+| 8 | $P_3$ sends $(j, 5, 3)$ to $P_1$ and $P_2$ | $C_3 = 4 + 1 = 5$ | 5, 3, 5 |
+| 9 | $P_2$ receives $b$ | $C_2 = 1 + \max[3, 5] = 6$ | 5, 6, 5 |
+| 10 | $P_3$ receives $b$ | $C_3 = 1 + \max[5, 5] = 6$ | 5, 6, 6 |
+| 11 | $P_1$ receives $j$ | $C_1 = 1 + \max[5, 5] = 6$ | 6, 6, 6 |
+| 12 | $P_2$ receives $j$ | $C_2 = 1 + \max[6, 5] = 7$ | 6, 7, 6 |
+
+- [Resulting total order of the four messages: $a\,(1,1) \prec x\,(3,2) \prec
+  b\,(5,1) \prec j\,(5,3)$. Messages $b$ and $j$ have the same timestamp 5, so the
+  tie is broken by site number: $1 < 3$, so $b$ precedes $j$.]
+- [$b$ and $j$ are sent at about the same time and cross in transit: $P_2$ gets
+  $b$ then $j$, $P_3$ gets $b$ after sending $j$, and $P_1$ gets $j$ after sending
+  $b$. Every site still agrees on the order $b \prec j$.]
+- [The figure also prints a "1" under the "0" on $P_2$'s line before $a$ arrives.
+  It does not affect the result: with $C_2 = 1$, receiving $a$ still gives
+  $1 + \max[1, 1] = 2$.]
+
+** What the Ordering Means
+- Note the ordering imposed by this scheme {{{hl(red,does not necessarily correspond
+  to the actual time sequence)}}}.
+- For the algorithms based on this timestamping scheme, it is not important which
+  event /actually happened/ first. {{{hl(green,It is only important that all
+  processes that implement the algorithm agree on the ordering)}}} that is imposed
+  on the events.
+
+* Distributed Queue (V1): Lamport's Algorithm
+
+First version, proposed by Lamport. First let's go through our assumptions.
+
+** Assumptions
+1. A distributed system consists of $N$ nodes, uniquely numbered from 1 to $N$.
+2. Each node contains one process that makes requests for mutually exclusive access
+   to resources on behalf of other processes; this process also serves as an
+   *arbitrator* to resolve incoming requests from other nodes that overlap in time.
+3. Messages sent from one process to another are {{{hl(green,received in the same
+   order in which they are sent)}}}.
+   - This can be ensured by using a reliable transport protocol, e.g., TCP.
+4. Every message is correctly delivered to its destination in a finite amount of
+   time.
+5. The network is *fully connected*; this means that every process can send messages
+   directly to every other process.
+6. For simplicity, we assume that there is only one global resource that is shared
+   among nodes, but this can be easily generalized for multiple resources.
+
+Assumptions 3 and 4 can be realized using a reliable transport protocol, such as
+TCP.
+
+** Idea
+- The algorithm attempts to generalize an algorithm that would work in a
+  straightforward manner in a centralized system.
+- If a single central process managed the resource, it could queue incoming
+  requests and grant requests in a first-in-first-out manner.
+- To achieve this same algorithm in a distributed system, {{{hl(green,all of the
+  sites must have a copy of the same queue)}}}. Timestamping can be used to assure
+  that all sites agree on the order in which resource requests are to be granted.
+- Before a process makes a decision based on its own queue, it must have received a
+  message from all other sites. (Why?)
+  - [The slide leaves this as a question. The reason: a message from every other
+    site that is later than your own request guarantees that no earlier request is
+    still in transit toward you. Messages from one site arrive in order
+    (assumption 3), so once you hold a later message from $P_j$, any earlier request
+    from $P_j$ has already arrived. This is condition 3(b) of the algorithm.]
+
+** Data Structure and Messages
+- Each node keeps an array (queue) $q$. At any time, $q[j]$ in the local array
+  contains a message from $P_j$.
+- Three types of messages are used:
+
+| Message | Meaning |
+|---------+---------|
+| $(Request, T_i, i)$ | A request for access to a resource is made by $P_i$ |
+| $(Reply, T_j, j)$ | $P_j$ grants access to a resource under its control |
+| $(Release, T_k, k)$ | $P_k$ releases a resource previously allocated to it |
+
+- For simplicity let's assume that each site only controls a single resource
+  (basically, one shared resource).
+
+** The Algorithm
+1. When $P_i$ wants to access the resource, it sends a message $(request, T_i, i)$
+   to all other processes and it also stores the message in $q[i]$.
+2. When $P_j$ receives $(request, T_i, i)$, it stores the message in its own $q[i]$.
+   If $q[j]$ does not contain a request message then $P_j$ sends
+   $(reply, T_j, j)$ to $P_i$.
+3. $P_i$ can access a resource when {{{hl(green,both)}}} of these conditions hold:
+   - (a) $P_i$'s own request message (stored in $q[i]$) is the earliest request
+     message in $q$.
+   - (b) All other messages in $q$ are later than the message in $q[i]$.
+4. When $P_i$ exits from the critical region, it sends $(release, T_i, i)$ to every
+   process.
+5. When $P_i$ receives $(release, T_j, j)$, it replaces the current content of
+   $q[j]$ with this message.
+6. When $P_i$ receives $(reply, T_j, j)$, it replaces the current content of $q[j]$
+   with this message.
+
+["Earliest" and "later" are in the sense of the Lamport ordering above: smaller
+timestamp first, ties broken by smaller site number.]
+
+** Conclusions
+- *Mutual exclusion is enforced.* Requests for entry are handled according to the
+  ordering of the messages imposed by timestamping.
+- *The algorithm is fair*, i.e., requests are granted according to their timestamp
+  ordering.
+- *Deadlock free.*
+  - Because the timestamp ordering is consistently maintained at all sites, deadlock
+    cannot occur.
+- *Starvation free.*
+  - Once $P_i$ has completed its critical section, it transmits the *Release*
+    message.
+
+Number of messages required to complete one critical-section invocation?
+
+\[
+3 \cdot (N - 1)
+\]
+
+[Breakdown, not on the slide: $N - 1$ Request messages, $N - 1$ Reply messages and
+$N - 1$ Release messages.]
+
+** Disadvantages
+- {{{hl(red,High message complexity.)}}}
+- *Blocking on a single process.*
+  - A process cannot enter the critical section until it receives REPLY messages
+    from all other processes.
+  - If one process fails or is very slow, the requesting process gets blocked, even
+    if others are free.
+- {{{hl(red,No fault tolerance.)}}}
+  - There's no mechanism to handle process crashes:
+    - If a process holding a delayed REPLY crashes, requests may wait indefinitely.
+  - Requires additional mechanisms (like timeout or failure detection) to handle
+    failures.
+
+* Distributed Queue (V2)
+
+- A refinement of the Lamport algorithm. [This is the Ricart-Agrawala algorithm;
+  the slides do not use that name.]
+- Same assumptions as before, except that we do {{{hl(green,not necessarily require
+  that messages sent from a process are received in the same order)}}}.
+- It seeks to optimize the original algorithm by {{{hl(green,eliminating Release
+  messages)}}}.
+- Improvement regarding the message complexity.
+
+** The Algorithm
+1. When $P_i$ requires access to a resource, it issues a request
+   $(Request, T_i, i)$, timestamped with the current local clock value. It puts this
+   message in its own array at $q[i]$ and sends the message to all other processes.
+2. When $P_j$ receives $(Request, T_i, i)$, it obeys the following rules:
+   - (a) If $P_j$ is currently in its critical section, it *defers* sending a Reply
+     message (see Rule 4, which follows).
+   - (b) If $P_j$ is not waiting to enter its critical section (has not issued a
+     Request that is still outstanding), it transmits $(Reply, T_j, j)$ to $P_i$.
+   - (c) If $P_j$ is waiting to enter its critical section and if the incoming
+     message *follows* $P_j$'s request, then it puts this message in its own array
+     at $q[i]$ and *defers* sending a Reply message.
+   - (d) If $P_j$ is waiting to enter its critical section and if the incoming
+     message *precedes* $P_j$'s request, then it puts this message in its own array
+     at $q[i]$ and transmits $(Reply, T_j, j)$ to $P_i$.
+3. $P_i$ can access a resource (enter its critical section) when it has received a
+   Reply message from {{{hl(green,all other processes)}}}.
+4. When $P_i$ leaves its critical section, it releases the resource by sending a
+   Reply message to each pending Request.
+
+Rule 2 as a table:
+
+| State of $P_j$ when $(Request, T_i, i)$ arrives | Action |
+|-------------------------------------------------+--------|
+| In its critical section | Defer the Reply |
+| Not waiting (no outstanding Request of its own) | Send $(Reply, T_j, j)$ to $P_i$ now |
+| Waiting, and the incoming Request follows its own | Store in $q[i]$, defer the Reply |
+| Waiting, and the incoming Request precedes its own | Store in $q[i]$, send $(Reply, T_j, j)$ to $P_i$ now |
+
+** State Diagram
+Each process cycles through five states:
+
+1. *Computation* $\to$ (mutual exclusion request) $\to$
+2. *Requesting Mutual Exclusion* $\to$ (send a Request to all other processes) $\to$
+3. *Wait* $\to$ (all Replies are received) $\to$
+4. *Critical Section* $\to$ (exit from critical section) $\to$
+5. *Activating Others* $\to$ (return Replies for waiting Requests) $\to$ back to
+   Computation
+
+#+CAPTION: State diagram for the second version of the distributed queue algorithm
+#+ATTR_HTML: :width 550px :alt State diagram: Computation, Requesting Mutual Exclusion, Wait, Critical Section, Activating Others
+[[file:distributed-queue-v2-state-diagram.png]]
+
+** Analysis
+Number of messages required?
+
+\[
+2 \cdot (N - 1)
+\]
+
+[Breakdown, not on the slide: $N - 1$ Request messages and $N - 1$ Reply messages.
+The deferred Reply does the job of V1's Release.]
+
+- The use of timestamping in this algorithm enforces mutual exclusion.
+- *Avoids deadlock.*
+  - This situation cannot arise, because a decision to defer a Reply is based on a
+    relation that orders Requests.
+- *Starvation is avoided* since requests are ordered.
+
+* Comparison of the M.E. Algorithms
+
+[Summary table of my own, built from the slides above.]
+
+| Algorithm | Messages per critical-section entry | Message types | Message ordering needed? | Main weakness |
+|-----------+-------------------------------------+---------------+--------------------------+---------------|
+| Centralized | Not stated on the slides [3: Request, Reply, Release] | Request, Reply, Release | n/a | Single point of failure; control node is a bottleneck |
+| Distributed queue V1 (Lamport) | $3(N-1)$ | Request, Reply, Release | Yes (assumption 3) | High message complexity; blocks on one slow or failed process; no fault tolerance |
+| Distributed queue V2 | $2(N-1)$ | Request, Reply | No | [Still needs a Reply from every other process] |
+
+* Some Famous Distributed Algorithms: Leadership Election
+
+** Bully Algorithm
+
+*Assumptions:*
+- Each process has a unique ID known to all members.
+- Any process may fail at any time.
+- *Crash detection*: nodes can detect failures, either through timeouts or lack of
+  response.
+- *Communication*: nodes can send messages to each other in the network.
+- *Synchronous network*: responses to messages are expected within a certain
+  timeframe.
+
+Basic idea of this algorithm is that the {{{hl(green,node with the highest ID
+should be the leader)}}}.
+
+All processes do the following:
+1. Node $P$ notices there is no reply from the coordinator.
+2. $P$ sends an /elect/ message to all nodes with higher IDs.
+3. If there is any reply, then $P$ exits.
+4. If there is no reply, then $P$ wins. It obtains any state needed to function as a
+   leader, then sends a /coordinator/ message to all processes.
+5. On receipt of an /elect/ message a process must both reply to the sender and
+   start an election if it is not already holding one.
+
+** A Ring-Based Election Algorithm
+
+*Assumptions:*
+- *Ring topology*: nodes (or processes) are arranged in a logical ring where each
+  node knows only its immediate neighbors (the next node in the ring).
+- *Unique IDs*: each node has a unique identifier (ID), typically a number.
+- *Communication*: each node can send messages to its immediate neighbor in a
+  unidirectional or bidirectional manner.
+- *Failures*: the algorithm can handle node failures but may need reconfiguration
+  if a node in the ring fails during the election process.
+
+All processes do the following:
+1. $P$ notices the coordinator is not functioning.
+2. $P$ sends an /elect/ message containing its own ID to the next process in the
+   ring.
+3. On receipt of an /elect/ message:
+   - When the receiver's ID is *not* in the list of IDs of the elect message, we do
+     the following:
+     - If the receiver's node is higher than the largest ID in the list: *add* the
+       receiver's node ID to the message and send it to the next node.
+     - If the receiver's node is lower than the largest ID in the list: forward the
+       message without changing anything.
+   - When the receiver's ID *is* in the list of IDs of the elect message (the
+     message has been around the ring): send a message
+     (/coordinator/, highest ID in the message) around the ring.
+
+*** Example
+Imagine a ring of nodes with unique IDs: 1, 3, 7, 5, and 2, arranged in a ring in
+that order. Here's how an election might proceed:
+
+1. Node 3 detects that the leader is down and initiates the election. It sends an
+   election message with ID 3.
+2. Node 7 receives the message, sees that its ID (7) is higher, replaces the ID in
+   the message with 7, and forwards it.
+3. Node 5 receives the message, but its ID is lower than 7, so it forwards it
+   unchanged.
+4. Node 2 and Node 1 also forward it unchanged, as their IDs are lower.
+5. The message returns to Node 3 with ID 7, so Node 3 declares Node 7 as the leader
+   and sends a coordinator message with ID 7 around the ring.
+6. All nodes receive the coordinator message, update their leader to Node 7, and
+   the election is complete.
+
+[Slide inconsistency: the algorithm slide says a higher node *adds* its ID to the
+list in the message, but the example says Node 7 *replaces* the ID with 7. Under
+the algorithm as stated, the message would carry the list (3, 7) after Node 7, and
+Node 3 would recognize the message has gone around the ring because its own ID 3
+is still in the list. With replacement, 3 would no longer be in the message, so
+the "receiver's ID is in the list" test would not fire. Follow the algorithm slide:
+add, do not replace.]

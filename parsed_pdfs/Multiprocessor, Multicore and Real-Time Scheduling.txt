@@ -1,0 +1,1139 @@
+
+───── page 1/69 ─────
+[  45pt x   622] Multiprocessor,
+[  45pt x   677] Multicore
+[  45pt x   633] and Real-Time
+[  45pt x   663] Scheduling
+[  24pt x   638] Adiesha Liyana Ralalage
+
+───── page 2/69 ─────
+[  28pt x    73] 
+[  28pt x    91] We are going to look at systems with multiple processors.
+[  28pt x    73] 
+[  28pt x    91] We will look at design issues related to systems that has more
+[  28pt x    91] than one processor.
+[  28pt x    73] 
+[  28pt x    91] Scheduling of processes on multiprocessor system.
+[  28pt x    73] 
+[  28pt x    91] Real-time scheduling.
+
+───── page 3/69 ─────
+[  44pt x    73] Classifications of Multiprocessor Systems
+[  24pt x    75] Loosely coupled or distributed multiprocessor, or cluster
+[  19pt x    92] A
+[  19pt x   106] Consists of a collection of relatively autonomous systems, each processor having its own main
+[  19pt x   106] memory and I/O channels.
+[  19pt x    92] Example: A cluster of computers working on a distributed computing task.
+[  24pt x    75] Functionally specialized processors
+[  19pt x    92] A
+[  19pt x   106] There is a master, general-purpose processor;
+[  19pt x    92] A
+[  19pt x   106] Specialized processors are controlled by the master processor and provide services to it.
+[  19pt x    92] A
+[  19pt x   106] I/O processor, DMA, GPUs
+[  24pt x    75] Tightly coupled multiprocessor
+[  19pt x    92] A
+[  19pt x   106] Consists of a set of processors that share a common main memory and are under the
+[  19pt x   106] integrated control of an operating system.
+
+───── page 4/69 ─────
+[  44pt x    73] Granularity
+[  26pt x    73] 
+[  26pt x    91] A good way of characterizing multiprocessors and placing them in
+[  26pt x    91] context with other architectures is to consider the synchronization
+[  26pt x    91] granularity, or frequency of synchronization, between processes in a
+[  26pt x    91] system.
+[  26pt x    73] 
+[  26pt x    91] Synchronization: The coordination or communication that must occur
+[  26pt x    91] between parallel tasks (processes or threads) so they can correctly
+[  26pt x    91] share data or resources.
+[  26pt x    73] 
+[  26pt x    91] We will look at five distinct categories.
+[  22pt x   109] 
+[  22pt x   127] Fine
+[  22pt x   109] 
+[  22pt x   127] Medium
+[  22pt x   109] 
+[  22pt x   127] Coarse
+[  22pt x   109] 
+[  22pt x   127] Very Coarse
+[  22pt x   109] 
+[  22pt x   127] Independent
+
+───── page 6/69 ─────
+[  44pt x    73] Independent Parallelism
+[  15pt x   634] Each user is performing a particular
+[  15pt x   712] application
+[  28pt x    73] 
+[  28pt x    91] No explicit synchronization
+[  28pt x    91] among processes
+[  24pt x   109] 
+[  24pt x   127] Each represents a separate,
+[  15pt x   639] Multiprocessor provides the same
+[  24pt x   127] independent application or job
+[  15pt x   651] service as a multiprogrammed
+[  15pt x   706] uniprocessor
+[  28pt x    73] 
+[  28pt x    91] Typical use is in a time-
+[  28pt x    91] sharing system
+[  15pt x   631] Because more than one processor is
+[  28pt x    73] 
+[  28pt x    91] VMs
+[  15pt x   635] available, average response time to
+[  15pt x   672] the users will be shorter
+
+───── page 7/69 ─────
+[  44pt x    73] Coarse and Very Coarse-Grained Parallelism
+[  28pt x    73] 
+[  28pt x    91] There is synchronization among processes, but at a very gross
+[  28pt x    91] level
+[  28pt x    73] 
+[  28pt x    91] Easily handled as a set of concurrent processes running on a
+[  28pt x    91] multiprogrammeduniprocessor
+[  28pt x    73] 
+[  28pt x    91] Can be supported on a multiprocessor with little or no change to
+[  28pt x    91] user software.
+[  28pt x    73] 
+[  28pt x    91] When synchronization is rare, you can even run those processes
+[  28pt x    91] on separate machines (distributed system).
+[  28pt x    73] 
+[  28pt x    91] When synchronization is occasional but not rare, running them on
+[  28pt x    91] a shared-memory multiprocessor gives better performance
+[  28pt x    91] because interprocesscommunication is faster (no network
+[  28pt x    91] delays).
+
+───── page 8/69 ─────
+[  44pt x    73] Coarse and Very Coarse-Grained Parallelism
+[  28pt x    73] 
+[  28pt x    91] Coarse grained:
+[  28pt x   298] parallel compilation (e.g., make -j) on a
+[  28pt x    91] multiprocessor.
+[  24pt x   109] 
+[  24pt x   127] Each file is compiled by a separate process, and the processes run
+[  24pt x   127] concurrently.
+[  24pt x   109] 
+[  24pt x   127] They synchronize only occasionally, for example when the linker must
+[  24pt x   127] wait for all the compiles to finish.
+[  28pt x    73] 
+[  28pt x    91] Very coarse grained:
+[  28pt x   355] distributed database queries, or distributed
+[  28pt x    91] rendering on a render farm.
+[  24pt x   109] 
+[  24pt x   127] Subqueries or frames run on separate machines connected by a network.
+[  24pt x   109] 
+[  24pt x   127] Results are combined at the end; synchronization is infrequent because
+[  24pt x   127] communication over the network is costly.
+
+───── page 9/69 ─────
+[  44pt x    73] Medium-Grained Parallelism
+[  26pt x    73] 
+[  26pt x    91] Single application can be effectively implemented as a collection of
+[  26pt x    91] threads within a single process
+[  22pt x   109] 
+[  22pt x   127] Programmer must explicitly specify the potential parallelism of an application
+[  22pt x   109] 
+[  22pt x   127] There needs to be a high degree of coordination and interaction among the
+[  22pt x   127] threads of an application, leading to a medium-grain level of synchronization
+[  26pt x    73] 
+[  26pt x    91] Because the various threads of an application interact so frequently,
+[  26pt x    91] scheduling decisions concerning one thread may affect the
+[  26pt x    91] performance of the entire application.
+[  26pt x    73] 
+[  26pt x    91] Whereas independent, very coarse, and coarse-grained parallelism
+[  26pt x    91] can be supported on either a multiprogrammeduniprocessor or a
+[  26pt x    91] multiprocessor with little or no impact on the scheduling function, we
+[  26pt x    91] need to reexamine scheduling when dealing with the scheduling of
+[  26pt x    91] threads
+
+───── page 10/69 ─────
+[  44pt x    73] Fine-Grained Parallelism
+[  28pt x    73] 
+[  28pt x    91] Represents a much more complex use of parallelism than is found
+[  28pt x    91] in the use of threads.
+[  28pt x    73] 
+[  28pt x    91] Fine-grained parallelism refers to very frequent synchronization
+[  28pt x    91] and communication among parallel tasks.
+[  24pt x   109] 
+[  24pt x   127] small units of work
+[  24pt x   326] Á
+[  24pt x   353] often just a few instructions or loop iterations
+[  24pt x   823] Á
+[  24pt x   127] before needing to coordinate or exchange data.
+[  28pt x    73] 
+[  28pt x    91] Used in
+[  24pt x   109] 
+[  24pt x   127] Scientific computing
+[  24pt x   109] 
+[  24pt x   127] Graphics processing
+[  24pt x   109] 
+[  24pt x   127] Machine learning
+
+───── page 11/69 ─────
+[  44pt x    73] Fine-Grained Parallelism
+[  18pt x    73] Feature
+[  18pt x   487] Description
+[  18pt x    73] Synchronization frequency
+[  18pt x   487] Very high
+[  18pt x   561] Á
+[  18pt x   581] tasks interact constantly
+[  18pt x    73] Task size
+[  18pt x   487] Very small (often one iteration or a few instructions)
+[  18pt x   487] Extremely sensitive
+[  18pt x   640] Á
+[  18pt x   660] even small communication
+[  18pt x    73] Overhead sensitivity
+[  18pt x   487] delays hurt performance
+[  18pt x    73] Hardware support
+[  18pt x   487] Needs very fast interconnect and shared memory
+[  18pt x   487] Often uses parallel loops, vectorization, or SIMD
+[  18pt x    73] Programming model
+[  18pt x   487] instructions.
+[  18pt x   487] Ex: AVX (Advanced vector extensions) instructions
+
+───── page 13/69 ─────
+[  44pt x    73] Design Issues
+[  28pt x    73] 
+[  28pt x    91] The approach
+[  22pt x   452] Scheduling on a
+[  28pt x    91] taken will
+[  22pt x   455] multiprocessor
+[  28pt x    91] depend on the
+[  22pt x   462] involves three
+[  22pt x   437] interrelated issues:
+[  28pt x    91] degree of
+[  28pt x    91] granularity of
+[  28pt x    91] applications and
+[  18pt x   765] Assignment of
+[  28pt x    91] on the number
+[  18pt x   771] processes to
+[  18pt x   351] Actual
+[  28pt x    91] of processors
+[  18pt x   777] processors
+[  18pt x   330] dispatching
+[  18pt x   556] Use of
+[  28pt x    91] available
+[  18pt x   328] of a process
+[  18pt x   497] multiprogramming on
+[  18pt x   498] individual processors
+
+───── page 14/69 ─────
+[  28pt x    73] 
+[  28pt x    91] Treat the processors as a pooled resource.
+[  28pt x    73] 
+[  28pt x    91] Static assignment
+[  24pt x   109] 
+[  24pt x   127] A process is permanently assigned to a one processor.
+[  24pt x   109] 
+[  24pt x   127] The process is permanently assigned to one processor from activation to
+[  24pt x   127] its completion.
+[  20pt x   145] 
+[  20pt x   163] Less overhead
+[  20pt x   145] 
+[  20pt x   163] Processors can be idle.
+[  28pt x    73] 
+[  28pt x    91] Dynamic assignment
+[  24pt x   109] 
+[  24pt x   127] We keep one global queue and schedule process to any available
+[  24pt x   127] processors.
+
+───── page 15/69 ─────
+[  44pt x    73] Assignment of Processes to Processors
+[  20pt x    77] 
+[  20pt x    95] A disadvantage of static assignment is that one processor can be idle, with an empty queue,
+[  20pt x    95] while another processor has a backlog
+[  20pt x   145] 
+[  20pt x   163] To prevent this situation, a common queue can be used
+[  20pt x   145] 
+[  20pt x   163] Another option is dynamic load balancing (threads are moved from one queue to
+[  20pt x   163] another )
+[  14pt x   173] Assuming all processors are
+[  14pt x   176] equal, it is simplest to treat
+[  14pt x   447] Static or dynamic needs to
+[  14pt x   160] processors as a pooled resource
+[  14pt x   483] be determined
+[  14pt x   185] and assign processes to
+[  14pt x   188] processors on demand
+[  14pt x   177] If a process is permanently
+[  14pt x   163] assigned to one processor from
+[  14pt x   444] Advantage is that there may
+[  14pt x   166] activation until its completion,
+[  14pt x   710] Allows group or gang
+[  14pt x   458] be less overhead in the
+[  14pt x   173] then a dedicated short-term
+[  14pt x   738] scheduling
+[  14pt x   467] scheduling function
+[  14pt x   170] queue is maintained for each
+[  14pt x   227] processor
+
+───── page 16/69 ─────
+[  44pt x    73] Assignment of Processes to Processors
+[  28pt x    73] 
+[  28pt x    91] Both dynamic and static methods require some way of assigning a
+[  28pt x    91] process to a processor.
+[  28pt x    73] 
+[  28pt x    91] Approaches:
+[  28pt x   136] 
+[  28pt x   167] Master/Slave
+[  28pt x   136] 
+[  28pt x   167] Peer
+
+───── page 17/69 ─────
+[  44pt x    73] Master/Slave Architecture
+[  28pt x    73] 
+[  28pt x    91] Key kernel functions always run on a particular processor
+[  28pt x    73] 
+[  28pt x    91] Master is responsible for scheduling
+[  28pt x    73] 
+[  28pt x    91] Slave sends service request to the master (e.g., I/O call)
+[  28pt x    73] 
+[  28pt x    91] Is simple and requires little enhancement to a uniprocessor
+[  28pt x    91] multiprogramming operating system
+[  28pt x    73] 
+[  28pt x    91] Conflict resolution is simplified because one processor has
+[  28pt x    91] control of all memory and I/O resources
+[  19pt x   396] Disadvantages:
+[  19pt x   150] A
+[  19pt x   164] Failure of master brings down whole system
+[  19pt x   150] A
+[  19pt x   164] Master can become a performance bottleneck
+
+───── page 18/69 ─────
+[  44pt x    73] Peer Architecture
+[  28pt x    73] 
+[  28pt x    91] Kernel can execute on any processor
+[  28pt x    73] 
+[  28pt x    91] Each processor does self-scheduling from the pool of available
+[  28pt x    91] processes
+[  21pt x   336] Complicates the operating system
+[  21pt x   236] A
+[  21pt x   254] Operating system must ensure that two processors do
+[  21pt x   254] not choose the same process and that the processes
+[  21pt x   254] are not somehow lost from the queue
+
+───── page 19/69 ─────
+[  44pt x    73] Use of multiprogramming
+[  28pt x    73] 
+[  28pt x    91] When each process is statically assigned to a processor for the
+[  28pt x    91] duration of its lifetime, a new question arises: Should that
+[  28pt x    91] processor be multiprogrammed?
+[  24pt x   109] 
+[  24pt x   127] In Coarse grained or independent synchronization granularity, individual
+[  24pt x   127] processor should be able to switch among number of processes to
+[  24pt x   127] achieve high utilization.
+[  24pt x   109] 
+[  24pt x   127] But in medium grained applications, the situation is less clear.
+[  20pt x   145] 
+[  20pt x   163] To provide better performance, it might be better to wait for multiple processors to
+[  20pt x   163] become free and run multiple threads simultaneously.
+
+───── page 20/69 ─────
+[  44pt x    73] Process Dispatching
+[  28pt x    73] 
+[  28pt x    91] The design issue related to multiprocessor scheduling is the
+[  28pt x    91] actual selection of a process to run.
+[  28pt x    73] 
+[  28pt x    91] On a multiprogrammeduniprocessor, the use of priorities or of
+[  28pt x    91] sophisticated scheduling algorithms based on past usage may
+[  28pt x    91] improve performance over a simple-minded first-come-first-
+[  28pt x    91] served strategy.
+[  28pt x    73] 
+[  28pt x    91] When we consider multiprocessors, these complexities may be
+[  28pt x    91] unnecessary or even counterproductive, and a simpler approach
+[  28pt x    91] may be more effective with less overhead.
+[  28pt x    73] 
+[  28pt x    91] Recap on Uniprocessor scheduling algorithms: FCFS, Round
+[  28pt x    91] Robin, SPN, SRT, HRRN, Feedback
+
+───── page 21/69 ─────
+[  44pt x    73] Process Scheduling
+[  28pt x    73] 
+[  28pt x    91] In most traditional multiprocessor systems, processes are not
+[  28pt x    91] dedicated to processors
+[  28pt x    73] 
+[  28pt x    91] A single queue is used for all processors
+[  24pt x   109] 
+[  24pt x   127] If some sort of priority scheme is used, there are multiple queues based
+[  24pt x   127] on priority, all feeding into the common pool of processors
+[  28pt x    73] 
+[  28pt x    91] System is viewed as being a multi-server queuing architecture.
+
+───── page 23/69 ─────
+[  44pt x    73] Process Scheduling
+[  28pt x    73] 
+[  28pt x    91] Conclusion: The choice of scheduling algorithm matters much
+[  28pt x    91] less on a multiprocessor than on a uniprocessor, and it matters
+[  28pt x    91] even less as the number of processors increases.
+[  28pt x    73] 
+[  28pt x    91] Thus, a simple FCFS discipline, or the use of FCFS within a static
+[  28pt x    91] priority scheme, may suffice for a multiprocessor system.
+
+───── page 24/69 ─────
+[  44pt x    73] Thread Scheduling
+[  26pt x    73] 
+[  26pt x    91] Thread execution is separated from the rest of the definition of a
+[  26pt x    91] process.
+[  26pt x    73] 
+[  26pt x    91] An application can be a set of threads that cooperate and execute
+[  26pt x    91] concurrently in the same address space.
+[  26pt x    73] 
+[  26pt x    91] On a uniprocessor, threads can be used as a program structuring aid
+[  26pt x    91] and to overlap I/O with processing.
+[  26pt x    73] 
+[  26pt x    91] In a multiprocessor system threads can be used to exploit true
+[  26pt x    91] parallelism in an application.
+[  26pt x    73] 
+[  26pt x    91] Dramatic gains in performance are possible in multi-processor
+[  26pt x    91] systems.
+[  26pt x    73] 
+[  26pt x    91] Small differences in thread management and scheduling can have an
+[  26pt x    91] impact on applications that require significant interaction among
+[  26pt x    91] threads.
+
+───── page 25/69 ─────
+[  44pt x    73] Approaches to Thread Scheduling
+[  20pt x   575] Gang SchedulingLoad Sharing
+[  16pt x   451] Four approaches
+[  16pt x   446] for multiprocessor
+[  16pt x   448] thread scheduling
+[  16pt x   460] and processor
+[  16pt x   454] assignment are:
+[  20pt x   285] Dedicated Processor
+[  20pt x   548] Dynamic Scheduling
+[  20pt x   327] Assignment
+
+───── page 26/69 ─────
+[  44pt x    73] Load Sharing
+[  24pt x    81] 
+[  24pt x    99] Simplest approach and the one that carries over most directly from a
+[  24pt x    99] uniprocessor environment
+[  24pt x    81] 
+[  24pt x    99] A global queue of ready threads is maintained, each processor when idle
+[  24pt x    99] picks a thread from the queue.
+[  16pt x   292] Advantages:
+[  16pt x   104] A
+[  16pt x   117] Load is distributed evenly across the processors, assuring that
+[  16pt x   117] no processor is idle while work is available to do
+[  16pt x   104] A
+[  16pt x   117] No centralized scheduler required
+[  16pt x   104] A
+[  16pt x   117] The global queue can be organized and accessed using any of
+[  16pt x   117] the schemes discussed in Chapter 9
+[  24pt x    85] 
+[  24pt x   103] Versions of load sharing:
+[  24pt x   153] 
+[  24pt x   171] First-come-first-served (FCFS)
+[  24pt x   153] 
+[  24pt x   171] Smallest number of threads first
+[  24pt x   153] 
+[  24pt x   171] Preemptivesmallest number of threads first
+
+───── page 27/69 ─────
+[  44pt x    73] Load Sharing
+[  26pt x    90] 
+[  26pt x   108] Versions of load sharing:
+[  26pt x   158] 
+[  26pt x   176] First-come-first-served (FCFS)
+[  24pt x   194] 
+[  24pt x   212] When a job arrives, each of its threads is placed consecutively at
+[  24pt x   212] the end of the shared queue. When a processor becomes idle, it
+[  24pt x   212] picks the next ready thread, which it executes until completion or
+[  24pt x   212] blocking.
+[  26pt x   158] 
+[  26pt x   176] Smallest number of threads first
+[  24pt x   194] 
+[  24pt x   212] The shared ready queue is organized as a priority queue, with
+[  24pt x   212] highest priority given to threads from jobs with the smallest
+[  24pt x   212] number of unscheduled threads
+[  26pt x   158] 
+[  26pt x   176] Preemptivesmallest number of threads first
+[  24pt x   194] 
+[  24pt x   212] Highest priority is given to jobs with the smallest number of
+[  24pt x   212] unscheduled threads. An arriving job with a smaller number of
+[  24pt x   212] threads than an executing job will preempt threads belonging to
+[  24pt x   212] the scheduled job.
+
+───── page 28/69 ─────
+[  44pt x    73] Disadvantages of Load Sharing
+[  26pt x    73] 
+[  26pt x    91] Central queue occupies a region of memory that must be accessed in a
+[  26pt x    91] manner that enforces mutual exclusion
+[  22pt x   109] 
+[  22pt x   127] Can lead to bottlenecks
+[  26pt x    73] 
+[  26pt x    91] Preempted threads are unlikely to resume execution on the same
+[  26pt x    91] processor.
+[  22pt x   109] 
+[  22pt x   127] Caching can become less efficient
+[  26pt x    73] 
+[  26pt x    91] If all threads are treated as a common pool of threads, it is unlikely that
+[  26pt x    91] all of the threads of a program will gain access to processors at the
+[  26pt x    91] same time
+[  22pt x   109] 
+[  22pt x   127] The process switches involved may seriously compromise performance
+[  26pt x    73] 
+[  26pt x    91] Despite the potential disadvantages, still one of the most commonly
+[  26pt x    91] used strategies.
+
+───── page 29/69 ─────
+[  44pt x    73] Gang Scheduling (Group scheduling)
+[  28pt x    73] 
+[  28pt x    91] Simultaneous scheduling of the threads that make up a single
+[  28pt x    91] process
+[  17pt x   447] Benefits:
+[  17pt x   247] A
+[  17pt x   261] Synchronization blocking may be reduced, less process
+[  17pt x   261] switching may be necessary, and performance will increase
+[  17pt x   247] A
+[  17pt x   261] Scheduling overhead may be reduced
+[  28pt x    73] 
+[  28pt x    91] Useful for medium-grained to fine-grained parallel applications
+[  28pt x    91] whose performance severely degrades when any part of the
+[  28pt x    91] application is not running while other parts are ready to run
+[  28pt x    73] 
+[  28pt x    91] Also beneficial for any parallel application
+
+───── page 30/69 ─────
+[  44pt x    73] Gang Scheduling
+[  28pt x    73] 
+[  28pt x    91] Idea:
+[  24pt x   109] 
+[  24pt x   127] Suppose we have N processors and M applications which has N or fewer
+[  24pt x   127] threads.
+[  24pt x   109] 
+[  24pt x   127] Each application gets 1/M of the available time on the N processors.
+[  24pt x   127] (Uniform allocation)
+[  24pt x   109] 
+[  24pt x   127] Might not be ideal when you have processes with low number of threads.
+[  24pt x   109] 
+[  24pt x   127] We can give a weight to each process using the number of threads each
+[  24pt x   127] process has.
+[  28pt x    73] 
+[  28pt x    91] Gang scheduling is useful for medium-grained to fine-grained
+[  28pt x    91] parallel applications whose performance severely degrades when
+[  28pt x    91] any part of the application is not running while other parts are
+[  28pt x    91] ready to run.
+[  28pt x    73] 
+[  28pt x    91] Process switches are minimized.
+
+───── page 32/69 ─────
+[  44pt x    73] Dedicated Processor Assignment
+[  26pt x    73] 
+[  26pt x    91] When an application is scheduled, each of its threads is assigned to a
+[  26pt x    91] processor that remains dedicated to that thread until the application
+[  26pt x    91] runs to completion
+[  26pt x    73] 
+[  26pt x    91] If a thread of an application is blocked waiting for I/O or for
+[  26pt x    91]               
+[  26pt x    91] remains idle
+[  22pt x   109] 
+[  22pt x   127] There is no multiprogramming of processors
+[  26pt x    73] 
+[  26pt x    91] Defense of this strategy:
+[  22pt x   109] 
+[  22pt x   127] In a highly parallel system, with tens or hundreds of processors, processor
+[  22pt x   127] utilization is no longer so important as a metric for effectiveness or performance
+[  22pt x   109] 
+[  22pt x   127] The total avoidance of process switching during the lifetime of a program should
+[  22pt x   127] result in a substantial speedup of that program
+
+───── page 33/69 ─────
+[  44pt x    73] Dynamic Scheduling
+[  22pt x    73] 
+[  22pt x    91] For some applications it is possible to provide language and system tools that
+[  22pt x    91] permit the number of threads in the process to be altered dynamically.
+[  22pt x    73] 
+[  22pt x    91] This would allow the operating system to adjust the load to improve utilization.
+[  22pt x    73] 
+[  22pt x    91] Both the operating system and the application are involved in making scheduling
+[  22pt x    91] decisions.
+[  22pt x    73] 
+[  22pt x    91] The scheduling responsibility of the operating system is primarily limited to
+[  22pt x    91] processor allocation.
+[  22pt x    73] 
+[  22pt x    91] OS allocates some processors to a job.
+[  22pt x    73] 
+[  22pt x    91] Each job uses the processors currently in its partition to execute some subset of its
+[  22pt x    91] runnable tasks by mapping these tasks to threads.
+[  22pt x    73] 
+[  22pt x    91] Application can make decision about which subset of the tasks to run or suspend
+[  22pt x    91] when process is preempted.
+[  22pt x    73] 
+[  22pt x    91] This approach is superior to gang scheduling or dedicated processor assignment for
+[  22pt x    91] applications that can take advantage of it
+
+───── page 34/69 ─────
+[  44pt x    73] Real-Time Systems
+[  26pt x    73] 
+[  26pt x    91] Real-Time process or task
+[  22pt x   109] 
+[  22pt x   127] A task that is executed in connection with some process or function or set of
+[  22pt x   127] events external to the computer system and must meet one or more
+[  22pt x   127] deadlines to interact effectively and correctly with the external
+[  22pt x   127] environment.
+[  26pt x    73] 
+[  26pt x    91] Real-time system
+[  22pt x   109] 
+[  22pt x   127] An operating system that must schedule and manage real-time tasks.
+[  26pt x    73] 
+[  26pt x    91] In a real-time system, some of the tasks are real-time tasks, and these
+[  26pt x    91] have a certain degree of urgency to them.
+[  26pt x    73] 
+[  26pt x    91] Tasks that are attempting to control or react to events that take place in
+[  26pt x    91] the outside world.
+[  26pt x    73] 
+[  26pt x    91] Usually possible to associate a deadline with a particular task, where
+[  26pt x    91] the deadline specifies either a start time or a completion time.
+
+───── page 35/69 ─────
+[  44pt x    73] Real-Time Systems
+[  26pt x    73] 
+[  26pt x    91] The operating system, and in particular the scheduler, is perhaps the
+[  26pt x    91] most important component
+[  12pt x   399] A
+[  12pt x   408] Control of laboratory experiments
+[  12pt x   399] A
+[  12pt x   408] Process control in industrial plants
+[  12pt x   399] A
+[  12pt x   408] Robotics
+[  20pt x   281] Examples:
+[  12pt x   399] A
+[  12pt x   408] Air traffic control
+[  12pt x   399] A
+[  12pt x   408] Telecommunications
+[  12pt x   399] A
+[  12pt x   408] Military command and control systems
+[  26pt x    73] 
+[  26pt x    91] Correctness of the system depends not only on the logical result of the
+[  26pt x    91] computation but also on the time at which the results are produced
+[  26pt x    73] 
+[  26pt x    91] Tasks or processes attempt to control or react to events that take place
+[  26pt x    91] in the outside world
+[  26pt x    73] 
+[  26pt x    91]        C     
+[  26pt x    91] with them
+
+───── page 36/69 ─────
+[  44pt x    73] Basic Concepts of a real-time task
+[  41pt x    82] Associated with a deadline
+[  32pt x    92] A
+[  32pt x   115] Hard real-time tasks
+[  32pt x    92] A
+[  32pt x   115] Soft real-time tasks
+[  41pt x    82] Associated with periodicity
+[  32pt x    92] A
+[  32pt x   115] Aperiodic tasks
+[  32pt x    92] A
+[  32pt x   115] Periodic tasks
+
+───── page 37/69 ─────
+[  44pt x    73] Hard and Soft Real-Time Tasks
+[  24pt x    73] Hard real-time task
+[  24pt x   493] Soft real-time task
+[  28pt x    73] 
+[  28pt x    91] One that must meet its
+[  28pt x   493] 
+[  28pt x   511] Has an associated deadline
+[  28pt x    91] deadline
+[  28pt x   511] that is desirable but not
+[  28pt x   511] mandatory
+[  28pt x    73] 
+[  28pt x    91] Otherwise, it will cause
+[  28pt x    91] unacceptable damage or a
+[  28pt x   493] 
+[  28pt x   511] It still makes sense to
+[  28pt x    91] fatal error to the system
+[  28pt x   511] schedule and complete the
+[  28pt x   511] task even if it has passed its
+[  28pt x    73] 
+[  28pt x    91] Ex: Flight control systems,
+[  28pt x   511] deadline
+[  28pt x    91] nuclear power plant controls
+[  28pt x    91] systems
+[  28pt x   493] 
+[  28pt x   511] Ex: Multimedia streaming,
+[  28pt x   511] online gaming, stock trading
+
+───── page 38/69 ─────
+[  44pt x    73] Periodic and Aperiodic Tasks
+[  28pt x    73] 
+[  28pt x    91] Periodic tasks
+[  24pt x   109] 
+[  24pt x   127] Requirement may be stated as:
+[  20pt x   145] 
+[  20pt x   163] Once per period T
+[  20pt x   145] 
+[  20pt x   163] Exactly T units apart
+[  24pt x   109] 
+[  24pt x   127] Ex: sensor data sampling, heartbeat monitoring
+[  28pt x    73] 
+[  28pt x    91] Aperiodic tasks
+[  24pt x   109] 
+[  24pt x   127] Has a deadline by which it must finish or start
+[  24pt x   109] 
+[  24pt x   127] May have a constraint on both start and finish time
+[  24pt x   109] 
+[  24pt x   127] Ex: Emergency braking system, Intrusion detection systems
+
+───── page 39/69 ─────
+[  44pt x    73] Characteristics of Real Time Systems
+[  36pt x    93] Real-time operating systems have requirements in
+[  36pt x   340] five general areas:
+[  26pt x   407] Determinism
+[  26pt x   389] Responsiveness
+[  26pt x   411] User control
+[  26pt x   425] Reliability
+[  26pt x   377] Fail-soft operation
+
+───── page 40/69 ─────
+[  44pt x    73] Determinism
+[  28pt x    73] 
+[  28pt x    91] Concerned with how long an operating system delays before
+[  28pt x    91] acknowledging an interrupt
+[  28pt x    73] 
+[  28pt x    91] Operations are performed at fixed, predetermined times or within
+[  28pt x    91] predetermined time intervals
+[  24pt x   109] 
+[  24pt x   127] When multiple processes are competing for resources and processor
+[  24pt x   127] time, no system will be fully deterministic
+[  18pt x   176] The extent to which an
+[  16pt x   657] Whether the system
+[  18pt x   447] The speed with
+[  18pt x   180] operating system can
+[  16pt x   679] has sufficient
+[  18pt x   459] which it can
+[  16pt x   652] capacity to handle all deterministically
+[  18pt x   463] respond to
+[  16pt x   660] requests within the
+[  18pt x   201] satisfy requests
+[  18pt x   467] interrupts
+[  16pt x   680] required time
+[  18pt x   214] depends on:
+
+───── page 41/69 ─────
+[  44pt x    73] Determinism
+[  28pt x    73] 
+[  28pt x    91] Multi-process system is in general non-deterministic.
+[  24pt x   109] 
+[  24pt x   127] Harder to provide this characteristic when multiple processes are
+[  24pt x   127] competing for resources.
+
+───── page 42/69 ─────
+[  44pt x    73] Responsiveness
+[  28pt x    73] 
+[  28pt x    91] Together with determinism make up the response time to external
+[  28pt x    91] events
+[  24pt x   109] 
+[  24pt x   127] Determinism deals with how long OS can delay before acknowledging an
+[  24pt x   127] interrupt
+[  24pt x   109] 
+[  24pt x   127] Critical for real-time systems that must meet timing requirements
+[  24pt x   127] imposed by individuals, devices, and data flows external to the system
+[  28pt x    73] 
+[  28pt x    91] Concerned with how long, after acknowledgment, it takes an
+[  28pt x    91] operating system to service the interrupt
+[  15pt x   258] Responsiveness includes:
+[  15pt x   256] A
+[  15pt x   265] Amount of time required to initially handle the interrupt and
+[  15pt x   265] begin execution of the interrupt service routine (ISR)
+[  15pt x   256] A
+[  15pt x   265] Amount of time required to perform the ISR
+[  15pt x   256] A
+[  15pt x   265] Effect of interrupt nesting
+
+───── page 43/69 ─────
+[  44pt x    73] Aspects of Responsiveness
+[  28pt x    73] 
+[  28pt x    91] The amount of time required to initially handle the interrupt and
+[  28pt x    91] begin execution of the interrupt service routine (ISR).
+[  24pt x   109] 
+[  24pt x   127] If it requires a process switch, then the delay will be longer than executing
+[  24pt x   127] ISR within the context of the current process.
+[  28pt x    73] 
+[  28pt x    91] The amount of time required to perform the ISR. This generally is
+[  28pt x    91] dependent on the hardware platform.
+[  28pt x    73] 
+[  28pt x    91] The effect of interrupt nesting. If an ISR can be interrupted by the
+[  28pt x    91] arrival of another interrupt, then the service will be delayed.
+
+───── page 44/69 ─────
+[  44pt x    73] User Control
+[  28pt x    73] 
+[  28pt x    91] Generally, much broader in a real-time operating system than in
+[  28pt x    91] ordinary operating systems
+[  28pt x    73] 
+[  28pt x    91] It is essential to allow the user fine-grained control over task
+[  28pt x    91] priority
+[  28pt x    73] 
+[  28pt x    91] User should be able to distinguish between hard and soft tasks
+[  28pt x    91] and to specify relative priorities within each class
+[  28pt x    73] 
+[  28pt x    91] May allow user to specify such characteristics as:
+[  15pt x   537] What disk What processes
+[  15pt x   675] What rights the
+[  15pt x   221] Paging or
+[  15pt x   544] transfer must always be
+[  15pt x   683] processes in
+[  15pt x   224] process
+[  15pt x   534] algorithms resident in main
+[  15pt x   676] various priority
+[  15pt x   220] swapping
+[  15pt x   523] are to be usedmemory
+[  15pt x   687] bands have
+
+───── page 45/69 ─────
+[  44pt x    73] Reliability
+[  28pt x    73] 
+[  28pt x    91] More important for real-time systems than non-real time systems.
+[  28pt x    73] 
+[  28pt x    91] How reliable is the system?
+[  24pt x   109] 
+[  24pt x   127] In a non-real time system, you can reboot the system if it fails.
+[  28pt x    73] 
+[  28pt x    91] Real-time systems respond to and control events in real time so
+[  28pt x    91] loss or degradation of performance may have catastrophic
+[  28pt x    91] consequences such as:
+[  24pt x   109] 
+[  24pt x   127] Financial loss
+[  24pt x   109] 
+[  24pt x   127] Major equipment damage
+[  24pt x   109] 
+[  24pt x   127] Loss of life
+
+───── page 46/69 ─────
+[  44pt x    73] Fail-Soft Operation
+[  28pt x    73] 
+[  28pt x    91] A characteristic that refers to the ability of a system to fail in such
+[  28pt x    91] a way as to preserve as much capability and data as possible
+[  28pt x    73] 
+[  28pt x    91] Important aspect in
+[  28pt x   333] fail-soft
+[  28pt x   439] is
+[  28pt x   465] stability
+[  24pt x   109] 
+[  24pt x   127] A real-time system is stable if, in cases where it is impossible to meet all
+[  24pt x   127] task deadlines, the system will meet the deadlines of its most critical,
+[  24pt x   127] highest-priority tasks, even if some less critical task deadlines are not
+[  24pt x   127] always met.
+
+───── page 47/69 ─────
+[  44pt x    73] Common Features of a real-time system
+[  28pt x    73] 
+[  28pt x    91] The following features are common to most real-time OSs
+[  24pt x   109] 
+[  24pt x   127] A
+[  24pt x   146] stricter use of priorities
+[  24pt x   406] than in an ordinary OS, with
+[  24pt x   694] preemptive
+[  24pt x   127] scheduling
+[  24pt x   253] that is designed to meet real-time requirements
+[  24pt x   109] 
+[  24pt x   127] Interrupt latency is bounded and relatively short
+[  24pt x   650] . (the amount of time
+[  24pt x   127] between when a device generates an interrupt and when that device is
+[  24pt x   127] serviced)
+[  24pt x   109] 
+[  24pt x   127] More precise and predictable timing characteristics
+[  24pt x   694] than general
+[  24pt x   127] purpose OSs
+
+───── page 48/69 ─────
+[  44pt x    73] Short term scheduler
+[  28pt x    73] 
+[  28pt x    91] The heart of a real-time system is the short-term task scheduler.
+[  28pt x    73] 
+[  28pt x    91] When designing such a scheduler, fairness and minimizing
+[  28pt x    91] average response time are not paramount.
+[  28pt x    73] 
+[  28pt x    91] What is
+[  28pt x   187] important
+[  28pt x   320] is that
+[  28pt x   399] all hard real-time tasks complete
+[  28pt x   826] (or
+[  28pt x    91] start)
+[  28pt x   161] by their deadline
+[  28pt x   379] and that
+[  28pt x   485] as many as possible soft real-
+[  28pt x    91] time tasks also complete
+[  28pt x   418] (or start) by their deadline.
+
+───── page 49/69 ─────
+[  44pt x    73] Real-time Scheduling policies
+[  28pt x    73] 
+[  28pt x    91]      
+[  28pt x   379] -time scheduling policies.
+
+───── page 50/69 ─────
+[  44pt x    73] Deadline Scheduling
+[  28pt x    73] 
+[  28pt x    91] Real-time operating systems are designed with the objective of
+[  28pt x    91] starting real-time tasks as rapidly as possible and emphasize
+[  28pt x    91] rapid interrupt handling and task dispatching
+[  28pt x    73] 
+[  28pt x    91] Real-time applications are generally not concerned with sheer
+[  28pt x    91] speed but rather with completing (or starting) tasks at the most
+[  28pt x    91] valuable times,
+[  28pt x   281] neither too early or too late.
+[  28pt x    73] 
+[  28pt x    91] Priorities provide a crude tool and do not capture the requirement
+[  28pt x    91] of completion (or initiation) at the most valuable time
+
+───── page 51/69 ─────
+[  44pt x    73] Information Used for Deadline Scheduling
+[  18pt x   235] A
+[  18pt x   248] Time task becomes ready
+[  19pt x   117] Ready time
+[  15pt x   480] Resource
+[  15pt x   573] A
+[  15pt x   582] Resources required by the for execution
+[  15pt x   466] requirements
+[  15pt x   582] task while it is executing
+[  19pt x   132] Starting
+[  18pt x   235] A
+[  18pt x   248] Time task must begin
+[  19pt x   128] deadline
+[  15pt x   573] A
+[  15pt x   582] Measures relative
+[  15pt x   487] Priority
+[  15pt x   582] importance of the task
+[  19pt x   115] Completion
+[  18pt x   235] A
+[  18pt x   248] Time task must be
+[  18pt x   248] completed
+[  19pt x   128] deadline
+[  15pt x   573] A
+[  15pt x   582] A task may be
+[  15pt x   582] decomposed into a
+[  15pt x   484] Subtask
+[  19pt x   118] Processing
+[  15pt x   481] structure
+[  15pt x   582] mandatory subtask and an
+[  18pt x   235] A
+[  18pt x   248] Time required to execute
+[  15pt x   582] optional subtask
+[  18pt x   248] the task to completion
+[  19pt x   146] time
+
+───── page 52/69 ─────
+[  44pt x    73] Deadline Scheduling
+[  26pt x    73] 
+[  26pt x    91] On either a
+[  26pt x   220] uniprocessor
+[  26pt x   376] Á
+[  26pt x   400] for a given preemption strategy
+[  26pt x   744] Á
+[  26pt x    91] scheduling tasks with the
+[  26pt x   380] earliest deadline (either starting or
+[  26pt x    91] completion)
+[  26pt x   240] gives us an optimal schedule with respect to feasibility.
+[  26pt x    73] 
+[  26pt x    91] When starting deadlines are specified, then nonpreemptivescheduler
+[  26pt x    91] makes sense.
+[  26pt x    73] 
+[  26pt x    91] When completion deadlines are specified, then preemptive schedules
+[  26pt x    91] make sense.
+[  22pt x   109] 
+[  22pt x   127] If a new task with early completion deadline comes into the system, current task
+[  22pt x   127] should be preempted.
+[  26pt x    73] 
+[  26pt x    91] We will look into two examples with starting deadlines and completion
+[  26pt x    91] deadlines.
+
+───── page 53/69 ─────
+[  44pt x    73] Execution Profile of Two Periodic Tasks
+
+───── page 56/69 ─────
+[  44pt x    73] Execution Profile of Five Aperiodic Tasks
+
+───── page 58/69 ─────
+[  44pt x    73] Rate Monotone scheduling (RMS)
+[  26pt x    73] 
+[  26pt x    91] This is a scheduling algorithm for periodic tasks.
+[  26pt x    73] 
+[  26pt x    91] We use T to denote the task period: the time between the arrival of one
+[  26pt x    91] instance of the task and the arrival of the next.
+[  26pt x    73] 
+[  26pt x    91]          !  "
+[  22pt x   109] 
+[  22pt x   127] Basically, it means how many instances of the task arrive per unit time (e.g., T =
+[  22pt x   127] 50 msgives a rate of 20 Hz).
+[  26pt x    73] 
+[  26pt x    91] #        ‖
+[  26pt x    73] 
+[  26pt x    91]  𝑻
+[  26pt x   163] (otherwise an instance cannot finish before the next instance
+[  26pt x    91] arrives).
+[  19pt x   631]  
+[  26pt x    73] 
+[  26pt x    91] U is used to denote the resource utilization
+[  26pt x   579] 𝑼
+[  19pt x   631] 𝑻
+[  26pt x    73] 
+[  26pt x    91] Typically, end of the period is the deadline for periodic tasks. (not
+[  26pt x    91] always)
+
+───── page 59/69 ─────
+[  44pt x    73] Rate Monotone scheduling (RMS)
+[  28pt x    73] 
+[  28pt x    91] Idea is very simple.
+[  28pt x    73] 
+[  28pt x    91] RMS assigns priorities to tasks based on their periods (T).
+[  28pt x    73] 
+[  28pt x    91] Highest priority task is the one with the shortest period.
+[  28pt x    73] 
+[  28pt x    91] When more than one task is available for execution, the one with
+[  28pt x    91] the shortest period is serviced first.
+[  28pt x    73] 
+[  28pt x    91] Preemptive scheduling algorithm.
+[  28pt x    73] 
+[  28pt x    91]     ‘ ‖
+
+───── page 61/69 ─────
+[  44pt x    73] Rate Monotone scheduling (RMS)
+[  28pt x    73] 
+[  28pt x    91] One measure of the
+[  28pt x   334] effectiveness
+[  28pt x   513] of a periodic scheduling
+[  28pt x    91] algorithm is
+[  28pt x   238] whether it guarantees
+[  28pt x   522] that
+[  28pt x   575] all hard deadlines are
+[  28pt x    91] met.
+
+───── page 62/69 ─────
+[  44pt x    73] Rate Monotone scheduling (RMS)
+[  20pt x    91]  
+[  20pt x   154]  
+[  20pt x   273]  
+[  17pt x   104] 
+[  17pt x   167] 
+[  28pt x    73] 
+[  28pt x   121] 
+[  28pt x   184] 
+[  28pt x   310] is the total processor utilization.
+[  20pt x    91] 𝑻
+[  20pt x   154] 𝑻
+[  20pt x   273] 𝑻
+[  17pt x   104] 
+[  17pt x   167] 
+[  20pt x    91]  
+[  20pt x   154]  
+[  20pt x   267]  
+[  17pt x   104] 
+[  17pt x   167] 
+[  28pt x    73] 
+[  28pt x   127] 
+[  28pt x   240] 
+[  28pt x   328] 
+[  28pt x   345] , means, you can always use a perfect
+[  20pt x    91] 𝑻
+[  20pt x   154] 𝑻
+[  20pt x   267] 𝑻
+[  17pt x   104] 
+[  17pt x   167] 
+[  28pt x    91] scheduling algorithm to schedule them without missing deadline.
+[  28pt x    73] 
+[  28pt x    91] For RMS, it has been shown that upper bound of the total
+[  17pt x   436] 
+[  28pt x    91] processor utilization is
+[  28pt x   419] 
+[  28pt x   481] 
+[  17pt x   429] 
+[  20pt x   298]  
+[  17pt x   311] 
+[  28pt x   239] M
+[  28pt x    73] 
+[  28pt x    91] Therefore, if
+[  28pt x   412] 
+[  28pt x   474] 
+[  28pt x   509] for the given periodic tasks,
+[  20pt x   259] 
+[  20pt x   298] 𝑻
+[  17pt x   311] 
+[  28pt x    91] then RMS does not miss deadlines.
+
+───── page 63/69 ─────
+[  44pt x    73] Rate Monotone scheduling (RMS)
+[  28pt x    73] 
+[  28pt x    91] Earliest deadline scheduling is better than RMS, in fact using EDF
+[  28pt x    91] it is possible to achieve better CPU utilization.
+[  28pt x    73] 
+[  28pt x    91] Nevertheless, RMS is widely used in industrial applications.
+[  24pt x   109] 
+[  24pt x   127] The performance difference is small in practice.
+[  24pt x   109] 
+[  24pt x   127] It can handle a mixture of hard real-time tasks and soft real-time tasks.
+[  24pt x   109] 
+[  24pt x   127] Stability is easier to achieve with RMS.
+[  20pt x   145] 
+[  20pt x   163] When a system cannot meet all deadlines because of overload or transient errors,
+[  20pt x   163] the essential tasks can be given the highest fixed priorities, so their deadlines are
+[  20pt x   163] still met even if less critical tasks miss theirs.
+
+───── page 64/69 ─────
+[  44pt x    73] Priority Inversion
+[  28pt x    73] 
+[  28pt x    91] Can occur in any priority-based preemptive scheduling scheme
+[  28pt x    73] 
+[  28pt x    91] Particularly relevant in the context of real-time scheduling
+[  28pt x    73] 
+[  28pt x    91] Best-known instance involved the Mars Pathfinder mission
+[  28pt x    73] 
+[  28pt x    91] Occurs when circumstances within the system force a higher
+[  28pt x    91] priority task to wait for a lower priority task
+[  19pt x   362] Unbounded Priority Inversion
+[  19pt x   248] A
+[  19pt x   262] The duration of a priority inversion depends not only on
+[  19pt x   262] the time required to handle a shared resource, but also
+[  19pt x   262] on the unpredictable actions of other unrelated tasks
+
+───── page 65/69 ─────
+[  44pt x    73] Mars pathfinder example
+[  26pt x    73] 
+[  26pt x    91] The Mars Pathfinder lander repeatedly reset itself because of priority
+[  26pt x    91] inversion. A low-priority meteorological data task held a mutex
+[  26pt x    91] protecting the shared information bus. The high-priority bus
+[  26pt x    91] management task then blocked on that mutex. While it waited, the
+[  26pt x    91] long-running medium-priority communications task preempted the
+[  26pt x    91] low-priority task, so the mutex was not released. A watchdog timer
+[  26pt x    91] noticed that the bus management task had not run, assumed a fault,
+[  26pt x    91] and reset the entire system, losing data.
+[  26pt x    73] 
+[  26pt x    91] Reference:
+[  26pt x    91] https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pat
+[  26pt x    91] hfinder_short_version.html
+
+───── page 66/69 ─────
+[  44pt x    73] Unbounded priority inversion
+
+───── page 67/69 ─────
+[  44pt x    73] Solution for Priority Inversion ?
+[  28pt x    73] 
+[  28pt x    91] Priority Inheritance
+[  24pt x   109] 
+[  24pt x   127] The basic idea of priority inheritance is that a lower-priority task inherits
+[  24pt x   127] the priority of any higher-priority task pending on a resource they share.
+[  24pt x   127] This priority
+[  28pt x    73] 
+[  28pt x    91] Priority change takes place as soon as the higher-priority task
+[  28pt x    91] blocks on the resource; it should end when the resource is
+[  28pt x    91] released by the lower-priority task.
+
+───── page 68/69 ─────
+[  44pt x    73] Priority Inheritance
+
+───── page 69/69 ─────
+[  44pt x    73] Priority Ceiling
+[  28pt x    73] 
+[  28pt x    91] In the
+[  28pt x   164] priority ceiling
+[  28pt x   353] approach, a priority is associated with each
+[  28pt x    91] resource.
+[  28pt x    73] 
+[  28pt x    91] The priority assigned to a resource is one level higher than the
+[  28pt x    91] priority of its highest-priority user.
+[  28pt x    73] 
+[  28pt x    91] The scheduler then dynamically assigns this priority to any task
+[  28pt x    91] that accesses the resource.
+[  28pt x    73] 
+[  28pt x    91] Once the task finishes with the resource, its priority returns to
+[  28pt x    91] normal.

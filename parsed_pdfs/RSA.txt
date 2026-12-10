@@ -1,0 +1,221 @@
+
+───── page 1/17 ─────
+[  40pt x   429] RSA (AN ASYMMETRIC
+[  40pt x   429] KEY CRYPTOGRAPHY
+[  40pt x   429] ALGORITHM)
+
+───── page 2/17 ─────
+[  28pt x    78] RSA
+[  20pt x    75] •
+[  20pt x    93] An asymmetric key cryptography algorithm
+[  20pt x    75] •
+[  20pt x    93] Developed by Rivest-Shamir-Adleman
+[  20pt x    75] •
+[  20pt x    93] We can use this to share a secret between two parties.
+[  14pt x    79] 2
+
+───── page 3/17 ─────
+[  28pt x    78] WHY?
+[  20pt x    75] •
+[  20pt x    93] We can share a secret with two parties using this technique
+[  20pt x    75] •
+[  20pt x    93] We already looked at Diffie-Hellman algorithm
+[  20pt x    75] •
+[  20pt x    93] There is a special property of this strategy that allows you to
+[  20pt x    93] guarantee the authenticity of the sender as well.
+[  14pt x    79] 3
+
+───── page 4/17 ─────
+[  28pt x    78] ASYMMETRIC KEY CRYPTOGRAPHY VS
+[  28pt x    78] SYMMETRIC KEY CRYPTOGRAPHY
+[  24pt x    75] •
+[  24pt x    93] Symmetric key cryptography
+[  20pt x   115] •
+[  20pt x   142] Each party has possession of a key K
+[  20pt x   115] •
+[  20pt x   142] Key K is used for both encryption and decryption
+[  20pt x   115] •
+[  20pt x   142] Often fast encryption and decryption speeds
+[  20pt x    75] •
+[  20pt x    93] Asymmetric key cryptography
+[  20pt x   111] •
+[  20pt x   138] Uses two keys
+[  20pt x   111] •
+[  20pt x   138] Public key and Private key
+[  20pt x   111] •
+[  20pt x   138] Public key is shared, and private key is kept as a secret.
+[  14pt x    79] 4
+
+───── page 5/17 ─────
+[  28pt x    78] ASYMMETRIC KEY CRYPTOGRAPHY
+[  20pt x    75] •
+[  20pt x    93] Asymmetric key cryptography
+[  20pt x   111] •
+[  20pt x   138] Uses two keys
+[  20pt x   111] •
+[  20pt x   138] Public key and private key
+[  20pt x   111] •
+[  20pt x   138] Public key is shared, and private key is kept as a secret.
+[  20pt x   111] •
+[  20pt x   138] Public key is used to encrypt, and private key is used to
+[  20pt x   138] decrypt.
+[  20pt x   111] •
+[  20pt x   138] Once you encrypt a message using public key, it cannot be
+[  20pt x   138] decrypted again using the same public key.
+[  20pt x   111] •
+[  20pt x   138] Provides two functionalities
+[  20pt x   147] •
+[  20pt x   174] Encryption and Decryption
+[  20pt x   147] •
+[  20pt x   174] Signing and Verification
+[  14pt x    79] 5
+
+───── page 6/17 ─────
+[  28pt x    78] RSA EXAMPLE
+[  20pt x    75] •
+[  20pt x    93] Suppose Alice wants to send a message to Bob
+[  20pt x    75] •
+[  20pt x    93] Bob publishes his public key (e, n) (Ex: (5, 14))
+[  20pt x    75] •
+[  20pt x    93] Bob keeps his private key private (d, n). (Ex: (11, 14))
+[  20pt x    75] •
+[  20pt x    93] Note that public key and private key are a pairs of numbers.
+[  20pt x    75] •
+[  20pt x    93] Let’s try an example on how to encrypt and decrypt
+[  20pt x    75] •
+[  20pt x    93] Also let’s try to see what signing and verification mean.
+[  14pt x    79] 6
+
+───── page 7/17 ─────
+[  28pt x    78] HOW TO CREATE PUBLIC AND PRIVATE KEY
+[  20pt x    75] •
+[  20pt x    93] Note that you cannot just use random values as your private key
+[  20pt x    93] public key pairs.
+[  20pt x    75] •
+[  20pt x    93] There is an algorithm to choose these values.
+[  14pt x    79] 7
+
+───── page 8/17 ─────
+[  28pt x    80] RSA ALGORITHM
+[  20pt x    80] •
+[  14pt x    79] 8
+
+───── page 9/17 ─────
+[  20pt x    75] •
+[  20pt x    93] p = 5
+[  20pt x    75] •
+[  20pt x    93] q = 11
+[  20pt x    75] •
+[  20pt x    93] n = p * q = 5 * 11 = 55
+[  20pt x    75] •
+[  20pt x    93] φ(n) = (p - 1) * (q - 1) = 4 * 10 = 40
+[  20pt x    75] •
+[  20pt x    93] We need e such that gcd(e, φ(n)) = 1.
+[  20pt x   111] •
+[  20pt x   138] Let’s choose, e = 3
+[  20pt x    75] •
+[  20pt x    93] The
+[  20pt x   133] public key
+[  20pt x   235] is
+[  20pt x   260] (e, n) = (3, 55)
+[  20pt x   390] .
+[  20pt x    75] •
+[  20pt x    93] We need d such that:
+[  20pt x   111] •
+[  20pt x   138] (e * d) mod φ(n) = 1
+[  20pt x   111] •
+[  20pt x   138] 3 * d 1 (mod 40)
+[  20pt x   189] ≡
+[  20pt x   111] •
+[  20pt x   138] 3 * 27 = 81
+[  20pt x   111] •
+[  20pt x   138] 81 mod 40 = 1
+[  20pt x    75] •
+[  20pt x    93] The
+[  20pt x   133] private key
+[  20pt x   246] is
+[  20pt x   271] (d, n) = (27, 55)
+[  20pt x   413] .
+[  14pt x    79] 9
+
+───── page 10/17 ─────
+[  28pt x    75] LET’S ENCRYPT AND DECRYPT
+[  20pt x    75] •
+[  14pt x    79] 10
+
+───── page 11/17 ─────
+[  28pt x    80] RSA ALGORITHM
+[  20pt x    80] 1.What is the problem with this?
+[  20pt x   125] 1.Could this strategy guarantee the authenticity of the
+[  20pt x   161] sender?
+[  14pt x    79] 11
+
+───── page 12/17 ─────
+[  16pt x   713] Bob’s
+[  16pt x   713] public
+[  16pt x    29] Alice’s
+[  16pt x   713] key
+[  16pt x    29] public
+[  16pt x    29] key
+[  16pt x   713] Bob’s
+[  16pt x   713] private
+[  16pt x   713] Key
+[  16pt x    23] Alice’s
+[  16pt x    23] private
+[  16pt x    23] Key
+[  18pt x   831] Bob
+[  18pt x   178] Alice
+[  18pt x   460] Mallory
+
+───── page 13/17 ─────
+[  28pt x    80] RSA ALGORITHM
+[  20pt x    80] 1.What is the problem with this?
+[  20pt x   125] 1.Could this strategy guarantee the authenticity of the
+[  20pt x   161] sender?
+[  20pt x   161] 1.No
+[  20pt x    80] 2.Can we add something ensure authenticity?
+[  20pt x    80] 3.How about digitally signing the public key?
+[  20pt x   125] 1.What does this mean?
+[  14pt x    79] 13
+
+───── page 14/17 ─────
+[  28pt x    80] CERTIFICATE AUTHORITIES
+[  20pt x    80] •
+[  20pt x    98] We need an extra step to ensure the authenticity of public keys.
+[  20pt x    80] •
+[  20pt x    98] Certificate authorities are entities in the business of signing
+[  20pt x    98] certificates.
+[  20pt x    80] •
+[  20pt x    98] Certificate authorities sign the public keys of others.
+[  20pt x    80] •
+[  20pt x    98] As long as we have the public key of the certificate authority, we
+[  20pt x    98] can verify the authenticity of the signed public key.
+[  14pt x    79] 14
+
+───── page 15/17 ─────
+[  28pt x    80] CERTIFICATE AUTHORITIES
+[  20pt x    80] •
+[  20pt x    98] There are a few assumption (We = verifier)
+[  20pt x   116] •
+[  20pt x   143] We assume that certificate authorities verified the owner of
+[  20pt x   143] the public key that they signed.
+[  20pt x   116] •
+[  20pt x   143] We assume that we have the correct public key of the
+[  20pt x   143] certificate authority.
+[  20pt x   116] •
+[  20pt x   143] We assume that the private key of the certificate authority is
+[  20pt x   143] not compromised.
+[  20pt x    80] •
+[  20pt x    98] Trusted stores (public keys of certificate authorities are stored)
+[  20pt x   116] •
+[  20pt x   143] OS has a trusted store that contains a set of public keys from
+[  20pt x   143] certificate authorities.
+[  20pt x   116] •
+[  20pt x   143] Some browsers also keep a trusted store.
+[  14pt x    79] 15
+
+───── page 16/17 ─────
+[  10pt x    73] 16
+
+───── page 17/17 ─────
+[  10pt x    73] 17

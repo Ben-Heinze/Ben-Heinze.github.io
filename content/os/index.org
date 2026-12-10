@@ -80,7 +80,14 @@ Description
   - [[file:lectures/2-3-threads/][2.3 Threads and Processes]]
   - [[file:lectures/3-file-management/][3 File Management]]
   - [[file:lectures/handouts/][Handouts]]: Deadlock Avoidance and Detection, Readers/Writers
-- Test 3 
+- [[file:test-3/][Test 3]]: all new material after Test 2, up to and including distributed mutual exclusion
+  - [[file:lectures/4-device-management/][4 Device Management]]
+  - [[file:lectures/5-multiprocessor-and-real-time-scheduling/][5 Multiprocessor, Multicore and Real-Time Scheduling]]
+  - [[file:lectures/6-operating-system-security/][6 Operating System Security]]
+  - [[file:lectures/7-diffie-hellman/][7 Diffie-Hellman Key Exchange]]
+  - [[file:lectures/8-rsa/][8 RSA]]
+  - [[file:lectures/9-distributed-mutual-exclusion/][9 Distributed Mutual Exclusion]]
+  - [[file:test-3/pop-up-tests/][Pop-up Tests 5 to 7]] (answer keys)
 
 ** Homework (20%)
 

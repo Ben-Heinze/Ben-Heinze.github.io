@@ -1,0 +1,541 @@
+
+───── page 1/32 ─────
+[  80pt x    55] DISTRIBUTED
+[  80pt x    55] MUTUAL
+[  80pt x    55] EXCLUSION
+[  28pt x    55] Adiesha Liyana Ralalage
+
+───── page 2/32 ─────
+[  44pt x   163] WHY WE LEARN ABOUT DISTRIBUTED
+[  44pt x   163] MUTUAL EXCLUSION
+[  24pt x   163] 
+[  24pt x   185] Resource Sharing in Distributed Systems
+[  20pt x   196] 
+[  20pt x   217] In a distributed system, multiple processes on different machines may need to
+[  20pt x   217] access a shared resource, such as a file, database, or printer, at the same time
+[  24pt x   163] 
+[  24pt x   185] Avoiding Data Corruption and Conflicts
+[  20pt x   196] 
+[  20pt x   217] Without mutual exclusion, simultaneous access to a shared resource could lead to
+[  20pt x   217] data corruption or inconsistency.
+[  24pt x   163] 
+[  24pt x   185] Fault Tolerance and Scalability
+[  20pt x   196] 
+[  20pt x   217] Fault tolerance is a desirable property of distributed mutual exclusion algorithms.
+[  20pt x   217] However, not all distributed mutual exclusion algorithms tolerate node or
+[  20pt x   217] communication failures.
+
+───── page 3/32 ─────
+[  44pt x   163] MUTUAL EXCLUSION SUPPORT MUST
+[  44pt x   163] MEET FOLLOWING REQUIREMENT
+[  22pt x   163] 
+[  22pt x   185] When mutual exclusion is enforced: Only one process at a time is allowed into
+[  22pt x   185] its critical section, among all processes that have critical sections for the same
+[  22pt x   185] resource or shared object.
+[  22pt x   163] 
+[  22pt x   185] A process that halts in its noncritical section must do so without interfering
+[  22pt x   185] with other processes.
+[  22pt x   163] 
+[  22pt x   185] It must not be possible for a process requiring access to a critical section to be
+[  22pt x   185] delayed indefinitely: no deadlock or starvation.
+[  22pt x   163] 
+[  22pt x   185] If the critical section is unoccupied and processes are requesting entry, the
+[  22pt x   185] algorithm must eventually allow one of the requesting processes to enter.
+[  22pt x   163] 
+[  22pt x   185] No assumptions are made about relative process speeds or number of
+[  22pt x   185] processors. (ME algorithm should not be dependent on the speed of nodes)
+[  22pt x   163] 
+[  22pt x   185] A process remains inside its critical section for a finite time only.
+
+───── page 5/32 ─────
+[  44pt x   163] CENTRALIZED ALGORITHM FOR M.E.
+[  24pt x   163] 
+[  24pt x   185] one node is designated as the control node and controls access to all
+[  24pt x   185] shared objects.
+[  24pt x   163] 
+[  24pt x   185] When any process requires access to a critical resource, it issues a
+[  24pt x   185] Request to its local resource-controlling process.
+[  24pt x   163] 
+[  24pt x   185] This process, in turn, sends a
+[  24pt x   470] Request
+[  24pt x   556] message to the control node,
+[  24pt x   185] which returns a Reply (
+[  24pt x   408] permission
+[  24pt x   518] ) message when the shared object
+[  24pt x   185] becomes available.
+[  24pt x   163] 
+[  24pt x   185] When a process has finished with a resource, a
+[  24pt x   646] Release
+[  24pt x   728] message is sent
+[  24pt x   185] to the control node.
+
+───── page 6/32 ─────
+[  44pt x   163] KEY PROPERTIES
+[  24pt x   163] 
+[  24pt x   185] Only the control node makes resource-allocation decisions.
+[  24pt x   163] 
+[  24pt x   185] All necessary information is concentrated in the control node, including
+[  24pt x   185] the identity and location of all resources and the allocation status of
+[  24pt x   185] each resource.
+
+───── page 7/32 ─────
+[  44pt x   163] CENTRALIZED ALGORITHM
+[  24pt x   163] 
+[  24pt x   185] Straightforward
+[  24pt x   163] 
+[  24pt x   185] The control node will not satisfy a request for a resource until that
+[  24pt x   185] resource has been released.
+[  24pt x   163] 
+[  24pt x   185] Drawbacks
+[  20pt x   196] 
+[  20pt x   217] Single point of failure.
+[  20pt x   196] 
+[  20pt x   217] Control node becomes a bottleneck.
+
+───── page 8/32 ─────
+[  44pt x   163] CAN WE IMPROVE?
+[  24pt x   163] 
+[  24pt x   185] What if distribute the responsibility to all the nodes in the system?
+[  24pt x   163] 
+[  24pt x   190] Then it would be a distributed algorithm.
+
+───── page 9/32 ─────
+[  44pt x   163] DISTRIBUTED ALGORITHM FOR M.E
+[  22pt x   111] 
+[  22pt x   133] A fully distributed algorithm is characterized by following properties
+[  19pt x   144] 
+[  19pt x   165] All nodes have roughly
+[  19pt x   344] equal amount of information.
+[  19pt x   582] (cannot expect some nodes to have extra
+[  19pt x   165] information)
+[  19pt x   144] 
+[  19pt x   165] Each node
+[  19pt x   249] has only some local information of the system.
+[  17pt x   172] 
+[  17pt x   190] There is generally no instantaneous, perfectly consistent global view.
+[  19pt x   144] 
+[  19pt x   165] All nodes bear
+[  19pt x   280] equal responsibility for the final decision.
+[  19pt x   610] (no special privileges)
+[  17pt x   172] 
+[  17pt x   190] All nodes participate equally in reaching the final decision; there are no special coordinator or leader nodes
+[  17pt x   190] with extra privileges.
+[  19pt x   144] 
+[  19pt x   165] All nodes
+[  19pt x   240] expand roughly equal effort in making a final decision.
+[  17pt x   172] 
+[  17pt x   190] Each node performs a comparable amount of computation and communication effort in achieving
+[  17pt x   190] consensus or a global outcome.
+[  19pt x   144] 
+[  19pt x   165] Failure of a node does not make the system collapse.
+[  19pt x   576] (more resilient to node failures)
+[  17pt x   172] 
+[  17pt x   190] The failure or removal of one or a few nodes does not cause system-wide collapse. The algorithm continues
+[  17pt x   190] to function correctly with reduced capacity.
+[  19pt x   144] 
+[  19pt x   165] There is
+[  19pt x   230] no systemwide common clock
+[  19pt x   471] for the whole system. (coordination happens using
+[  19pt x   165] messages)
+[  17pt x   172] 
+[  17pt x   190] It is impossible to maintain a centralized system-wide clock and synchronize all local clocks.
+[  17pt x   172] 
+[  17pt x   190] There will be a drift among various local clocks.
+
+───── page 10/32 ─────
+[  44pt x   163] DISTRIBUTED ALGORITHM FOR M.E.
+[  24pt x   163] 
+[  24pt x   185] It is the delay in communication, coupled with the lack of a common
+[  24pt x   185] clock, that makes it much more difficult to develop mutual exclusion
+[  24pt x   185] mechanisms in a distributed system compared to a centralized system.
+[  24pt x   163] 
+[  24pt x   185] Before looking at a distributed algorithm for M.E. we need to look at an
+[  24pt x   185] approach to overcoming the clock inconsistency problem.
+[  24pt x   163] 
+[  24pt x   185] Why?
+[  20pt x   196] 
+[  20pt x   217] Difficulty in Determining Event Order.
+[  20pt x   196] 
+[  20pt x   217] Potential for Conflicting Access Requests.
+[  20pt x   196] 
+[  20pt x   217] Difficulty in Achieving Fairness.
+
+───── page 11/32 ─────
+[  44pt x   163] ORDERING OF EVENT IN A DISTRIBUTED
+[  44pt x   163] SYSTEM
+[  24pt x   163] 
+[  24pt x   185] We would like to be able to say that an event
+[  24pt x   627] a
+[  24pt x   645] at system
+[  24pt x   743] i
+[  24pt x   754] occurred
+[  24pt x   185] before (or after) event
+[  24pt x   408] b
+[  24pt x   426] at system
+[  24pt x   523] j
+[  24pt x   529] , and we would like to be able to
+[  24pt x   185] arrive consistently at this conclusion at all systems in the network.
+[  24pt x   163] 
+[  24pt x   185] Unfortunately
+[  20pt x   196] 
+[  20pt x   217] There may be a delay between the actual occurrence of an event and the time
+[  20pt x   217] that it is observed on some other system.
+[  20pt x   196] 
+[  20pt x   217] The lack of synchronization leads to a variance in clock readings on different
+[  20pt x   217] systems.
+
+───── page 12/32 ─────
+[  44pt x   163] LAMPORTTIMESTAMPS
+[  24pt x   163] 
+[  24pt x   185] Orders events in a distributed system without using system clocks.
+[  24pt x   163] 
+[  24pt x   185] Some definitions
+[  20pt x   196] 
+[  20pt x   217] Event: Actions that occur at local system. (Ex: Process entering critical section)
+[  20pt x   196] 
+[  20pt x   217] A message is sent with each event.
+[  24pt x   163] 
+[  24pt x   185] Each system
+[  24pt x   311]  
+[  24pt x   326] maintains a local counter .
+[  16pt x   596]  
+[  24pt x   163] 
+[  24pt x   185] When a system transmits a message, it increments the counter by 1,
+[  24pt x   185] then the message is sent in the form of
+[  24pt x   575]  
+[  18pt x   636]  
+
+───── page 14/32 ─────
+[  44pt x   163] LAMPORTTIMESTAMPS
+[  24pt x   163] 
+[  24pt x   185] Ordering of the events is determined by the following rules.
+[  24pt x   163] 
+[  24pt x   185] For a message x from site iand a message y from site j, x is said to
+[  24pt x   185] precede y if one of the following conditions hold:
+[  20pt x   196] 
+[  20pt x   217] If T< T
+[  13pt x   243] i
+[  13pt x   276] j
+[  20pt x   196] 
+[  20pt x   217] If T= Tand i< j
+[  13pt x   243] i
+[  13pt x   276] j
+[  24pt x   163] 
+[  24pt x   185] Two messages with the same timestamp are ordered by the numbers
+[  24pt x   185] of their sites.
+
+───── page 16/32 ─────
+[  44pt x   163] LAMPORTTIMESTAMPS
+[  24pt x   163] 
+[  24pt x   185] Note the ordering imposed by this scheme does not necessarily
+[  24pt x   185] correspond to the actual time sequence.
+[  24pt x   163] 
+[  24pt x   185] For the algorithms based on this timestamping scheme, it is not
+[  24pt x   185] important which event actually happenedfirst. It is only important
+[  24pt x   185] that all processes that implement the algorithm agree on the ordering
+[  24pt x   185] that is imposed on the events.
+
+───── page 17/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE
+[  24pt x   163] 
+[  24pt x   185] First version (proposed by Lamport)
+[  24pt x   163] 
+[  24pt x   185]   rs  tr   t Bs
+
+───── page 18/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE (V1)
+[  22pt x   163] 1.A distributed system consists of N nodes, uniquely numbered from 1 to N.
+[  22pt x   163] 2.Each node contains one process that makes requests for mutually exclusive
+[  22pt x   199] access to resources on behalf of other processes; this process also serves as
+[  22pt x   199] an arbitrator to resolve incoming requests from other nodes that overlap in
+[  22pt x   199] time.
+[  22pt x   163] 3.Messages sent from one process to another are received in the same order
+[  22pt x   199] in which they are sent.
+[  19pt x   196] 
+[  19pt x   217] This can be ensured by using reliable transport protocol, e.g., TCP.
+[  22pt x   163] 4.Every message is correctly delivered to its destination in a finite amount of
+[  22pt x   199] time.
+[  22pt x   163] 5.The network is fully connected; this means that every process can send
+[  22pt x   199] messages directly to every other process.
+[  22pt x   163] 6.For simplicity, we assume that there is only one global resource that is
+[  22pt x   199] shared among nodes, but this can be easily generalized for multiple
+[  22pt x   199] resources.
+
+───── page 19/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE (V1)
+[  24pt x   163] 
+[  24pt x   185] Each node keeps an array (queue) q. At any time, q[j] in the local array
+[  24pt x   185] contains a message from P.
+[  16pt x   443] j
+
+───── page 20/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE (V1)
+[  22pt x   163] 
+[  22pt x   185] Assumptions 3 and 4 can be realized using a reliable transport protocol, such
+[  22pt x   185] as TCP.
+[  22pt x   163] 
+[  22pt x   185] The algorithm attempts to generalize an algorithm that would work in a
+[  22pt x   185] straightforward manner in a centralized system.
+[  22pt x   163] 
+[  22pt x   185] If a single central process managed the resource, it could queue incoming
+[  22pt x   185] requests and grant requests in a first-in-first-out manner.
+[  22pt x   163] 
+[  22pt x   185] To achieve this same algorithm in a distributed system, all ofthe sites must
+[  22pt x   185] have a copy of the same queue. Timestamping can be used to assure that all
+[  22pt x   185] sites agree on the order in which resource requests are to be granted.
+[  22pt x   163] 
+[  22pt x   185] before a process makes a decisionbased on its own queue, it must have
+[  22pt x   185] received a message from all other sites. (why?)
+
+───── page 21/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE (V1)
+[  24pt x   163] 
+[  24pt x   185] Three types of messages are used:
+[  24pt x   163] 
+[  24pt x   185]  𝑡M
+[  24pt x   337] : A request for access to a resource is made by P.
+[  18pt x   302] 
+[  16pt x   804] i
+[  24pt x   163] 
+[  24pt x   185]  
+[  24pt x   313] : Pgrants access to a resource under its control.
+[  18pt x   275] 
+[  16pt x   337] j
+[  24pt x   163] 
+[  24pt x   185]    
+[  24pt x   344] : Preleases a resource previously allocated to it.
+[  18pt x   299] 
+[  16pt x   368] k
+[  24pt x   163] 
+[  24pt x   185]   t    s t  tr s B 
+[  24pt x   185] (basically, one shared resource)
+
+───── page 23/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE (V1)
+[  24pt x   163] 
+[  24pt x   185] Conclusion of this algorithm
+[  20pt x   196] 
+[  20pt x   217] Mutual exclusion is enforced. (Requests for entry is handled according to the
+[  20pt x   217] ordering of the messages imposed by timestamping)
+[  20pt x   196] 
+[  20pt x   217] The algorithm is fair, i.e., requests are granted according to their timestamp
+[  20pt x   217] ordering.
+[  20pt x   196] 
+[  20pt x   217] Deadlock free.
+[  18pt x   224] 
+[  18pt x   242] Because the timestamp ordering is consistently maintained at all sites, deadlock cannot
+[  18pt x   242] occur.
+[  20pt x   196] 
+[  20pt x   217] Starvation free.
+[  18pt x   224] 
+[  18pt x   242] Once Pi has completed its critical section, it transmits the
+[  18pt x   664] Release
+[  18pt x   726] message
+[  24pt x   163] 
+[  24pt x   185] Number of messages required to complete critical-section invocation?
+[  20pt x   196] 
+[  20pt x   217] 
+[  20pt x   290] 1
+
+───── page 24/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE (V1)
+[  24pt x   163] 
+[  24pt x   185] Disadvantages?
+[  20pt x   196] 
+[  20pt x   217] High message complexity.
+[  20pt x   196] 
+[  20pt x   217] Blocking on a single process.
+[  18pt x   224] 
+[  18pt x   242] A process cannot enter the critical section until it receives REPLY messages from all
+[  18pt x   242] other processes.
+[  18pt x   224] 
+[  18pt x   242] If one process fails or is very slow, the requesting process gets blocked, even if others
+[  18pt x   242] are free.
+[  20pt x   196] 
+[  20pt x   217] No fault tolerance.
+[  18pt x   224] 
+[  18pt x   242]  r       Cr 
+[  16pt x   246] 
+[  16pt x   260] If a process holding a delayed REPLY crashes, requests may wait indefinitely.
+[  18pt x   224] 
+[  18pt x   242] Requires additional mechanisms (like timeout or failure detection) to handle failures.
+
+───── page 25/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE (V2)
+[  24pt x   163] 
+[  24pt x   185] A refinement of the Lamportalgorithm.
+[  24pt x   163] 
+[  24pt x   185] same as before, except that we do not necessarily require that
+[  24pt x   185] messages sent from a process are received in the same order.
+[  24pt x   163] 
+[  24pt x   185] It seeks to optimize the original algorithm by eliminating Release
+[  24pt x   185] messages.
+[  24pt x   163] 
+[  24pt x   185] Improvement regarding the message complexity.
+
+───── page 26/32 ─────
+[  22pt x   163] 1.When Prequires access to a resource, it issues a request (Request, T, i),
+[  15pt x   269] i
+[  15pt x   810] i
+[  22pt x   199] timestamped with the current local clock value. It puts this message in its
+[  22pt x   199] own array at q[i] and sends the message to all other processes.
+[  22pt x   163] 2.When Preceives (Request, T, i), it obeys the following rules:
+[  15pt x   269] j
+[  15pt x   456] i
+[  19pt x   196] a.If Pis currently in its critical section, it defers sending a Reply message (see Rule 4,
+[  13pt x   256] j
+[  19pt x   232] which follows)
+[  19pt x   196] b.If Pis not waiting to enter its critical section (has not issued a Request that is still
+[  13pt x   256] j
+[  19pt x   232] outstanding), it transmits (Reply, T, j) to P.
+[  13pt x   495] j
+[  13pt x   552] i
+[  19pt x   196] c.If Pis waiting to enter its critical section and if the incoming message follows P's
+[  13pt x   256] j
+[  13pt x   837] j
+[  19pt x   232] request, then it puts this message in its own array at q[i] and defers sending a Reply
+[  19pt x   232] message.
+[  19pt x   196] d.If Pis waiting to enter its critical section and if the incoming message Precedes P's
+[  13pt x   256] j
+[  13pt x   853] j
+[  19pt x   232] request, then it puts this message in its own array at q[i] and transmits (Reply, T, j) to
+[  13pt x   844] j
+[  19pt x   232] P.
+[  13pt x   241] i
+[  22pt x   163] 3.Pcan access a resource (enter its critical section) when it has received a
+[  15pt x   211] i
+[  22pt x   199] Reply message from all other processes.
+[  22pt x   163] 4.When Pleaves its critical section, it releases the resource by sending a Reply
+[  15pt x   269] i
+[  22pt x   199] message to each pending Request.
+
+───── page 28/32 ─────
+[  44pt x   163] DISTRIBUTED QUEUE (V2)
+[  24pt x   163] 
+[  24pt x   185] Number of messages required?
+[  20pt x   196] 
+[  20pt x   222] 2
+[  20pt x   295] 1
+[  24pt x   163] 
+[  24pt x   185] The use of timestamping in this algorithm enforces mutual exclusion.
+[  24pt x   163] 
+[  24pt x   185] Avoids deadlock.
+[  20pt x   196] 
+[  20pt x   217] This situation cannot arise, because a decision to defer a Reply is based on a
+[  20pt x   217] relation that orders Requests.
+[  24pt x   163] 
+[  24pt x   185] Starvation is avoided since requests are ordered.
+[  20pt x   196] 
+[  20pt x   217] Starvation is also avoided because Requests are ordered
+
+───── page 29/32 ─────
+[  44pt x   163] SOME FAMOUS DISTRIBUTED
+[  44pt x   163] ALGORITHMS
+[  24pt x   163] 
+[  24pt x   185] For Leadership election
+[  20pt x   196] 
+[  20pt x   217] Bully Algorithm
+[  20pt x   196] 
+[  20pt x   217] Assumptions
+[  18pt x   224] 
+[  18pt x   242] Each process has a unique ID known to all members.
+[  18pt x   224] 
+[  18pt x   242] Any process may fail at any time.
+[  18pt x   224] 
+[  18pt x   242] Crash Detection: Nodes can detect failures, either through timeouts or lack of response.
+[  18pt x   224] 
+[  18pt x   242] Communication: Nodes can send messages to each other in the network.
+[  18pt x   224] 
+[  18pt x   242] Synchronous Network: Responses to messages are expected within a certain timeframe.
+
+───── page 30/32 ─────
+[  44pt x   163] BULLY ALGORITHM
+[  24pt x   163] 
+[  24pt x   185] Basic idea of this algorithm is that node with the highest ID should be
+[  24pt x   185] the leader.
+[  24pt x   163] 
+[  24pt x   185] All processes do the following
+[  20pt x   196] 
+[  20pt x   217] Node p notices there is no reply from the coordinator .
+[  20pt x   196] 
+[  20pt x   217] P sends an
+[  20pt x   308] elect
+[  20pt x   352] message to all nodes with higher IDs.
+[  20pt x   196] 
+[  20pt x   217] If there is any reply, then P exits.
+[  20pt x   196] 
+[  20pt x   217] If there is no reply, then P wins. obtains any state needed to function as a leader,
+[  20pt x   217] then sends a
+[  20pt x   325] coordinator
+[  20pt x   426] message to all processes.
+[  20pt x   196] 
+[  20pt x   217] On receipt of an elect message a process must both reply to the sender and start
+[  20pt x   217] an election if it is not already holding one
+
+───── page 31/32 ─────
+[  44pt x   163] A RING-BASED ELECTION ALGORITHM
+[  19pt x   163] 
+[  19pt x   185] Assumptions
+[  16pt x   196] 
+[  16pt x   217] Ring Topology: Nodes (or processes) are arranged in a logical ring where each node knows only its
+[  16pt x   217] immediate neighbors (the next node in the ring).
+[  16pt x   196] 
+[  16pt x   217] Unique IDs: Each node has a unique identifier (ID), typically a number.
+[  16pt x   196] 
+[  16pt x   217] Communication: Each node can send messages to its immediate neighbor in a unidirectional or
+[  16pt x   217] bidirectional manner.
+[  16pt x   196] 
+[  16pt x   217] Failures: The algorithm can handle node failures but may need reconfiguration if a node in the ring fails
+[  16pt x   217] during the election process.
+[  19pt x   163] 
+[  19pt x   185] All processes do the following
+[  16pt x   196] 
+[  16pt x   217] P notices the coordinator is not functioning.
+[  16pt x   196] 
+[  16pt x   217] P sends an
+[  16pt x   290] elect
+[  16pt x   325] message containing its own ID to the next process in the ring.
+[  16pt x   196] 
+[  16pt x   217] On receipt of an
+[  16pt x   326] elect
+[  16pt x   361] message
+[  14pt x   224] 
+[  14pt x   242] When
+[  14pt x   280]  r D 
+[  14pt x   375] is not in the list of IDs of the elect message, we do the following
+[  12pt x   246] 
+[  12pt x   260] t rC D B  s
+[  12pt x   376] higherthan the largest ID in the list;
+[  12pt x   553] add
+[  12pt x   575] the receivers node id to the messageand send it to the next
+[  12pt x   260] node.
+[  12pt x   246] 
+[  12pt x   260] t rC D B  s
+[  12pt x   376] lowerthan the largest ID in the list;forward the message without changing anything.
+[  14pt x   224] 
+[  14pt x   242] Whenthe
+[  14pt x   302] r D  s B  s     
+[  14pt x   602] , (the message has been around the ring)send a
+[  14pt x   242] message (coordinator, highest ID in the message) around the ring.
+
+───── page 32/32 ─────
+[  24pt x   162] 
+[  24pt x   184] Imagine a ring of nodes with unique IDs: 1, 3, 7, 5, and 2, arranged in a
+[  24pt x   184] r B     !Ct B  
+[  24pt x   162] 
+[  24pt x   184] Node 3 detects that the leader is down and initiates the election. It
+[  24pt x   184] sends an election message with ID 3.
+[  24pt x   162] 
+[  24pt x   184] Node 7 receives the message, sees that its ID (7) is higher, replaces the
+[  24pt x   184] ID in the message with 7, and forwards it.
+[  24pt x   162] 
+[  24pt x   184] Node 5 receives the message, but its ID is lower than 7, so it forwards it
+[  24pt x   184] unchanged.
+[  24pt x   162] 
+[  24pt x   184] Node 2 and Node 1 also forward it unchanged, as their IDs are lower.
+[  24pt x   162] 
+[  24pt x   184] The message returns to Node 3 with ID 7, so Node 3 declares Node 7 as
+[  24pt x   184] the leader and sends a coordinator message with ID 7 around the ring.
+[  24pt x   162] 
+[  24pt x   184] All nodes receive the coordinator message, update their leader to Node
+[  24pt x   184] 7, and the election is complete.

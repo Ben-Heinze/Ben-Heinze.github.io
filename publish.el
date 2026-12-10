@@ -1384,7 +1384,7 @@ pages in it. Deleting is safe here precisely because this only runs when
         ;; Images, PDFs and CSV data under content/ are copied as-is
         ("wiki-assets"
          :base-directory "content/"
-         :base-extension "png\\|jpg\\|jpeg\\|gif\\|svg\\|pdf\\|mp4\\|webm\\|csv"
+         :base-extension "png\\|jpg\\|jpeg\\|gif\\|svg\\|pdf\\|pptx\\|mp4\\|webm\\|csv"
          :publishing-directory "public/"
          :recursive t
          :exclude ,wiki-private-exclude

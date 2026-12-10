@@ -1,0 +1,77 @@
+#+TITLE: Test 3
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-09
+#+TAGS: operating-systems
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Everything for Test 3: all material after [[file:../test-2/][Test 2]], up to and including
+distributed mutual exclusion.
+
+Self-test on the [[file:practice-test/][Practice Test]], which draws from the [[file:question-bank/][Question Bank]]
+(353 questions across six units). The calculation questions are modeled on the
+[[file:pop-up-tests/][Pop-up Tests]].
+
+*To print*: [[file:cheat-sheet.pdf][Cheat Sheet (PDF)]]: one letter sheet, front and back, with the four
+calculation recipes worked on the professor's pop-up numbers. (Source:
+=cheat-sheet.html= in this folder; re-print it from a browser after editing.)
+
+* Test logistics
+
+- *Cheat sheet*: one letter-sized sheet.
+- {{{hl(red,Bring a calculator)}}}: there are calculation-based questions.
+- The professor's advice: understand the underlying concepts rather than memorizing
+  formulas and definitions; review the lecture notes, revisit the in-class examples,
+  and practice the calculation questions. The topic list is a guide, not exhaustive.
+
+* Coverage
+
+| Area                            | Notes                                                                                                   |
+|---------------------------------+---------------------------------------------------------------------------------------------------------|
+| Device Management               | [[file:../lectures/4-device-management/][4 Device Management]]                                           |
+| Multiprocessor Scheduling       | [[file:../lectures/5-multiprocessor-and-real-time-scheduling/][5 Multiprocessor, Multicore and Real-Time Scheduling]] |
+| Real-Time Scheduling            | [[file:../lectures/5-multiprocessor-and-real-time-scheduling/][5 Multiprocessor, Multicore and Real-Time Scheduling]] |
+| Operating Systems Security      | [[file:../lectures/6-operating-system-security/][6 Operating System Security]], [[file:../lectures/7-diffie-hellman/][7 Diffie-Hellman Key Exchange]], [[file:../lectures/8-rsa/][8 RSA]] |
+| Distributed Mutual Exclusion    | [[file:../lectures/9-distributed-mutual-exclusion/][9 Distributed Mutual Exclusion]]                     |
+
+* Key topics to review (from the announcement)
+
+** Device Management
+- Different types of I/O techniques.
+- Different types of I/O buffering techniques and their advantages and disadvantages.
+- Disk scheduling algorithms.
+
+** Multiprocessor and Real-Time Scheduling
+- Different types of multiprocessor scheduling algorithms and their advantages and disadvantages.
+- Real-time tasks and their characteristics.
+- Real-time scheduling algorithms.
+- Priority inversion and the mechanisms used to prevent or mitigate it.
+
+** Operating Systems Security
+- Review the operating systems security lecture notes.
+- Different types of intruders.
+- Different types of access control (DAC, RBAC, MAC, and ABAC), including their
+  similarities and differences.
+- Buffer overflow, how it occurs, and how it can be prevented.
+- Public-key cryptography and Diffie-Hellman key exchange.
+
+** Distributed Mutual Exclusion
+- Review the concepts and algorithms discussed in class related to distributed
+  mutual exclusion.
+
+* Calculation-based questions
+
+| Topic                                   | "Similar to"                                 | Worked key                                                             |
+|-----------------------------------------+----------------------------------------------+------------------------------------------------------------------------|
+| Disk scheduling algorithms              | the pop-up test question                     | [[file:pop-up-tests/][Pop-up Test 5]]                                   |
+| Rate Monotonic Scheduling (RMS)         | the pop-up test question                     | [[file:pop-up-tests/][Pop-up Test 7]]                                   |
+| Public-key cryptography (RSA)           | calculations with public and private keys    | [[file:pop-up-tests/][Pop-up Test 6]], [[file:../lectures/8-rsa/][8 RSA]] |
+| Diffie-Hellman key exchange             | generating a shared secret key               | [[file:pop-up-tests/][Pop-up Test 6]], [[file:../lectures/7-diffie-hellman/][7 Diffie-Hellman Key Exchange]] |

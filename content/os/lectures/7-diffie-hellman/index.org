@@ -1,0 +1,392 @@
+#+TITLE: 7 Diffie-Hellman Key Exchange
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-09
+#+TAGS: operating-systems, security, cryptography, diffie-hellman, key-exchange, modular-exponentiation, discrete-logarithm
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Slides: [[file:Diffie-Hellman.pdf][How to Share a Secret? Diffie-Hellman (PDF)]] ([[file:Diffie-Hellman.pptx][PPTX]]): Adiesha Liyana Ralalage
+
+How can two parties end up with the same secret key when everything they send
+can be read by an adversary? This lecture builds up to the Diffie-Hellman key
+exchange: a failed attempt with addition first, then the real thing with modular
+exponentiation.
+
+* Why Does Sharing Secrets Matter for OS?
+1. Secure network communication (TLS/SSL, SSH, VPNs)
+2. Package management & software updates
+3. Authentication & login
+4. And many more...
+
+* Prerequisite
+
+** Goals of cryptography
+| Goal            | Meaning                                                                          |
+| Confidentiality | Eavesdroppers should not be able to read the contents                            |
+| Integrity       | The recipient should be able to verify that the message was received correctly   |
+| Authentication  | The recipient should be able to verify the identity of the sender                |
+
+** Symmetric key cryptography
+- *Symmetric key cryptography* is a type of encryption where the
+  {{{hl(green,same key)}}} is used for both *encryption* and *decryption* of
+  information.
+
+** Hash functions
+- A *hash function* turns input of any size into a short, fixed-size value (the
+  "hash"). It is easy to compute but practically impossible to reverse, and
+  changing the input even slightly gives a completely different hash.
+
+* A Hypothetical Problem
+
+#+CAPTION: Alice and Bob exchange messages (the envelope) over a channel with Mallory, the adversary, in the middle
+#+ATTR_HTML: :width 600px :alt Alice and Bob connected by a two-way arrow with an envelope next to Alice and Mallory the pirate below the arrow
+[[file:alice-bob-mallory-scenario.png]]
+
+- Alice and Bob want to communicate with each other.
+- However, there is an {{{hl(red,adversary in the middle)}}} (Mallory).
+- Goal: Alice and Bob want to communicate *securely*.
+- Assume the message can be intercepted by the adversary.
+- What are their possible options?
+
+Note: in the PPTX the envelope is animated along motion paths; the PDF only
+shows its starting position next to Alice.
+
+** Options?
+- Encrypt the communications using a shared secret?
+- *Symmetric key cryptography*
+  - The adversary can look at the message but cannot decrypt it
+  - Both parties need to know the secret
+- What if the messages are tampered with by a nefarious party?
+  - *Hashing* (send the encrypted hash of the message along with the encrypted
+    message)
+- What if they did not have a shared secret?
+  - We need a better approach
+  - {{{hl(yellow,How can we share a secret that we have not agreed upon?)}}}
+
+* Diffie-Hellman Key Exchange: The Idea
+- We saw that you cannot just pick a secret and send it to the other party.
+- What if Alice and Bob pick *separate secrets*, then find a way to *combine*
+  them to create a *common secret* (without sharing the original secrets)?
+- Let's try the following strategy.
+
+* An Example Idea: Addition (Broken)
+
+** The strategy
+- Alice and Bob agree upon a number (ex: 20).
+- This is *public*.
+- Alice and Bob each pick secrets for themselves (they do not share them with
+  each other):
+  - $S_A = 15 =$ Alice's secret
+  - $S_B = 8 =$ Bob's secret
+- Then Alice and Bob calculate the following:
+  - Alice's shared value $= S_A + 20 = 35$
+  - Bob's shared value $= S_B + 20 = 28$
+- Then they share this value with each other.
+- Then both Alice and Bob add their secrets to the shared value they received:
+  - Generated shared secret by Alice $= 28 + S_A = 43$
+  - Generated shared secret by Bob $= 35 + S_B = 43$
+- They both generate the same value.
+  - The reason is that addition is *commutative and associative*:
+    \[ A + B = B + A, \qquad (A + B) + C = A + (B + C) \]
+  - The order in which you add does not matter.
+
+| Value                   | Alice                 | Bob                  | Public? |
+| Agreed number           | 20                    | 20                   | Yes     |
+| Own secret              | $S_A = 15$            | $S_B = 8$            | No      |
+| Shared value (sent)     | $15 + 20 = 35$        | $8 + 20 = 28$        | Yes     |
+| Generated shared secret | $28 + 15 = 43$        | $35 + 8 = 43$        | No      |
+
+(The table is my own layout of the numbers on the slides.)
+
+** Why it fails
+- {{{hl(red,However\, Mallory can break this)}}}: she knows the public number 20
+  and sees both shared values, so she just subtracts.
+  - $28 - 20 = S_B = 8$
+  - $35 - 20 = S_A = 15$
+- This does not work because the addition operation is {{{hl(red,inverted easily)}}}.
+
+** A better operation: modular exponentiation
+- What if we have a better operation?
+  - *Modular exponentiation*
+  - {{{hl(green,Easy to calculate)}}}
+  - {{{hl(green,Difficult to invert)}}}
+- $Base = x,\ Exponent = y,\ modulus = z$
+- Calculate
+  \[ X^{Y} \bmod Z \]
+
+Note: the slide defines the names in lowercase ($x, y, z$) and then writes the
+expression in uppercase ($X^Y \bmod Z$); they are the same quantities. Later
+slides mix $X$ (base) with lowercase $z$ (modulus).
+
+** The discrete logarithm problem
+- Given the base, the modulus and a value:
+  \[ X^{?} \bmod z = k, \quad \text{find } ? \]
+  - This is difficult.
+  - No known efficient algorithm on ordinary (classical) computers.
+  - This is called the {{{hl(yellow,discrete logarithm problem)}}}.
+
+* Diffie-Hellman Key Exchange
+
+** Let's put them together
+1. Alice and Bob agree on a *base* and *modulus* value $(x, z)$.
+   - Ex: $(2, 19)$
+   - This is {{{hl(yellow,publicly shared)}}}.
+   - Mallory can intercept and use it.
+2. Then Alice and Bob generate their own *secrets* but keep them to themselves:
+   - $S_A,\ S_B$
+   - Ex: $8,\ 15$
+3. Then each generates a value to share:
+   \[ X^{S_A} \bmod z, \qquad X^{S_B} \bmod z \]
+   - And they share these values with each other.
+4. Then Alice does the following:
+   \[ \left( X^{S_B} \bmod z \right)^{S_A} \bmod z = \text{shared secret } S \]
+5. Then Bob does the following:
+   \[ \left( X^{S_A} \bmod z \right)^{S_B} \bmod z = \text{shared secret } S \]
+6. This generates the {{{hl(green,same value)}}}.
+7. This generated value is used as the *shared secret*.
+8. But it is extremely hard for Mallory to find $S_A$ or $S_B$, without which
+   there is no efficient way to generate the shared secret.
+
+Note: slide 12 lists the secrets as "$S_A, S_B$" then "Ex: 8, 15", so here
+$S_A = 8$ and $S_B = 15$. That is the reverse of the addition example
+($S_A = 15$, $S_B = 8$). It makes no difference to the shared secret, only to
+who sends which value.
+
+*Not on the slides (the slides give the parameters but never finish the numbers):*
+with $(x, z) = (2, 19)$, $S_A = 8$, $S_B = 15$:
+
+| Step                    | Alice                          | Bob                             |
+| Secret                  | $S_A = 8$                      | $S_B = 15$                      |
+| Shared value (sent)     | $2^{8} \bmod 19 = 9$           | $2^{15} \bmod 19 = 12$          |
+| Shared secret           | $12^{8} \bmod 19 = 11$         | $9^{15} \bmod 19 = 11$          |
+
+{{{hl(green,Shared secret S = 11.)}}} The full hand calculation is in the
+[[*Not on the slides: step-by-step recipe and practice][last section]].
+
+** Key points
+- *Modulus*
+  - Should be a {{{hl(yellow,large number)}}}
+  - Needs to be a {{{hl(yellow,prime)}}}, at least 2048 bits (about 617 decimal
+    digits) in current practice
+- *Base*
+  - Does not need to be a large number
+  - However, it must be able to {{{hl(yellow,generate all the possible remainder
+    values)}}} for the given modulus (otherwise it is easier to brute force)
+
+Note: "all the possible remainder values" means all the *nonzero* remainders
+$1 \ldots z-1$. A power of the base can never be $0 \bmod z$ when $z$ is prime
+(the speaker notes below say "all nonzero remainders").
+
+*** From the speaker notes (in the PPTX, not visible on the slide)
+A prime modulus guarantees that a *generator* (*primitive root*) exists, so the
+powers can cycle through all nonzero remainders.
+
+- *Prime modulus: 19.* Take base 2 and list its powers mod 19:
+  \[ 2, 4, 8, 16, 13, 7, 14, 9, 18, 17, 15, 11, 3, 6, 12, 5, 10, 1 \]
+  All 18 nonzero remainders (1 through 18) appear exactly once before the cycle
+  repeats. A base like this is called a generator or primitive root. For 19, the
+  bases 2, 3, 10, 13, 14 and 15 all work this way. A secret exponent can
+  therefore produce any of 18 possible values, and an attacker has the full
+  range to search.
+- *Composite modulus: 15.* Try the same thing mod 15:
+  - Base 2: 2, 4, 8, 1, 2, 4, 8, 1, ... (only 4 values)
+  - Base 3: 3, 9, 12, 6, 3, 9, 12, 6, ... (only 4 values)
+  - Base 5: 5, 10, 5, 10, ... (only 2 values)
+
+(I checked all of these by computer: they are correct.)
+
+** Bad and good bases for modulus 19
+- Try 1 as the base and 19 as the modulus
+  - The remainder is 1 for all the powers of 1 (the shared secret can only be 1).
+- Try 4 and 19
+  - Only a few numbers are generated as the remainders.
+
+Slide 16 is a spreadsheet of $base^{n} \bmod 19$ for $n = 1 \ldots 20$ and
+bases 1, 4, 3 and 5:
+
+#+CAPTION: Slide 16: powers of bases 1, 4, 3 and 5 modulo 19 (green cells as highlighted on the slide)
+#+ATTR_HTML: :width 550px :alt Spreadsheet titled Modulus 19 with exponents 1 to 20 and the remainders for bases 1 4 3 and 5
+[[file:modulus-19-powers-table.png]]
+
+The same table as text (modulus 19):
+
+| Exponent $n$ | $1^n$ | $4^n$ | $3^n$ | $5^n$ |
+|            1 |     1 |     4 |     3 |     5 |
+|            2 |     1 |    16 |     9 |     6 |
+|            3 |     1 |     7 |     8 |    11 |
+|            4 |     1 |     9 |     5 |    17 |
+|            5 |     1 |    17 |    15 |     9 |
+|            6 |     1 |    11 |     7 |     7 |
+|            7 |     1 |     6 |     2 |    16 |
+|            8 |     1 |     5 |     6 |     4 |
+|            9 |     1 |     1 |    18 |     1 |
+|           10 |     1 |     4 |    16 |     5 |
+|           11 |     1 |    16 |    10 |     6 |
+|           12 |     1 |     7 |    11 |    11 |
+|           13 |     1 |     9 |    14 |    17 |
+|           14 |     1 |    17 |     4 |     9 |
+|           15 |     1 |    11 |    12 |     7 |
+|           16 |     1 |     6 |    17 |    16 |
+|           17 |     1 |     5 |    13 |     4 |
+|           18 |     1 |     1 |     1 |     1 |
+|           19 |     1 |     4 |     3 |     5 |
+|           20 |     1 |    16 |     9 |       |
+
+What the table shows (my reading; the slide has no text):
+- *Base 1*: always 1. Useless.
+- *Base 4*: repeats after 9 steps, so only 9 of the 18 nonzero remainders ever
+  appear: $\{4, 16, 7, 9, 17, 11, 6, 5, 1\}$.
+- *Base 3*: {{{hl(green,all 18 nonzero remainders)}}} appear before it returns
+  to 1 at $n = 18$. 3 is a generator (primitive root) for 19, a good base.
+- *Base 5*: also repeats after 9 steps, with the same 9 values as base 4. Not a
+  generator.
+
+Slide notes:
+- The $5^{20}$ cell is blank on the slide; the value is
+  $5^{20} \bmod 19 = 6$.
+- Every value that is on the slide is correct (checked by computer).
+- The green highlighting in the base-5 column is irregular (rows 3, 4, 7, 10,
+  11, 14, 15, 18) and does not mark one full cycle the way the base-4 (rows
+  1 to 9) and base-3 (rows 1 to 19) columns do. I could not tell what it is
+  meant to show.
+
+* Not on the slides: step-by-step recipe and practice
+{{{hl(red,Everything in this section is my own addition)}}} for the test's
+calculation question. It is not from the slides. All numbers were checked by
+computer.
+
+** Recipe
+Given: public base $x$, public modulus $z$, secrets $S_A$ and $S_B$.
+
+1. Alice's shared (public) value: $A = x^{S_A} \bmod z$.
+2. Bob's shared (public) value: $B = x^{S_B} \bmod z$.
+3. Shared secret, Alice's way: $S = B^{S_A} \bmod z$.
+4. Shared secret, Bob's way: $S = A^{S_B} \bmod z$.
+5. Both must match. If they don't, there is an arithmetic slip.
+
+Why they match: $(x^{S_B})^{S_A} = x^{S_A S_B} = (x^{S_A})^{S_B}$, and taking
+$\bmod z$ at any point along the way does not change the final remainder.
+
+Watch out: the exponent in steps 3 and 4 is your *own secret*, and the base is
+the *other person's shared value*. The shared secret is not $A \cdot B$ and not
+$x^{S_A + S_B}$.
+
+** Mod on a calculator
+To get $a \bmod z$ without a mod key: divide, drop the decimals, multiply back,
+subtract.
+\[ a \bmod z = a - z \cdot \lfloor a / z \rfloor \]
+Example: $256 / 19 = 13.47\ldots$, so $256 \bmod 19 = 256 - 13 \cdot 19 = 256 - 247 = 9$.
+
+** Repeated squaring
+Never compute the huge power directly. To get $b^{e} \bmod z$:
+
+1. Write $e$ as a sum of powers of two (its binary form), e.g. $15 = 8 + 4 + 2 + 1$.
+2. Build the list $b^1, b^2, b^4, b^8, \ldots \pmod z$ by {{{hl(yellow,squaring
+   the previous entry and reducing mod z)}}} each time.
+3. Multiply together the entries that appear in the sum, reducing mod $z$ after
+   every multiplication.
+
+Numbers never get bigger than $(z-1)^2$ this way.
+
+** Worked example from the slides: base 2, modulus 19, secrets 8 and 15
+$x = 2$, $z = 19$, $S_A = 8$, $S_B = 15$.
+
+*Squares of 2 mod 19:*
+| $2^1$ | $2^2$ | $2^4$ | $2^8$                    |
+| 2     | 4     | 16    | $16^2 = 256 \to 9$       |
+
+*Step 1, Alice's shared value:* $A = 2^8 \bmod 19 = 9$.
+
+*Step 2, Bob's shared value:* $15 = 8 + 4 + 2 + 1$, so
+\[ B = 2^{15} = 2^8 \cdot 2^4 \cdot 2^2 \cdot 2^1 \equiv 9 \cdot 16 \cdot 4 \cdot 2 \pmod{19} \]
+- $2 \cdot 4 = 8$
+- $8 \cdot 16 = 128 \to 128 - 6 \cdot 19 = 14$
+- $14 \cdot 9 = 126 \to 126 - 6 \cdot 19 = 12$
+So $B = 12$.
+
+*Step 3, Alice computes* $S = B^{S_A} = 12^8 \bmod 19$:
+| $12^1$ | $12^2$                 | $12^4$                | $12^8$               |
+| 12     | $144 \to 144 - 133 = 11$ | $11^2 = 121 \to 7$  | $7^2 = 49 \to 11$    |
+So $S = 11$.
+
+*Step 4, Bob computes* $S = A^{S_B} = 9^{15} \bmod 19$:
+| $9^1$ | $9^2$           | $9^4$            | $9^8$             |
+| 9     | $81 \to 5$      | $5^2 = 25 \to 6$ | $6^2 = 36 \to 17$ |
+$9^{15} = 9^8 \cdot 9^4 \cdot 9^2 \cdot 9^1 \equiv 17 \cdot 6 \cdot 5 \cdot 9$:
+- $9 \cdot 5 = 45 \to 7$
+- $7 \cdot 6 = 42 \to 4$
+- $4 \cdot 17 = 68 \to 68 - 57 = 11$
+So $S = 11$.
+
+{{{hl(green,Both get 11.)}}} Summary: public $(2, 19)$, Alice sends 9, Bob sends
+12, shared secret 11.
+
+If the secrets are assigned the other way around ($S_A = 15$, $S_B = 8$, as in
+the addition example), Alice sends 12, Bob sends 9, and the shared secret is
+still 11.
+
+Cross-check with the speaker-notes list of powers of 2 mod 19: the 8th entry
+is 9 and the 15th entry is 12. Also $S = 2^{8 \cdot 15} = 2^{120}$; the list
+repeats every 18, $120 \bmod 18 = 12$, and the 12th entry is 11.
+
+** Optional shortcut for checking
+For a prime modulus $z$ and a base that is not a multiple of $z$,
+$x^{z-1} \bmod z = 1$ (Fermat's little theorem), so exponents can be reduced
+$\bmod (z-1)$:
+\[ S = x^{S_A S_B} \bmod z = x^{(S_A S_B) \bmod (z-1)} \bmod z \]
+Use it to double-check an answer, but show the two-sided calculation on a test.
+
+** Practice problem 1
+Public base $x = 5$, modulus $z = 23$. Alice's secret $S_A = 6$, Bob's secret
+$S_B = 15$. Find both shared values and the shared secret.
+
+*Answer.* Squares of 5 mod 23:
+| $5^1$ | $5^2$        | $5^4$ | $5^8$ |
+| 5     | $25 \to 2$   | 4     | 16    |
+
+- Alice sends $A = 5^6 = 5^4 \cdot 5^2 \equiv 4 \cdot 2 = 8$. So $A = 8$.
+- Bob sends $B = 5^{15} = 5^8 \cdot 5^4 \cdot 5^2 \cdot 5^1 \equiv 16 \cdot 4 \cdot 2 \cdot 5$:
+  $5 \cdot 2 = 10$; $10 \cdot 4 = 40 \to 17$; $17 \cdot 16 = 272 \to 272 - 11 \cdot 23 = 19$.
+  So $B = 19$.
+- Alice: $S = 19^6 \bmod 23$. $19^2 = 361 \to 361 - 15 \cdot 23 = 16$;
+  $19^4 \equiv 16^2 = 256 \to 256 - 11 \cdot 23 = 3$;
+  $19^6 = 19^4 \cdot 19^2 \equiv 3 \cdot 16 = 48 \to 2$.
+- Bob: $S = 8^{15} \bmod 23$. $8^2 = 64 \to 18$; $8^4 \equiv 18^2 = 324 \to 324 - 14 \cdot 23 = 2$;
+  $8^8 \equiv 2^2 = 4$. Then $8 \cdot 18 = 144 \to 144 - 6 \cdot 23 = 6$;
+  $6 \cdot 2 = 12$; $12 \cdot 4 = 48 \to 2$.
+
+{{{hl(green,Shared secret S = 2)}}} (Alice sends 8, Bob sends 19).
+Check: $6 \cdot 15 = 90$, $90 \bmod 22 = 2$, $5^2 = 25 \to 2$.
+
+** Practice problem 2
+Public base $x = 2$, modulus $z = 29$. Alice's secret $S_A = 11$, Bob's secret
+$S_B = 17$. Find both shared values and the shared secret.
+
+*Answer.* Squares of 2 mod 29:
+| $2^1$ | $2^2$ | $2^4$ | $2^8$                              | $2^{16}$                               |
+| 2     | 4     | 16    | $256 \to 256 - 8 \cdot 29 = 24$    | $24^2 = 576 \to 576 - 19 \cdot 29 = 25$ |
+
+- Alice sends $A = 2^{11} = 2^8 \cdot 2^2 \cdot 2^1 \equiv 24 \cdot 4 \cdot 2$:
+  $2 \cdot 4 = 8$; $8 \cdot 24 = 192 \to 192 - 6 \cdot 29 = 18$. So $A = 18$.
+- Bob sends $B = 2^{17} = 2^{16} \cdot 2^1 \equiv 25 \cdot 2 = 50 \to 21$. So $B = 21$.
+- Alice: $S = 21^{11} \bmod 29$, with $11 = 8 + 2 + 1$.
+  $21^2 = 441 \to 441 - 15 \cdot 29 = 6$; $21^4 \equiv 6^2 = 36 \to 7$;
+  $21^8 \equiv 7^2 = 49 \to 20$.
+  Then $21 \cdot 6 = 126 \to 126 - 4 \cdot 29 = 10$; $10 \cdot 20 = 200 \to 200 - 6 \cdot 29 = 26$.
+- Bob: $S = 18^{17} \bmod 29$, with $17 = 16 + 1$.
+  $18^2 = 324 \to 324 - 11 \cdot 29 = 5$; $18^4 \equiv 25$;
+  $18^8 \equiv 25^2 = 625 \to 625 - 21 \cdot 29 = 16$;
+  $18^{16} \equiv 16^2 = 256 \to 24$.
+  Then $18 \cdot 24 = 432 \to 432 - 14 \cdot 29 = 26$.
+
+{{{hl(green,Shared secret S = 26)}}} (Alice sends 18, Bob sends 21).
+Check: $11 \cdot 17 = 187$, $187 \bmod 28 = 19$,
+$2^{19} = 2^{16} \cdot 2^2 \cdot 2^1 \equiv 25 \cdot 8 = 200 \to 26$.

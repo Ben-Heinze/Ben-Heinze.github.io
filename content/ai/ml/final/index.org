@@ -19,5 +19,9 @@ Potential final question:
   
  learn about high-selection pressure and low selection pressure
 
-- Probably a question on the conceptiual aspect of how a markov chain converge.
-  - "Is it possible for a genetric algorithm to converge to an global optimum?" or soemthing like that
+- Probably a question on the conceptual aspect of how a markov chain converge.
+  - "Is it possible for a genetic algorithm to converge to an global optimum?" or something like that
+  
+- Possible short answer conceptual question about Crowding. (slide before the pseudocode)
+
+It is stated that the advanced topics section will be on the test, but the questions will be conceptual since we don't have any literature on it

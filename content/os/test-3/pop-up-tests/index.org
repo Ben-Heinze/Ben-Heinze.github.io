@@ -1,0 +1,173 @@
+#+TITLE: Pop-up Tests
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-09
+#+TAGS: disk-scheduling, operating-systems, real-time-scheduling
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+The three pop-up tests since Test 2, with the professor's answer keys. The Test 3
+announcement says the disk scheduling and RMS calculation questions will be
+{{{hl(red,similar to the questions in the pop-up tests)}}}, and Pop-up Test 6 is the
+only worked Diffie-Hellman and RSA key the professor has handed out.
+
+| Pop-up test | Topic                                    | Answer key (PDF)                                         | Lecture                                                              |
+|-------------+------------------------------------------+----------------------------------------------------------+----------------------------------------------------------------------|
+| 5           | Disk scheduling: FIFO, SSTF, SCAN, C-SCAN | [[file:pop-up-test-5-answers.pdf][Pop-up Test 5 answers]] | [[file:../../lectures/4-device-management/][4 Device Management]]    |
+| 6           | Diffie-Hellman and RSA key generation    | [[file:pop-up-test-6-answers.pdf][Pop-up Test 6 answers]] | [[file:../../lectures/7-diffie-hellman/][7 Diffie-Hellman]], [[file:../../lectures/8-rsa/][8 RSA]] |
+| 7           | Rate Monotonic Scheduling and EDF        | [[file:pop-up-test-7-answers.pdf][Pop-up Test 7 answers]] | [[file:../../lectures/5-multiprocessor-and-real-time-scheduling/][5 Multiprocessor, Multicore and Real-Time Scheduling]] |
+
+The answers below are transcribed from the handwritten keys. Anything marked
+"Not on the key" is my own working added to show the steps.
+
+* Pop-up Test 5: Disk Scheduling
+
+*Question.* A disk has 200 tracks (numbered 0 to 199). The head is initially at
+track 100 and is {{{hl(yellow,moving toward track 0)}}} (the center of the disk). The
+request sequence is: 27, 129, 110, 186, 147, 41, 10, 64, 120, 150. List the order in
+which each scheduling algorithm processes the requests and state the average number
+of tracks traversed for each.
+
+| Step        | FIFO next | FIFO moved | SSTF next | SSTF moved | SCAN next | SCAN moved | C-SCAN next | C-SCAN moved |
+|-------------+-----------+------------+-----------+------------+-----------+------------+-------------+--------------|
+| 1           |        27 |         73 |       110 |         10 |        64 |         36 |          64 |           36 |
+| 2           |       129 |        102 |       120 |         10 |        41 |         23 |          41 |           23 |
+| 3           |       110 |         19 |       129 |          9 |        27 |         14 |          27 |           14 |
+| 4           |       186 |         76 |       147 |         18 |        10 |         17 |          10 |           17 |
+| 5           |       147 |         39 |       150 |          3 |       110 |        100 |         186 |          176 |
+| 6           |        41 |        106 |       186 |         36 |       120 |         10 |         150 |           36 |
+| 7           |        10 |         31 |        64 |        122 |       129 |          9 |         147 |            3 |
+| 8           |        64 |         54 |        41 |         23 |       147 |         18 |         129 |           18 |
+| 9           |       120 |         56 |        27 |         14 |       150 |          3 |         120 |            9 |
+| 10          |       150 |         30 |        10 |         17 |       186 |         36 |         110 |           10 |
+|-------------+-----------+------------+-----------+------------+-----------+------------+-------------+--------------|
+| *Total*     |           |        586 |           |        262 |           |        266 |             |          342 |
+| *Average*   |           |     *58.6* |           |     *26.2* |           |     *26.6* |             |       *34.2* |
+
+(The totals row is not on the key; the averages are. I re-added every column and all
+four averages check out.)
+
+How the key treats each algorithm:
+
+- *FIFO*: serve in arrival order. Each move is $|\text{next} - \text{current}|$.
+- *SSTF*: always go to the closest pending request. From 100 both 110 and 120 are
+  reached before anything below 100, because 64 is 36 away.
+- *SCAN*: keep moving toward 0 and serve everything on the way (64, 41, 27, 10), then
+  reverse and serve the rest in increasing order.
+  {{{hl(yellow,The head reverses at the last request (10)\, not at track 0)}}}: the
+  move from 10 to 110 is counted as 100. This is how Stallings' table does it too.
+- *C-SCAN*: serve toward 0 (64, 41, 27, 10), then jump to the far end and keep going
+  in the *same* direction: 186, 150, 147, 129, 120, 110.
+  {{{hl(yellow,The jump from 10 to 186 counts as 176 tracks.)}}}
+- *Average* = total tracks traversed / number of requests (10).
+
+* Pop-up Test 6: Diffie-Hellman and RSA
+
+** Question 1: Diffie-Hellman
+
+Alice and Bob agree on $x = 11$ (base) and $z = 17$ (modulus). Alice picks her
+secret $s_a = 12$ and Bob picks his secret $s_b = 15$.
+
+- *a. What can be made public?* $x$, $z$, and the shared values
+  $x^{s_a} \bmod z$ and $x^{s_b} \bmod z$.
+- *b. What must be kept secret?* $s_a$ and $s_b$.
+- *c. What is the eventual shared secret key?*
+  \[ \left(x^{s_a}\right)^{s_b} \bmod z = \left(x^{s_a} \bmod z\right)^{s_b} \bmod z = 4 \]
+
+Not on the key (my working, checked):
+
+- $11^2 \bmod 17 = 121 \bmod 17 = 2$, so $11^4 \equiv 4$, $11^8 \equiv 16$.
+- Alice sends $A = 11^{12} = 11^8 \cdot 11^4 \equiv 16 \cdot 4 = 64 \equiv 13 \pmod{17}$.
+- Bob sends $B = 11^{15} = 11^{12} \cdot 11^2 \cdot 11 \equiv 13 \cdot 2 \cdot 11 = 286 \equiv 14 \pmod{17}$.
+- Alice computes $B^{s_a} = 14^{12} \bmod 17 = 4$; Bob computes $A^{s_b} = 13^{15} \bmod 17 = 4$.
+  Both get $S = 4$.
+
+** Question 2: RSA key generation
+
+Bob picks two primes $p = 3$, $q = 5$.
+
+- *a.* $n = p \cdot q = 15$.
+- *b.* $\Phi(n) = (p-1)(q-1) = 2 \cdot 4 = 8$.
+- *c. Pick e* with $1 < e < \Phi(n)$ (the question adds: don't pick $p$ or $q$ as
+  $e$ even if it follows the rule). Candidates 2 to 7: cross out 2, 4, 6 (not coprime
+  with 8) and 3, 5 (they are $p$ and $q$). 7 and $\Phi(n)$ are coprime, so $e = 7$.
+- *d. Pick d* (the question says "the encrypt key"; it is the *decryption* key) with
+  $e \cdot d \bmod \Phi(n) = 1$, and not the same value as $e$. The key lists
+  $7k \bmod 8$ for $k = 1, 2, 3, \dots$: 7, 6, 5, 4, 3, 2, 1, ... so $k = 7$ works
+  but equals $e$; the next one is $d = 15$ ($7 \cdot 15 = 105$, $105 \bmod 8 = 1$).
+- *e.* Public key $= (e, n) = (7, 15)$. Private key $= (d, n) = (15, 15)$.
+  The key adds: {{{hl(yellow,picking d equal to the modulus is not a good choice either.)}}}
+- *f. Encrypt 3, then decrypt.*
+  - Encrypted value $= 3^7 \bmod 15 = 12$.
+  - Decrypting $= 12^{15} \bmod 15 = 3$.
+
+Not on the key (my working, checked): $3^7 = 2187 = 145 \cdot 15 + 12$. For the
+decryption, $12^2 \equiv 9$, $12^3 \equiv 3$, $12^4 \equiv 6$, $12^5 \equiv 12 \pmod{15}$,
+so the powers repeat every 4; $12^{15} = 12^{13} \cdot 12^2 \equiv 12 \cdot 9 = 108 \equiv 3$.
+
+* Pop-up Test 7: Rate Monotonic Scheduling
+
+*Question 1.* Decide whether RMS can schedule the periodic tasks without missing
+deadlines. All tasks are available at $t = 0$, and each task's deadline is its own period.
+
+| Scenario | $T_1$ | $T_2$ | $T_3$ | $T_4$ | $C_1$ | $C_2$ | $C_3$ | $C_4$ |
+|----------+-------+-------+-------+-------+-------+-------+-------+-------|
+| 1        | 30 ms | 45 ms | 55 ms | 60 ms | 15 ms | 9 ms  | 7 ms  | 11 ms |
+| 2        | 35 ms | 45 ms | 60 ms | 75 ms | 12 ms | 9 ms  | 6 ms  | 8 ms  |
+
+For each: (a) can a perfect scheduling algorithm schedule them without missing a
+deadline? (b) can RMS?
+
+** Scenario 1
+- *a.* Total processor utilization
+  \[ U = \frac{15}{30} + \frac{9}{45} + \frac{7}{55} + \frac{11}{60} = 1.01 > 1 \]
+  {{{hl(red,No)}}}: no perfect scheduling algorithm can schedule this.
+- *b.* No, since no perfect scheduling algorithm can do this.
+
+** Scenario 2
+- *a.* Total processor utilization
+  \[ U = \frac{12}{35} + \frac{9}{45} + \frac{6}{60} + \frac{8}{75} = 0.74952 < 1 \]
+  so a perfect scheduling algorithm can schedule this.
+- *b.* The RMS bound for $n = 4$ tasks is $n\left(2^{1/n} - 1\right)$, and
+  $0.74952$ is below it, so {{{hl(green,yes\, RMS can schedule this.)}}}
+
+Note: the handwritten bound on the key reads about 0.7588 (it is hard to read). The
+exact value is $4\left(2^{1/4} - 1\right) = 4 \times 0.189207 = 0.7568$. The
+conclusion is the same either way: $0.7495 < 0.7568$.
+
+The test to remember:
+\[ \sum_{i=1}^{n} \frac{C_i}{T_i} \le n\left(2^{1/n} - 1\right) \]
+- $U > 1$: nothing can schedule it.
+- $U \le n(2^{1/n} - 1)$: RMS is guaranteed to work.
+
+** Question 2: draw the RMS schedule for scenario 2
+*Priority working:* RMS gives the highest priority to the shortest period (highest rate):
+\[ P(T_1) > P(T_2) > P(T_3) > P(T_4) \quad\text{because}\quad \frac{1}{T_1} > \frac{1}{T_2} > \frac{1}{T_3} > \frac{1}{T_4} \]
+
+Schedule read off the key's chart (the chart ends at about 42 ms):
+
+| Time (ms) | Running  | Why                                                         |
+|-----------+----------+-------------------------------------------------------------|
+| 0--12     | Task 1   | highest priority, $C_1 = 12$                                |
+| 12--21    | Task 2   | $C_2 = 9$                                                   |
+| 21--27    | Task 3   | $C_3 = 6$                                                   |
+| 27--35    | Task 4   | $C_4 = 8$                                                   |
+| 35--47    | Task 1   | Task 1's second period starts at 35 (continues past the chart) |
+
+Every task finishes its first job inside its first period (12 < 35, 21 < 45, 27 < 60,
+35 < 75).
+
+** Earliest deadline on scenario 2
+The key draws the same chart: Task 1 at 0--12, Task 2 at 12--21, Task 3 at 21--27,
+Task 4 at 27--35, then Task 1 again from 35. {{{hl(yellow,"For this example both
+schedules are the same.")}}}
+
+Not on the key: they match because at $t = 0$ the deadlines are 35, 45, 60, 75, the
+same order as the periods, and at $t = 35$ the only ready job is Task 1's second one.

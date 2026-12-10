@@ -1,0 +1,253 @@
+
+───── page 1/17 ─────
+[  80pt x    48] How to share a
+[  80pt x    48] secret?
+[  24pt x    48] ADIESHA LIYANA RALALAGE
+
+───── page 2/17 ─────
+[  55pt x    94] Why does sharing secrets
+[  55pt x    94] matter for OS?
+[  18pt x    86] 1.Secure Network Communication (TLS/SSL, SSH, VPNs)
+[  18pt x    86] 2.Package Management & Software Updates
+[  18pt x    86] 3.Authentication & Login
+[  18pt x    86] 4.And many more…..
+
+───── page 3/17 ─────
+[  55pt x    94] Prerequisite
+[  20pt x    86] •
+[  20pt x    94] Goals of cryptography
+[  18pt x   102] •
+[  18pt x   117] C
+[  18pt x   128] onfidentiality (eavesdroppers should not be able to read the contents.)
+[  18pt x   102] •
+[  18pt x   117] I
+[  18pt x   124] ntegrity (the recipient should be able to verify that the message was received correctly)
+[  18pt x   102] •
+[  18pt x   117] A
+[  18pt x   129] uthentication (the recipient should be able to verify the identity of the sender.)
+[  20pt x    86] •
+[  20pt x    94] Symmetric key cryptography
+[  20pt x   102] •
+[  20pt x   117] Symmetric key cryptography
+[  20pt x   405] is a type of encryption where the same key is
+[  20pt x   117] used for both
+[  20pt x   249] encryption
+[  20pt x   358] and
+[  20pt x   404] decryption
+[  20pt x   513] of information.
+[  20pt x    86] •
+[  20pt x    94] Hash functions
+[  18pt x   102] •
+[  18pt x   117] A
+[  18pt x   133] hash function
+[  18pt x   257] turns input of any size into a short, fixed-size value (the "hash"). It is easy
+[  18pt x   117] to compute but practically impossible to reverse, and changing the input even slightly
+[  18pt x   117] gives a completely different hash.
+
+───── page 4/17 ─────
+[  18pt x   784] Bob
+[  18pt x   135] Alice
+[  18pt x   476] Mallory
+
+───── page 5/17 ─────
+[  55pt x    94] A hypothetical problem
+[  20pt x    86] •
+[  20pt x    94] Alice and Bob want to communicate with each other.
+[  20pt x    86] •
+[  20pt x    94] However, there is an adversary in the middle
+[  20pt x    86] •
+[  20pt x    94] Goal: Alice and Bob wants to communicate
+[  20pt x   500] securely
+[  20pt x    86] •
+[  20pt x    94] Assume the message can be intercepted by the adversary
+[  20pt x    86] •
+[  20pt x    94] What are their possible options?
+
+───── page 6/17 ─────
+[  55pt x    94] Options?
+[  19pt x    86] •
+[  19pt x    94] Encrypt the communications using a shared secret?
+[  19pt x    86] •
+[  19pt x    94] Symmetric Key Cryptography
+[  17pt x   102] •
+[  17pt x   117] Adversary can look at the message but cannot decrypt
+[  17pt x   102] •
+[  17pt x   117] Both parties need to know the secret
+[  19pt x    86] •
+[  19pt x    94] What if the messages are tampered by a nefarious party?
+[  17pt x   102] •
+[  17pt x   117] Hashing (send the encrypted hash of the message along with the encrypted message)
+[  19pt x    86] •
+[  19pt x    94] What if they did not have shared secret?
+[  19pt x   102] •
+[  19pt x   117] We need a better approach
+[  19pt x   102] •
+[  19pt x   117] How can we share a secret that we have not agreed upon?
+
+───── page 7/17 ─────
+[  55pt x    94] Diffie-Hellman key exchange?
+[  20pt x    86] •
+[  20pt x    94] We saw that you cannot just pick a secret and send it to the other party.
+[  20pt x    86] •
+[  20pt x    94] What if Alice and Bob picks separate secrets, then find a way to combine them to
+[  20pt x    94] create a common secret (without sharing the original secrets)
+[  20pt x    86] •
+[  20pt x    94] Let’s try following strategy.
+
+───── page 8/17 ─────
+[  55pt x    94] An example idea
+
+───── page 9/17 ─────
+[  55pt x    94] An example idea
+
+───── page 10/17 ─────
+[  55pt x    94] An example idea
+
+───── page 11/17 ─────
+[  55pt x    94] An example idea
+
+───── page 12/17 ─────
+[  55pt x    94] Diffie-Hellman key exchange
+
+───── page 13/17 ─────
+[  55pt x    94] Diffie-Hellman key exchange
+
+───── page 14/17 ─────
+[  55pt x    94] Diffie-Hellman key exchange
+[  18pt x   102] •
+[  18pt x   117] Key points
+[  14pt x   117] •
+[  14pt x   131] Modulus
+[  14pt x   131] •
+[  14pt x   145] Should be large number
+[  14pt x   131] •
+[  14pt x   145] Needs to be a prime, at least 2048 bits (about 617 decimal digits) in current practice.
+[  14pt x   117] •
+[  14pt x   131] Base
+[  14pt x   131] •
+[  14pt x   145] Does not need to be a large number
+[  14pt x   131] •
+[  14pt x   145] However, it must be able to generate all the possible remainder values for the given modulus (otherwise easier
+[  14pt x   145] to brute force)
+
+───── page 15/17 ─────
+[  55pt x    94] Diffie-Hellman key exchange
+[  20pt x   102] •
+[  20pt x   117] Try 1 as base and 19 as the modulus
+[  16pt x   117] •
+[  16pt x   131] Remainder is 1 for all the powers of 1. (shared secret can only be 1)
+[  20pt x   102] •
+[  20pt x   117] Try 4 and 19
+[  16pt x   117] •
+[  16pt x   131] Only few numbers are generated as the remainders
+
+───── page 16/17 ─────
+[  11pt x   437] Modulus
+[  11pt x   519] 19
+[  11pt x   389] Base
+[  11pt x   476] 1
+[  11pt x   524] 4
+[  11pt x   573] 3
+[  11pt x   644] 5
+[  11pt x   284] 1
+[  11pt x   476] 1
+[  11pt x   524] 4
+[  11pt x   573] 3
+[  11pt x   644] 5
+[  11pt x   284] 2
+[  11pt x   476] 1
+[  11pt x   519] 16
+[  11pt x   573] 9
+[  11pt x   644] 6
+[  11pt x   284] 3
+[  11pt x   476] 1
+[  11pt x   524] 7
+[  11pt x   573] 8
+[  11pt x   639] 11
+[  11pt x   284] 4
+[  11pt x   476] 1
+[  11pt x   524] 9
+[  11pt x   573] 5
+[  11pt x   639] 17
+[  11pt x   284] 5
+[  11pt x   476] 1
+[  11pt x   519] 17
+[  11pt x   567] 15
+[  11pt x   644] 9
+[  11pt x   284] 6
+[  11pt x   476] 1
+[  11pt x   519] 11
+[  11pt x   573] 7
+[  11pt x   644] 7
+[  11pt x   284] 7
+[  11pt x   476] 1
+[  11pt x   524] 6
+[  11pt x   573] 2
+[  11pt x   639] 16
+[  11pt x   284] 8
+[  11pt x   476] 1
+[  11pt x   524] 5
+[  11pt x   573] 6
+[  11pt x   644] 4
+[  11pt x   284] 9
+[  11pt x   476] 1
+[  11pt x   524] 1
+[  11pt x   567] 18
+[  11pt x   644] 1
+[  11pt x   279] 10
+[  11pt x   476] 1
+[  11pt x   524] 4
+[  11pt x   567] 16
+[  11pt x   644] 5
+[  11pt x   279] 11
+[  11pt x   476] 1
+[  11pt x   519] 16
+[  11pt x   567] 10
+[  11pt x   644] 6
+[  11pt x   279] 12
+[  11pt x   476] 1
+[  11pt x   524] 7
+[  11pt x   567] 11
+[  11pt x   639] 11
+[  11pt x   279] 13
+[  11pt x   476] 1
+[  11pt x   524] 9
+[  11pt x   567] 14
+[  11pt x   639] 17
+[  11pt x   279] 14
+[  11pt x   476] 1
+[  11pt x   519] 17
+[  11pt x   573] 4
+[  11pt x   644] 9
+[  11pt x   279] 15
+[  11pt x   476] 1
+[  11pt x   519] 11
+[  11pt x   567] 12
+[  11pt x   644] 7
+[  11pt x   279] 16
+[  11pt x   476] 1
+[  11pt x   524] 6
+[  11pt x   567] 17
+[  11pt x   639] 16
+[  11pt x   279] 17
+[  11pt x   476] 1
+[  11pt x   524] 5
+[  11pt x   567] 13
+[  11pt x   644] 4
+[  11pt x   279] 18
+[  11pt x   476] 1
+[  11pt x   524] 1
+[  11pt x   573] 1
+[  11pt x   644] 1
+[  11pt x   279] 19
+[  11pt x   476] 1
+[  11pt x   524] 4
+[  11pt x   573] 3
+[  11pt x   644] 5
+[  11pt x   279] 20
+[  11pt x   476] 1
+[  11pt x   519] 16
+[  11pt x   573] 9
+
+───── page 17/17 ─────
+[  80pt x    94] Questions?

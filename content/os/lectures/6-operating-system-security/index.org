@@ -1,0 +1,594 @@
+#+TITLE: 6 Operating System Security
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-09
+#+TAGS: operating-systems, security, access-control, buffer-overflow
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Slides: [[file:Operating System Security.pdf][Operating System Security (PDF)]]: Adiesha Liyana Ralalage
+
+*Textbook:* Stallings Chapter 15.
+
+Goals of this lecture:
+- Key security issues related to the OS.
+- Understand common attacks on operating systems.
+- Compare and contrast different access control methods.
+
+* Privileges and the Key Security Issue
+
+- The OS associates a set of privileges with each process.
+- Usually, user processes have *user privileges* (privileges that the OS recognizes
+  for that user).
+- System or utility processes may have a higher level of privileges.
+- *Root or administrator privileges* allow a process to request administrative
+  operations, such as modifying protected system files, subject to OS security
+  policies.
+- *Kernel mode (supervisor mode)* allows kernel code to execute privileged CPU
+  instructions and access protected memory. {{{hl(red,Applications run in user mode
+  even when launched as root or administrator.)}}}
+- Key issue in any OS is to *prevent* or at least *detect* attempts by a user or a
+  piece of malicious software from gaining unauthorized access.
+
+* System Access Threats
+
+System access threats fall into two general categories:
+
+\[
+\text{System access threats} = \text{Intruders} + \text{Malicious software}
+\]
+
+** Intruders
+
+There are three types of intruders:
+
+| Type             | Definition                                                                                                                                                              | Insider or outsider?              |
+|------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------|
+| *Masquerader*    | An individual who is not authorized to use the computer and who penetrates a system's access controls to exploit a legitimate user's account                             | Likely an outsider                |
+| *Misfeasor*      | A legitimate user who accesses data, programs, or resources for which such access is not authorized, or who is authorized for such access but misuses his or her privileges | Likely an insider                 |
+| *Clandestine user* | An individual who seizes supervisory control of the system and uses this control to evade auditing and access controls or to suppress audit collection                 | Can be either insider or outsider |
+
+Quick way to tell them apart [my summary, not on the slide]:
+- Masquerader: {{{hl(green,not authorized at all)}}}; gets in by using someone
+  else's legitimate account.
+- Misfeasor: {{{hl(green,is a legitimate user)}}}; either goes beyond what they are
+  authorized for, or misuses what they are authorized for.
+- Clandestine user: {{{hl(green,takes supervisory (admin) control)}}} and uses it to
+  hide from or shut off auditing and access controls.
+
+*** Why classify intruders?
+- To understand the *threat landscape*.
+  - Knowing what type of intruder helps to understand where the attack came from.
+- To design appropriate *defense mechanisms*.
+- To improve *incident detection and response*.
+
+** Malicious Software
+- Programs that exploit vulnerabilities in computing systems.
+- Also referred to as *malware*.
+- Can be divided into two categories:
+
+| Category      | Definition                                                                                                          | Examples                            |
+|---------------+---------------------------------------------------------------------------------------------------------------------+-------------------------------------|
+| *Parasitic*   | Fragments of programs that cannot exist independently of some actual application program, utility, or system program | Viruses, logic bombs, and backdoors |
+| *Independent* | Self-contained programs that can be scheduled and run by the operating system                                        | Worms and bot programs              |
+
+Types of malware:
+- A *virus* is a program that *attaches itself to another program or file* and
+  spreads when that program is executed.
+  - It requires a *host program* to spread (like running an infected file or opening
+    an email attachment).
+  - Once active, it can damage files, corrupt data, or degrade system performance.
+- A *worm* is a *self-replicating* program that *spreads automatically* over
+  networks, without needing a host program or user action.
+- A *logic bomb* is a piece of malicious code hidden *inside a legitimate program*,
+  designed to execute a harmful action *when specific conditions are met*.
+- A *backdoor* is a *hidden access point* in a program or system that bypasses
+  normal authentication and security mechanisms.
+  - Backdoors allow *unauthorized remote access* to the system later.
+
+* Countermeasures
+
+Four countermeasures, each covered below:
+- Intrusion detection
+- Authentication
+- Access control
+- Firewalls
+
+** Intrusion Detection Systems
+- RFC 4949 (Internet Security Glossary) defines intrusion detection as a *security
+  service that monitors and analyzes system events for the purpose of finding, and
+  providing real-time or near real-time warning of, attempts to access system
+  resources in an unauthorized manner.*
+- Virus guards (antivirus) and intrusion detection systems are {{{hl(red,not the
+  same)}}}.
+- Intrusion detection systems (IDSs) can be classified as:
+
+| Type                | What it does                                                                                                                                   | Examples        |
+|---------------------+------------------------------------------------------------------------------------------------------------------------------------------------+-----------------|
+| *Host-based IDS*    | Monitors the characteristics of a single host and the events occurring within that host for suspicious activity                                 | OSSEC, Tripwire |
+| *Network-based IDS* | Monitors network traffic for particular network segments or devices and analyzes network, transport, and application protocols to identify suspicious activity | Snort, Zeek     |
+
+*** IDS vs Antivirus Software
+
+| Feature          | Virus Guard (Antivirus)            | Intrusion Detection System (IDS)                    |
+|------------------+------------------------------------+-----------------------------------------------------|
+| Goal             | Detect and remove malware          | Detect unauthorized access or attacks               |
+| Monitors         | Files, programs, email attachments | Network traffic, system logs, user behavior         |
+| Detects          | Viruses, worms, trojans            | Intrusions, suspicious activity, policy violations  |
+| Response         | Quarantine or delete malware       | Alerts administrator                                |
+| Protection level | Host/endpoint                      | System and network-level                            |
+
+*** IDS Components
+
+| Component        | Role                                                                                                                                                                                                                                  |
+|------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| *Sensors*        | Responsible for collecting data. The input for a sensor may be any part of a system that could contain evidence of an intrusion. Types of input to a sensor include network packets, log files, and system call traces.                |
+| *Analyzers*      | Receive input from one or more sensors or from another analyzer. Responsible for determining if an intrusion has occurred. May provide guidance about what actions to take as a result of the intrusion.                              |
+| *User interface* | Enables a user to view output from the system or control the behavior of the system. May equate to a manager, director, or console component.                                                                                          |
+
+** Authentication
+- In most computer security contexts, user authentication is the fundamental
+  building block and the {{{hl(green,primary line of defense)}}}.
+- RFC 4949 defines user authentication as the process of verifying an identity
+  claimed by or for a system entity.
+- An authentication process consists of two steps:
+  1. *Identification step*: presenting an identifier to the security system (the
+     means by which a user provides a claimed identity to the system)
+  2. *Verification step*: presenting or generating authentication information that
+     corroborates the binding between the entity and the identifier
+
+*** Means of Authentication
+
+| Means                                             | Examples                                                                                           |
+|---------------------------------------------------+----------------------------------------------------------------------------------------------------|
+| Something the individual *knows*                  | A password, a personal identification number (PIN), or answers to a prearranged set of questions   |
+| Something the individual *possesses* (a /token/)  | Electronic keycards, smart cards, and physical keys                                                |
+| Something the individual *is* (static biometrics) | Recognition by fingerprint, retina, and face                                                       |
+| Something the individual *does* (dynamic biometrics) | Recognition by voice pattern, handwriting characteristics, and typing rhythm                    |
+
+** Access Control
+- Implements a *security policy that specifies who or what may have access to each
+  specific system resource* and the type of access that is permitted in each
+  instance.
+- *Mediates* between a user and system resources, such as applications, operating
+  systems, firewalls, routers, files, and databases.
+- A security administrator maintains an *authorization database* that specifies
+  what type of access to which resources is allowed for this user.
+  - The access control function consults this database to determine whether to
+    grant access.
+- An *auditing function* monitors and keeps a record of user accesses to system
+  resources.
+
+The access control policies (DAC, MAC, RBAC, ABAC) are covered in detail under
+[[*Access Control Policies][Access Control Policies]] below.
+
+** Firewalls
+- Traditionally, a firewall is a dedicated computer that interfaces with computers
+  outside a network and has special security precautions built into it to protect
+  sensitive files on computers within the network.
+- Host-based software firewalls integrate with the OS networking stack to filter
+  incoming and outgoing traffic, protecting the individual computer.
+- Design goals:
+  1. All traffic crossing the protected network boundary must pass through the
+     firewall.
+  2. *Only authorized traffic*, as *defined by the local security policy*, will be
+     allowed to pass.
+  3. The firewall itself must be hardened against compromise.
+
+* Buffer Overflow Attacks
+
+- Also known as a *buffer overrun*.
+- Defined in the NIST (National Institute of Standards and Technology) Glossary of
+  Key Information Security Terms as:
+  #+begin_quote
+  A condition at an interface under which more input can be placed into a buffer or
+  data-holding area than the capacity allocated, overwriting other information.
+  Attackers exploit such a condition to crash a system or to insert specially
+  crafted code that allows them to gain control of the system.
+  #+end_quote
+- One of the most prevalent and dangerous types of security attacks.
+
+** How It Occurs
+- A buffer overflow can occur because of a {{{hl(red,programming error)}}} when a
+  process attempts to store data beyond the limits of a fixed-sized buffer and
+  consequently {{{hl(red,overwrites adjacent memory locations)}}}.
+- These locations could hold other program variables or parameters, or program
+  control flow data such as *return addresses* and *pointers to previous stack
+  frames*.
+- The buffer could be located on the *stack*, in the *heap*, or in the *data
+  section* of the process.
+
+** Example: Basic Buffer Overflow (Figure 15.1)
+
+(a) Basic buffer overflow C code:
+
+#+begin_src c
+int main(int argc, char *argv[]) {
+    int valid = FALSE;
+    char str1[8];
+    char str2[8];
+
+    next_tag(str1);
+    gets(str2);
+    if (strncmp(str1, str2, 8) == 0)
+        valid = TRUE;
+    printf("buffer1: str1(%s), str2(%s), valid(%d)\n", str1, str2, valid);
+}
+#+end_src
+
+(b) Basic buffer overflow example runs:
+
+#+begin_example
+$ cc -g -o buffer1 buffer1.c
+$ ./buffer1
+START
+buffer1: str1(START), str2(START), valid(1)
+$ ./buffer1
+EVILINPUTVALUE
+buffer1: str1(TVALUE), str2(EVILINPUTVALUE), valid(0)
+$ ./buffer1
+BADINPUTBADINPUT
+buffer1: str1(BADINPUT), str2(BADINPUTBADINPUT), valid(1)
+#+end_example
+
+#+CAPTION: Figure 15.1 Basic Buffer Overflow Example
+#+ATTR_HTML: :width 600px :alt Figure 15.1 Basic Buffer Overflow Example
+[[file:fig-15-1-basic-buffer-overflow-example.png]]
+
+What is happening [the slide shows only the figure; this explanation follows
+Stallings §15.2]:
+- =next_tag(str1)= puts the expected value (here =START=) into =str1=. =gets(str2)=
+  reads a line of input into =str2= with {{{hl(red,no check on the length)}}}, even
+  though =str2= holds only 8 bytes.
+- =str2= sits just below =str1= in memory, so any input longer than 7 characters
+  (plus the terminating null) spills out of =str2= and into =str1=.
+- Run 1, =START=: fits, the strings match, =valid(1)=. Normal behavior.
+- Run 2, =EVILINPUTVALUE= (14 characters): the first 8 characters fill =str2=, the
+  remaining =TVALUE= plus the null overwrite =str1=. =str2= prints as the whole
+  input because its null terminator is now inside =str1=. The first 8 characters
+  differ, so =valid(0)=, but =str1= has been corrupted.
+- Run 3, =BADINPUTBADINPUT= (16 characters): the attacker overwrites =str1= with
+  the same 8 characters as =str2=, so =strncmp= reports a match and =valid(1)=
+  {{{hl(red,without the attacker ever knowing the expected value)}}}.
+
+** Stack Values (Figure 15.2)
+
+Stack contents for the third run, before and after =gets(str2)= (each cell shows
+the hex bytes, with the ASCII characters underneath on the slide):
+
+| Memory address | Before =gets(str2)=  | After =gets(str2)=   | Contains value of |
+|----------------+----------------------+----------------------+-------------------|
+| bffffbf4       | 34fcffbf             | 34fcffbf             | argv              |
+| bffffbf0       | 01000000             | 01000000             | argc              |
+| bffffbec       | c6bd0340             | c6bd0340             | return addr       |
+| bffffbe8       | 08fcffbf             | 08fcffbf             | old base ptr      |
+| bffffbe4       | 00000000             | 01000000             | valid             |
+| bffffbe0       | 80640140             | 00640140             |                   |
+| bffffbdc       | 54001540 (=T . . @=) | 4e505554 (=N P U T=) | str1[4-7]         |
+| bffffbd8       | 53544152 (=S T A R=) | 42414449 (=B A D I=) | str1[0-3]         |
+| bffffbd4       | 00850408             | 4e505554 (=N P U T=) | str2[4-7]         |
+| bffffbd0       | 30561540             | 42414449 (=B A D I=) | str2[0-3]         |
+
+#+CAPTION: Figure 15.2 Basic Buffer Overflow Stack Values
+#+ATTR_HTML: :width 500px :alt Figure 15.2 Basic Buffer Overflow Stack Values
+[[file:fig-15-2-basic-buffer-overflow-stack-values.png]]
+
+Reading the figure [my notes, not on the slide]:
+- Addresses grow upward. =str2= is at the lowest address, then =str1=, then =valid=,
+  the old base pointer and the return address. Writing past the end of =str2=
+  therefore moves {{{hl(red,up toward the saved base pointer and return address)}}}.
+- The 16 input characters fill =str2= and =str1=; the terminating null lands in the
+  next byte up (bffffbe0 changes from =80= to =00=).
+- A longer input would keep going and overwrite =valid=, the old base pointer and
+  the return address, which is how an attacker redirects control flow.
+
+* Buffer Overflow Countermeasures
+
+Countermeasures can be broadly classified into two categories:
+1. *Compile-time defenses*, which aim to {{{hl(green,harden programs to resist
+   attacks)}}}
+2. *Runtime defenses*, which aim to {{{hl(green,detect and abort attacks in
+   executing programs)}}}
+
+| Compile-time techniques                       | Runtime techniques                  |
+|-----------------------------------------------+-------------------------------------|
+| Choice of programming language                | Executable address space protection |
+| Safe coding techniques                        | Address space randomization         |
+| Language extensions and use of safe libraries | Guard pages                         |
+| Stack protection mechanisms (stack canary)    |                                     |
+
+** Compile-time Techniques
+
+*** Choice of programming language
+- One possibility is to write the program using a modern high-level programming
+  language that has a strong notion of variable type and what constitutes
+  permissible operations on them.
+- The flexibility and safety provided by these languages does come at a cost in
+  resource use, both at compile time and also in additional code that must execute
+  at runtime.
+
+*** Safe coding techniques
+- Programmers need to inspect the code and rewrite any unsafe coding constructs.
+- Among other technology changes, programmers have undertaken an extensive audit of
+  the existing code base, including the operating system, standard libraries, and
+  common utilities.
+
+*** Language extensions and use of safe libraries
+- There have been a number of proposals to augment compilers to automatically
+  insert *range checks* on pointer references.
+- *Libsafe* is an example that implements the standard semantics but includes
+  additional checks to ensure that the copy operations do not extend beyond the
+  local variable space in the stack frame. (This is actually dynamically loaded at
+  runtime.)
+
+*** Stack protection mechanisms
+- An effective method for protecting programs against classic stack overflow
+  attacks is to instrument each function's *entry and exit code*: the entry code
+  sets up protection data in the stack frame, and the exit code checks that data for
+  evidence of corruption.
+- *StackGuard*, one of the best-known stack protection mechanisms, is an extension
+  to the GNU Compiler Collection (GCC) that inserts additional code at each
+  function's entry and exit.
+  - The entry code places a *canary*, a random guard value, below the saved base
+    pointer; the exit code checks it before returning, and aborts the program if it
+    has changed.
+
+*** Stack Canary
+- Insert a secret between the local variables and the saved registers.
+- If an overflow occurs, it {{{hl(green,must overwrite the stack canary value)}}}
+  [to get from the buffer to the return address].
+- If the canary is changed, then there is an overflow and the program will be
+  halted.
+
+#+begin_example
+High addr
+┌─────────────────┐
+│   return addr   │ ← attacker wants to overwrite this
+├─────────────────┤
+│    saved EBP    │
+├─────────────────┤
+│   **CANARY**    │ ← 4 or 8 bytes, secret value
+├─────────────────┤
+│   buffer[12]    │ ← vulnerable buffer
+│      ...        │
+└─────────────────┘
+Low addr
+#+end_example
+
+#+CAPTION: Stack canary: a secret value placed between the vulnerable buffer and the saved EBP / return address
+#+ATTR_HTML: :width 500px :alt Stack canary layout
+[[file:stack-canary-layout.png]]
+
+** Runtime Techniques
+
+*** Executable address space protection
+- A possible defense is to block the execution of code on the stack, on the
+  assumption that executable code should only be found elsewhere in the process's
+  address space.
+- Extensions have been made available to Linux, BSD, and other UNIX-style systems
+  to support the use of the *NX bit* (no-execute bit).
+- Some hardware support from the processor's MMU is needed (to tag pages as
+  non-executable).
+
+*** Address space randomization
+- A runtime technique that can be used to thwart attacks involves manipulation of
+  the location of key data structures in the address space of a process.
+- Moving the stack memory region around by a megabyte or so has minimal impact on
+  most programs but makes prediction much harder, especially with 64-bit address
+  spaces.
+- Another technique is to use a security extension that randomizes the order of
+  loading standard libraries by a program and their virtual memory address
+  locations.
+
+*** Guard pages
+- Gaps/guard pages are placed between critical regions of memory in a process's
+  address space.
+- These gaps, or guard pages, are flagged in the MMU as illegal addresses, and any
+  attempt to access them results in the process being aborted.
+- Accessing them results in a *segmentation fault*.
+- A further extension places guard pages between stack frames or between different
+  allocations on the heap.
+
+* File System Access Control
+
+(Slide title: "Access control -> File system access control".)
+
+- Identifies a user to the system.
+- Associated with each user there can be a *profile* that specifies permissible
+  operations and file accesses.
+- The operating system can then enforce rules based on the user profile.
+- Think about a DBMS:
+  - The database management system must control access to specific records or even
+    portions of records.
+  - The database management system's decision for access depends not only on the
+    user's identity but also on the specific parts of the data being accessed and
+    even on the information already divulged to the user.
+
+** Access Control Structures (Figure 15.3)
+
+(a) *Access matrix*: one row per subject, one column per object; each cell lists
+the access rights of that subject to that object.
+
+|        | File 1           | File 2           | File 3           | File 4           |
+|--------+------------------+------------------+------------------+------------------|
+| User A | Own, Read, Write |                  | Own, Read, Write |                  |
+| User B | Read             | Own, Read, Write | Write            | Read             |
+| User C | Read, Write      | Read             |                  | Own, Read, Write |
+
+(b) *Access control lists* (the matrix decomposed by *columns*: for each object,
+the users and their rights):
+
+| File   | ACL                           |
+|--------+-------------------------------|
+| File 1 | A: Own R W; B: R; C: R W      |
+| File 2 | B: Own R W; C: R              |
+| File 3 | A: Own R W; B: W              |
+| File 4 | B: R; C: Own R W              |
+
+(c) *Capability lists* (the matrix decomposed by *rows*: for each user, the
+objects and the rights to them):
+
+| User   | Capability list                                   |
+|--------+---------------------------------------------------|
+| User A | File 1: Own R W; File 3: Own R W                  |
+| User B | File 1: R; File 2: Own R W; File 3: W; File 4: R  |
+| User C | File 1: R W; File 2: R; File 4: Own R W           |
+
+#+CAPTION: Figure 15.3 Example of Access Control Structures: (a) access matrix, (b) access control lists, (c) capability lists
+#+ATTR_HTML: :width 600px :alt Figure 15.3 Example of Access Control Structures
+[[file:fig-15-3-access-control-structures.png]]
+
+[The slide shows only the figure. Background from Stallings §15.4: the matrix is
+usually sparse, so in practice it is stored either as ACLs, which make it easy to
+find every subject with rights to a given resource, or as capability tickets,
+which make it easy to find everything a given user can access.]
+
+* Access Control Policies
+
+- An *access control policy* dictates what types of access are permitted, under
+  what circumstances, and by whom.
+- Access control policies are generally grouped into the following categories:
+
+| Policy                                    | Controls access based on                                                                                                  |
+|-------------------------------------------+---------------------------------------------------------------------------------------------------------------------------|
+| *Discretionary access control (DAC)*      | The {{{hl(green,identity of the requestor)}}} and on access rules stating what requestors are allowed to do                |
+| *Mandatory access control (MAC)*          | Comparing {{{hl(green,security labels with security clearances)}}}                                                         |
+| *Role-based access control (RBAC)*        | The {{{hl(green,roles that users have)}}} within the system, and on rules stating what accesses are allowed to users in given roles |
+| *Attribute-based access control (ABAC)*   | {{{hl(green,Attributes)}}} of the user, the resource to be accessed, and current environmental conditions                  |
+
+** DAC: Extended Access Control Matrix (Figure 15.4)
+
+The slide shows only the figure. The objects (columns) now include the subjects
+themselves, files, processes, and disk drives; =*= means the copy flag is set.
+
+|       | $S_1$   | $S_2$   | $S_3$          | $F_1$   | $F_2$       | $P_1$  | $P_2$  | $D_1$ | $D_2$  |
+|-------+---------+---------+----------------+---------+-------------+--------+--------+-------+--------|
+| $S_1$ | control | owner   | owner, control | read *  | read, owner | wakeup | wakeup | seek  | owner  |
+| $S_2$ |         | control |                | write * | execute     |        |        | owner | seek * |
+| $S_3$ |         |         | control        |         | write       | stop   |        |       |        |
+
+#+CAPTION: Figure 15.4 Extended Access Control Matrix (* = copy flag set)
+#+ATTR_HTML: :width 600px :alt Figure 15.4 Extended Access Control Matrix
+[[file:fig-15-4-extended-access-control-matrix.png]]
+
+[Background from Stallings §15.4, not on the slide: this is the general model for
+DAC. It is called /discretionary/ because an entity with certain access rights
+may, by its own choice, enable another entity to access a resource. The copy flag
+is what lets a subject pass a right on to another subject, and an =owner= can
+grant rights to the object it owns.]
+
+** RBAC: Users, Roles, and Resources (Figure 15.6)
+
+The slide shows only the figure: users are assigned to roles, and roles (not
+users) are given access to resources.
+- Users to roles is many-to-many: in the figure, two users share Role 1, and one
+  user holds both Role 2 and Role 3.
+- Roles to resources is many-to-many: Role 2 and Role 3 each reach more than one
+  resource, and one resource is reachable from all three roles.
+
+#+CAPTION: Figure 15.6 Users, Roles, and Resources
+#+ATTR_HTML: :width 450px :alt Figure 15.6 Users, Roles, and Resources
+[[file:fig-15-6-users-roles-resources.png]]
+
+** RBAC: Access Control Matrix Representation (Figure 15.7)
+
+RBAC can be represented with two matrices:
+1. *Users $\times$ roles* (top): rows $U_1 \dots U_m$, columns $R_1 \dots R_n$; an
+   X means the user is assigned to that role. In the figure: $U_1$, $U_2$ and $U_m$
+   have $R_1$; $U_3$ has $R_2$ and $R_n$; $U_4$, $U_5$, $U_6$ have $R_n$.
+2. *Roles $\times$ objects* (bottom): the same shape as the DAC matrix in Figure
+   15.4, but with {{{hl(green,roles as the subjects)}}} instead of individual
+   users. The objects are the roles themselves, files, processes, and disk drives.
+
+|       | $R_1$   | $R_2$   | $R_n$          | $F_1$   | $F_1$ [sic] | $P_1$  | $P_2$  | $D_1$ | $D_2$  |
+|-------+---------+---------+----------------+---------+-------------+--------+--------+-------+--------|
+| $R_1$ | control | owner   | owner, control | read *  | read, owner | wakeup | wakeup | seek  | owner  |
+| $R_2$ |         | control |                | write * | execute     |        |        | owner | seek * |
+| ...   |         |         |                |         |             |        |        |       |        |
+| $R_n$ |         |         | control        |         | write       | stop   |        |       |        |
+
+#+CAPTION: Figure 15.7 Access Control Matrix Representation of RBAC
+#+ATTR_HTML: :width 450px :alt Figure 15.7 Access Control Matrix Representation of RBAC
+[[file:fig-15-7-access-control-matrix-rbac.png]]
+
+[Slide error: in the lower matrix the two file columns are both labeled $F_1$; the
+second should be $F_2$, as in Figure 15.4.]
+
+[Background from Stallings §15.4, not on the slide: typically there are many users
+and few roles, user-to-role assignments change often, and the set of roles and the
+rights attached to each role are relatively static.]
+
+** Comparing DAC, MAC, RBAC, and ABAC
+
+{{{hl(red,This comparison is NOT on the slides.)}}} The slides give only the
+one-line definitions in the table above plus Figures 15.3, 15.4, 15.6 and 15.7;
+MAC and ABAC get no slide of their own. The lecture goal was to "compare and
+contrast different access control methods", so this section fills the gap from
+Stallings §15.4 (Access Control). I wrote it from my knowledge of that section, not
+from a copy of the book (the textbook file is not in this wiki), so treat the
+wording as a paraphrase and check anything you plan to quote.
+
+*** Why each one has its name (Stallings §15.4)
+- *Discretionary*: an entity might have access rights that permit it, by its own
+  volition, to enable another entity to access some resource.
+- *Mandatory*: an entity that has clearance to access a resource may {{{hl(red,not)}}},
+  just by its own volition, enable another entity to access that resource.
+- *Role-based*: rights depend on the roles users assume in the system rather than
+  on the user's identity. A role is a job function within an organization.
+- *Attribute-based*: authorizations express conditions on properties (attributes)
+  of both the subject and the resource, plus the environment.
+
+*** Side-by-side
+
+|                             | DAC                                             | MAC                                                        | RBAC                                                        | ABAC                                                          |
+|-----------------------------+-------------------------------------------------+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------------|
+| Decision is based on        | Identity of the requestor + access rules        | Security label of the resource vs clearance of the subject | The roles the user holds + rules for each role              | Attributes of user, resource, and current environment         |
+| Who sets the permissions    | The owner of the resource, at their discretion  | The system / central policy; users cannot change it        | An administrator assigns rights to roles and users to roles | A policy of attribute rules written by an administrator       |
+| Can a user pass on access?  | Yes (that is what "discretionary" means)        | No (that is what "mandatory" means)                        | No, only by being assigned a role                           | No, only if the attributes satisfy the policy                 |
+| Typical structure           | Access matrix, ACLs, capability tickets         | Labels and clearances (e.g. classification levels)         | User-role matrix + role-object matrix                       | Rules (predicates) evaluated over attributes at request time  |
+| Rights attach to            | Individual users (subjects)                     | Security levels                                            | Roles                                                       | Attribute combinations                                        |
+| Where it comes from / is used | The traditional method; ordinary OS file permissions | Evolved from military information security requirements | Increasingly popular; organizations with defined job functions | Increasingly popular; e.g. web services and cloud settings |
+| Main strength               | Simple and flexible for owners                  | Strongest central control; users cannot leak access        | Easy administration: many users, few and stable roles       | Most flexible and expressive; fine-grained, context-aware     |
+| Main weakness               | Relies on every owner's judgment; rights can spread | Rigid; needs labels and clearances for everything      | Roles must be designed and maintained; coarse without many roles | Cost of evaluating attribute rules on every access        |
+
+*** Similarities
+- All four are access control policies: each answers "what types of access are
+  permitted, under what circumstances, and by whom".
+- All four sit between an (already authenticated) subject and a resource, and all
+  can be described as a set of subjects, objects and access rights.
+- The RBAC role-object matrix has exactly the same form as the DAC access matrix,
+  with roles in place of users (Figure 15.7 vs Figure 15.4).
+- {{{hl(yellow,The policies are not mutually exclusive)}}}: an access control
+  mechanism can employ two or more of them to cover different classes of system
+  resources.
+- MAC, RBAC and ABAC are all centrally administered: an ordinary user cannot hand
+  their access to someone else. DAC is the only one where the owner decides.
+
+*** Differences
+- *DAC vs MAC*: in DAC the owner decides who gets access and can pass rights on; in
+  MAC the decision comes from comparing labels with clearances, and a subject with
+  access cannot hand it to someone else.
+- *DAC vs RBAC*: DAC attaches rights directly to user identities; RBAC attaches
+  rights to roles and gives users roles, so changing what a person can do means
+  changing their roles rather than editing every object's permissions. The
+  user-to-role assignment changes often, while the roles and their rights are
+  relatively static.
+- *RBAC and least privilege*: each role should contain the minimum set of access
+  rights needed for that role, and a user gets only the roles their job requires.
+- *RBAC vs ABAC*: RBAC looks at one thing (the user's roles); ABAC can use any
+  attributes of the subject, the object and the environment (such as time or
+  location), so it is the most flexible and fine-grained. A role can be seen as
+  just one attribute, so ABAC generalizes RBAC.
+- *ABAC's cost*: the main obstacle to adopting ABAC has been concern about the
+  performance impact of evaluating predicates on both resource and user properties
+  for each access.
+- *ABAC's three kinds of attributes*: subject attributes (name, organization, job
+  title), object attributes (title, author, date of a file), and environment
+  attributes (current date and time, network security level).

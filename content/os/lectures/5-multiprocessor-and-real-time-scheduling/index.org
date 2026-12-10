@@ -1,0 +1,983 @@
+#+TITLE: 5 Multiprocessor, Multicore and Real-Time Scheduling
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-09
+#+TAGS: multiprocessor-scheduling, operating-systems, priority-inversion, real-time-scheduling, scheduling, threads
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Slides: [[file:Multiprocessor, Multicore and Real-Time Scheduling.pdf][Multiprocessor, Multicore and Real-Time Scheduling (PDF)]]: Adiesha Liyana Ralalage
+
+*Textbook:* Stallings Chapter 10.
+
+- We are going to look at systems with multiple processors.
+- We will look at design issues related to systems that have more than one
+  processor.
+- Scheduling of processes on a multiprocessor system.
+- Real-time scheduling.
+
+* Multiprocessor Systems
+
+** Classifications of Multiprocessor Systems
+
+| Classification                                            | Description                                                                                                                                              | Example                                                        |
+| Loosely coupled or distributed multiprocessor, or cluster | A collection of relatively autonomous systems, each processor having its own main memory and I/O channels                                                | A cluster of computers working on a distributed computing task |
+| Functionally specialized processors                       | There is a master, general-purpose processor; specialized processors are controlled by the master processor and provide services to it                   | I/O processor, DMA, GPUs                                       |
+| Tightly coupled multiprocessor                            | A set of processors that {{{hl(green,share a common main memory)}}} and are under the integrated control of an operating system                          |                                                                |
+
+** Granularity
+- A good way of characterizing multiprocessors and placing them in context with
+  other architectures is to consider the *synchronization granularity*, or
+  frequency of synchronization, between processes in a system.
+- *Synchronization*: the coordination or communication that must occur between
+  parallel tasks (processes or threads) so they can correctly share data or
+  resources.
+- We will look at five distinct categories: fine, medium, coarse, very coarse,
+  independent.
+
+Synchronization granularity and processes (Table 10.1):
+
+| Grain size  | Description                                                                         | Synchronization interval (instructions) |
+|-------------+-------------------------------------------------------------------------------------+-----------------------------------------|
+| Fine        | Parallelism inherent in a single instruction stream                                 | < 20                                    |
+| Medium      | Parallel processing or multitasking within a single application                     | 20--200                                 |
+| Coarse      | Multiprocessing of concurrent processes in a multiprogramming environment           | 200--2000                               |
+| Very coarse | Distributed processing across network nodes to form a single computing environment  | 2000--1M                                |
+| Independent | Multiple unrelated processes                                                        | not applicable                          |
+
+*** Independent Parallelism
+- No explicit synchronization among processes
+  - Each represents a separate, independent application or job
+- Typical use is in a time-sharing system
+- VMs
+- Each user is performing a particular application
+- The multiprocessor provides the same service as a multiprogrammed uniprocessor
+- Because more than one processor is available, {{{hl(green,average response time
+  to the users will be shorter)}}}
+
+*** Coarse and Very Coarse-Grained Parallelism
+- There is synchronization among processes, but at a very gross level
+- Easily handled as a set of concurrent processes running on a multiprogrammed
+  uniprocessor
+- Can be supported on a multiprocessor with little or no change to user software
+- When synchronization is rare, you can even run those processes on separate
+  machines (distributed system).
+- When synchronization is occasional but not rare, running them on a
+  shared-memory multiprocessor gives better performance because interprocess
+  communication is faster (no network delays).
+
+Examples:
+- *Coarse grained:* parallel compilation (e.g., =make -j=) on a multiprocessor.
+  - Each file is compiled by a separate process, and the processes run
+    concurrently.
+  - They synchronize only occasionally, for example when the linker must wait for
+    all the compiles to finish.
+- *Very coarse grained:* distributed database queries, or distributed rendering
+  on a render farm.
+  - Subqueries or frames run on separate machines connected by a network.
+  - Results are combined at the end; synchronization is infrequent because
+    communication over the network is costly.
+
+*** Medium-Grained Parallelism
+- A single application can be effectively implemented as a collection of
+  *threads within a single process*
+  - The programmer must explicitly specify the potential parallelism of an
+    application
+  - There needs to be a high degree of coordination and interaction among the
+    threads of an application, leading to a medium-grain level of synchronization
+- Because the various threads of an application interact so frequently,
+  {{{hl(red,scheduling decisions concerning one thread may affect the performance
+  of the entire application)}}}.
+- Whereas independent, very coarse, and coarse-grained parallelism can be
+  supported on either a multiprogrammed uniprocessor or a multiprocessor with
+  little or no impact on the scheduling function, we need to reexamine scheduling
+  when dealing with the scheduling of threads.
+
+*** Fine-Grained Parallelism
+- Represents a much more complex use of parallelism than is found in the use of
+  threads.
+- Fine-grained parallelism refers to very frequent synchronization and
+  communication among parallel tasks.
+  - Small units of work (often just a few instructions or loop iterations) before
+    needing to coordinate or exchange data.
+- Used in:
+  - Scientific computing
+  - Graphics processing
+  - Machine learning
+
+| Feature                   | Description                                                                                                         |
+| Synchronization frequency | Very high: tasks interact constantly                                                                                |
+| Task size                 | Very small (often one iteration or a few instructions)                                                              |
+| Overhead sensitivity      | Extremely sensitive: even small communication delays hurt performance                                               |
+| Hardware support          | Needs very fast interconnect and shared memory                                                                      |
+| Programming model         | Often uses parallel loops, vectorization, or SIMD instructions. Ex: AVX (Advanced Vector Extensions) instructions   |
+
+* Multiprocessor Scheduling: Design Issues
+
+The approach taken will depend on the degree of granularity of applications and
+on the number of processors available.
+
+Scheduling on a multiprocessor involves {{{hl(green,three interrelated issues)}}}:
+1. *Assignment of processes to processors*
+2. *Use of multiprogramming on individual processors*
+3. *Actual dispatching of a process*
+
+** Assignment of Processes to Processors
+Assuming all processors are equal, it is simplest to treat the processors as a
+*pooled resource* and assign processes to processors on demand. Whether the
+assignment is static or dynamic then needs to be determined.
+
+| Approach           | How it works                                                                                                                                                                    | Advantages                                                                                  | Disadvantages                                                                             |
+| Static assignment  | A process is permanently assigned to one processor from activation until its completion. A dedicated short-term queue is maintained for each processor.                         | Less overhead in the scheduling function. Allows group or gang scheduling.                  | Processors can be idle: one processor can be idle, with an empty queue, while another processor has a backlog |
+| Dynamic assignment | We keep one global queue and schedule a process to any available processor.                                                                                                    | A processor is not left idle while work is waiting in another processor's queue [implied by the static disadvantage] |                                                                    |
+
+- A disadvantage of static assignment is that
+  {{{hl(red,one processor can be idle\, with an empty queue\, while another
+  processor has a backlog)}}}.
+  - To prevent this situation, a *common queue* can be used.
+  - Another option is *dynamic load balancing* (threads are moved from one queue to
+    another).
+
+Both dynamic and static methods require some way of assigning a process to a
+processor. Two approaches: *master/slave* and *peer*.
+
+*** Master/Slave Architecture
+- Key kernel functions always run on a particular processor
+- The master is responsible for scheduling
+- A slave sends a service request to the master (e.g., an I/O call)
+- Advantages:
+  - Is simple and requires little enhancement to a uniprocessor multiprogramming
+    operating system
+  - Conflict resolution is simplified because one processor has control of all
+    memory and I/O resources
+- Disadvantages:
+  - {{{hl(red,Failure of the master brings down the whole system)}}}
+  - {{{hl(red,The master can become a performance bottleneck)}}}
+
+*** Peer Architecture
+- The kernel can execute on any processor
+- Each processor does *self-scheduling* from the pool of available processes
+- Disadvantage: complicates the operating system
+  - The operating system must ensure that two processors do not choose the same
+    process and that the processes are not somehow lost from the queue
+
+| Architecture | Where the kernel runs                 | Advantages                                                                                       | Disadvantages                                                                     |
+| Master/slave | Key kernel functions on one processor (the master) | Simple; little change from a uniprocessor multiprogramming OS; conflict resolution is simplified | Single point of failure; master is a performance bottleneck                       |
+| Peer         | Any processor                         | [No single point of failure or master bottleneck; implied, not stated on the slide]              | Complicates the OS: must prevent two processors choosing the same process, and lost processes |
+
+** Use of Multiprogramming on Individual Processors
+- When each process is statically assigned to a processor for the duration of its
+  lifetime, a new question arises: should that processor be multiprogrammed?
+  - With coarse-grained or independent synchronization granularity, an individual
+    processor should be able to switch among a number of processes to achieve high
+    utilization.
+  - But in medium-grained applications, the situation is less clear.
+    - To provide better performance, it might be better to wait for multiple
+      processors to become free and run multiple threads simultaneously.
+
+** Process Dispatching
+- The (third) design issue related to multiprocessor scheduling is the actual
+  selection of a process to run.
+- On a multiprogrammed uniprocessor, the use of priorities or of sophisticated
+  scheduling algorithms based on past usage may improve performance over a
+  simple-minded first-come-first-served strategy.
+- When we consider multiprocessors, these complexities may be unnecessary or even
+  counterproductive, and a simpler approach may be more effective with less
+  overhead.
+- Recap of uniprocessor scheduling algorithms: FCFS, Round Robin, SPN, SRT, HRRN,
+  Feedback.
+
+* Process Scheduling
+- In most traditional multiprocessor systems, processes are not dedicated to
+  processors
+- A single queue is used for all processors
+  - If some sort of priority scheme is used, there are multiple queues based on
+    priority, all feeding into the common pool of processors
+- The system is viewed as being a *multi-server queuing architecture*.
+
+#+CAPTION: Figure 10.1 Comparison of Scheduling Performance for One and Two Processors: (a) RR to FCFS throughput ratio, (b) SRT to FCFS throughput ratio, each against the coefficient of variation
+#+ATTR_HTML: :width 500px :alt Figure 10.1 Comparison of Scheduling Performance for One and Two Processors
+[[file:fig-10-1-scheduling-performance-one-and-two-processors.png]]
+
+Reading the figure:
+- The x axis is the coefficient of variation of service time (0 to 5); the y axis
+  is the throughput of RR (a) or SRT (b) divided by the throughput of FCFS.
+- (a) RR vs FCFS: the single-processor curve climbs to about 1.14 at a coefficient
+  of variation of 5, while the dual-processor curve only reaches about 1.04.
+- (b) SRT vs FCFS: single processor reaches about 1.20; dual processor only about
+  1.06.
+- So the advantage of a smarter algorithm over FCFS shrinks a lot with just two
+  processors.
+- [Stallings: the coefficient of variation is $C_s = \sigma_s / T_s$, the standard
+  deviation of service time over the mean service time. $C_s = 0$ means no
+  variation; larger values mean service times vary more.]
+
+*Conclusion:* the choice of scheduling algorithm {{{hl(green,matters much less on a
+multiprocessor than on a uniprocessor)}}}, and it matters even less as the number
+of processors increases.
+
+Thus, a {{{hl(green,simple FCFS discipline\, or the use of FCFS within a static
+priority scheme\, may suffice)}}} for a multiprocessor system.
+
+* Thread Scheduling
+- Thread execution is separated from the rest of the definition of a process.
+- An application can be a set of threads that cooperate and execute concurrently
+  in the same address space.
+- On a uniprocessor, threads can be used as a program structuring aid and to
+  overlap I/O with processing.
+- In a multiprocessor system, threads can be used to exploit *true parallelism* in
+  an application.
+- Dramatic gains in performance are possible in multiprocessor systems.
+- Small differences in thread management and scheduling can have an impact on
+  applications that require significant interaction among threads.
+
+** Approaches to Thread Scheduling
+Four approaches for multiprocessor thread scheduling and processor assignment:
+1. *Load sharing*
+2. *Gang scheduling*
+3. *Dedicated processor assignment*
+4. *Dynamic scheduling*
+
+** Load Sharing
+- Simplest approach and the one that carries over most directly from a
+  uniprocessor environment
+- A {{{hl(green,global queue of ready threads)}}} is maintained; each processor,
+  when idle, picks a thread from the queue.
+
+Advantages:
+- Load is distributed evenly across the processors, assuring that no processor is
+  idle while work is available to do
+- No centralized scheduler required
+- The global queue can be organized and accessed using any of the schemes
+  discussed in Chapter 9 (uniprocessor scheduling)
+
+Versions of load sharing:
+
+| Version                                    | How it works                                                                                                                                                                             |
+| First-come-first-served (FCFS)             | When a job arrives, each of its threads is placed consecutively at the end of the shared queue. When a processor becomes idle, it picks the next ready thread, which it executes until completion or blocking. |
+| Smallest number of threads first           | The shared ready queue is organized as a priority queue, with highest priority given to threads from jobs with the smallest number of unscheduled threads.                              |
+| Preemptive smallest number of threads first | Highest priority is given to jobs with the smallest number of unscheduled threads. An arriving job with a smaller number of threads than an executing job will preempt threads belonging to the scheduled job. |
+
+Disadvantages:
+- The central queue occupies a region of memory that must be accessed in a manner
+  that enforces *mutual exclusion*
+  - {{{hl(red,Can lead to bottlenecks)}}}
+- Preempted threads are unlikely to resume execution on the same processor
+  - {{{hl(red,Caching can become less efficient)}}}
+- If all threads are treated as a common pool of threads, it is unlikely that all
+  of the threads of a program will gain access to processors at the same time
+  - {{{hl(red,The process switches involved may seriously compromise performance)}}}
+- Despite the potential disadvantages, it is still one of the most commonly used
+  strategies.
+
+** Gang Scheduling (Group Scheduling)
+- {{{hl(green,Simultaneous scheduling of the threads that make up a single
+  process)}}}
+
+Benefits:
+- Synchronization blocking may be reduced, less process switching may be
+  necessary, and performance will increase
+- Scheduling overhead may be reduced
+- Process switches are minimized
+
+Where it helps:
+- Useful for *medium-grained to fine-grained* parallel applications whose
+  performance severely degrades when any part of the application is not running
+  while other parts are ready to run
+- Also beneficial for any parallel application
+
+Idea (processor allocation):
+- Suppose we have $N$ processors and $M$ applications, each of which has $N$ or
+  fewer threads.
+- *Uniform allocation:* each application gets $1/M$ of the available time on the
+  $N$ processors.
+- This might not be ideal when you have processes with a low number of threads
+  (their unused processors sit idle).
+- *Weighted allocation:* we can give a weight to each process using the number of
+  threads each process has.
+
+#+CAPTION: Figure 10.2 Gang Scheduling: (a) uniform scheduling, (b) weighted scheduling
+#+ATTR_HTML: :width 600px :alt Figure 10.2 Gang Scheduling
+[[file:fig-10-2-gang-scheduling.png]]
+
+The figure as tables: $N = 4$ processors, $M = 2$ applications. Application A has
+4 threads (A1--A4); application B has 1 thread (B1).
+
+(a) Uniform scheduling: A and B alternate, each getting $1/M = 1/2$ of the time.
+
+| Time slot | P1 | P2   | P3   | P4   |
+|-----------+----+------+------+------|
+|         0 | A1 | A2   | A3   | A4   |
+|         1 | B1 | idle | idle | idle |
+|         2 | A1 | A2   | A3   | A4   |
+|         3 | B1 | idle | idle | idle |
+|         4 | A1 | A2   | A3   | A4   |
+
+(b) Weighted scheduling: time is split by number of threads, so A gets $4/5$ and B
+gets $1/5$.
+
+| Time slot | P1 | P2   | P3   | P4   |
+|-----------+----+------+------+------|
+|         0 | A1 | A2   | A3   | A4   |
+|         1 | A1 | A2   | A3   | A4   |
+|         2 | A1 | A2   | A3   | A4   |
+|         3 | A1 | A2   | A3   | A4   |
+|         4 | B1 | idle | idle | idle |
+
+Wasted processor time [the slide shows only the figure; this calculation follows
+Stallings §10.1]:
+- Uniform: whenever B runs (half of the time), 3 of the 4 processors are idle, so
+  the waste is $\frac{1}{2} \times \frac{3}{4} = \frac{3}{8} = 37.5\%$.
+- Weighted: B runs $\frac{1}{5}$ of the time, so the waste is
+  $\frac{1}{5} \times \frac{3}{4} = \frac{3}{20} = 15\%$.
+
+** Dedicated Processor Assignment
+- When an application is scheduled, each of its threads is assigned to a processor
+  that {{{hl(green,remains dedicated to that thread until the application runs to
+  completion)}}}
+- If a thread of an application is blocked waiting for I/O or for synchronization
+  with another thread, then {{{hl(red,that thread's processor remains idle)}}}
+  - There is no multiprogramming of processors
+- Defense of this strategy:
+  - In a highly parallel system, with tens or hundreds of processors, processor
+    utilization is no longer so important as a metric for effectiveness or
+    performance
+  - The total avoidance of process switching during the lifetime of a program
+    should result in a substantial speedup of that program
+
+** Dynamic Scheduling
+- For some applications it is possible to provide language and system tools that
+  permit the {{{hl(green,number of threads in the process to be altered
+  dynamically)}}}.
+- This would allow the operating system to adjust the load to improve utilization.
+- Both the operating system and the application are involved in making scheduling
+  decisions.
+- The scheduling responsibility of the operating system is primarily limited to
+  *processor allocation*.
+- The OS allocates some processors to a job.
+- Each job uses the processors currently in its partition to execute some subset
+  of its runnable tasks by mapping these tasks to threads.
+- The application can make the decision about which subset of the tasks to run or
+  suspend when a process is preempted.
+- This approach is superior to gang scheduling or dedicated processor assignment
+  for applications that can take advantage of it.
+
+** Summary of the Four Approaches
+[My summary of the slides above.]
+
+| Approach                       | Idea                                                                                      | Advantages                                                                                                             | Disadvantages                                                                                                                              |
+| Load sharing                   | One global queue of ready threads; an idle processor picks a thread                       | Load spread evenly, no processor idle while work is available; no centralized scheduler; queue can use any Chapter 9 scheme | Central queue needs mutual exclusion (bottleneck); threads rarely resume on the same processor (poor caching); a program's threads rarely all run at once (process switches hurt) |
+| Gang scheduling                | All threads of one process are scheduled at the same time on a set of processors          | Less synchronization blocking; less process switching; lower scheduling overhead; good for medium to fine grain       | Processors can sit idle under uniform allocation when a gang has few threads (fixed by weighting)                                          |
+| Dedicated processor assignment | Each thread gets its own processor until the application completes                        | No process switching at all during the program's lifetime, so a substantial speedup                                    | A blocked thread's processor stays idle; no multiprogramming of processors (lower utilization)                                             |
+| Dynamic scheduling             | The number of threads can change during execution; OS allocates processors, application decides what runs on them | OS can adjust load to improve utilization; superior to gang and dedicated assignment for applications that can use it | Needs language and system tool support; only some applications can take advantage of it                                                    |
+
+* Real-Time Systems
+
+- *Real-time process or task*: a task that is executed in connection with some
+  process or function or set of events external to the computer system and
+  {{{hl(green,must meet one or more deadlines)}}} to interact effectively and
+  correctly with the external environment.
+- *Real-time system*: an operating system that must schedule and manage real-time
+  tasks.
+- In a real-time system, some of the tasks are real-time tasks, and these have a
+  certain degree of urgency to them.
+- Tasks are attempting to control or react to events that take place in the
+  outside world.
+  - These events occur in "real time" and tasks must be able to keep up with them.
+- It is usually possible to associate a *deadline* with a particular task, where
+  the deadline specifies either a *start time* or a *completion time*.
+- The operating system, and in particular the *scheduler*, is perhaps the most
+  important component.
+- {{{hl(green,Correctness of the system depends not only on the logical result of
+  the computation but also on the time at which the results are produced.)}}}
+
+Examples:
+- Control of laboratory experiments
+- Process control in industrial plants
+- Robotics
+- Air traffic control
+- Telecommunications
+- Military command and control systems
+
+** Basic Concepts of a Real-Time Task
+Real-time tasks are classified two ways:
+- Associated with a *deadline*: hard real-time tasks vs soft real-time tasks
+- Associated with *periodicity*: aperiodic tasks vs periodic tasks
+
+*** Hard and Soft Real-Time Tasks
+
+| Hard real-time task                                                        | Soft real-time task                                                                          |
+| One that {{{hl(red,must meet its deadline)}}}                              | Has an associated deadline that is {{{hl(green,desirable but not mandatory)}}}               |
+| Otherwise, it will cause unacceptable damage or a fatal error to the system | It still makes sense to schedule and complete the task even if it has passed its deadline   |
+| Ex: flight control systems, nuclear power plant control systems            | Ex: multimedia streaming, online gaming, stock trading                                       |
+
+*** Periodic and Aperiodic Tasks
+
+| Periodic tasks                                                     | Aperiodic tasks                                             |
+| Requirement may be stated as "once per period $T$" or "exactly $T$ units apart" | Has a deadline by which it must finish or start |
+|                                                                    | May have a constraint on both start and finish time         |
+| Ex: sensor data sampling, heartbeat monitoring                     | Ex: emergency braking system, intrusion detection systems   |
+
+** Characteristics of Real-Time Systems
+Real-time operating systems have requirements in {{{hl(green,five general areas)}}}:
+1. *Determinism*
+2. *Responsiveness*
+3. *User control*
+4. *Reliability*
+5. *Fail-soft operation*
+
+*** Determinism
+- Concerned with {{{hl(green,how long an operating system delays before
+  acknowledging an interrupt)}}}
+- Operations are performed at fixed, predetermined times or within predetermined
+  time intervals
+  - When multiple processes are competing for resources and processor time, no
+    system will be fully deterministic
+- The extent to which an operating system can deterministically satisfy requests
+  depends on:
+  - The speed with which it can respond to interrupts
+  - Whether the system has sufficient capacity to handle all requests within the
+    required time
+- A multi-process system is in general non-deterministic.
+  - It is harder to provide this characteristic when multiple processes are
+    competing for resources.
+
+*** Responsiveness
+- Together with determinism, makes up the *response time* to external events
+  - Determinism deals with how long the OS can delay before acknowledging an
+    interrupt
+  - Critical for real-time systems that must meet timing requirements imposed by
+    individuals, devices, and data flows external to the system
+- Concerned with {{{hl(green,how long\, after acknowledgment\, it takes an
+  operating system to service the interrupt)}}}
+
+Aspects of responsiveness:
+- The amount of time required to initially handle the interrupt and begin
+  execution of the *interrupt service routine (ISR)*.
+  - If it requires a process switch, then the delay will be longer than executing
+    the ISR within the context of the current process.
+- The amount of time required to perform the ISR. This generally is dependent on
+  the hardware platform.
+- The effect of *interrupt nesting*. If an ISR can be interrupted by the arrival of
+  another interrupt, then the service will be delayed.
+
+\[
+\text{response time} = \underbrace{\text{delay before acknowledging the interrupt}}_{\text{determinism}}
++ \underbrace{\text{time to service the interrupt}}_{\text{responsiveness}}
+\]
+
+[The equation is my restatement of "together with determinism make up the response
+time".]
+
+*** User Control
+- Generally much broader in a real-time operating system than in ordinary
+  operating systems
+- It is essential to allow the user fine-grained control over task priority
+- The user should be able to distinguish between hard and soft tasks and to
+  specify relative priorities within each class
+- May allow the user to specify such characteristics as:
+  - Paging or process swapping
+  - What processes must always be resident in main memory
+  - What disk transfer algorithms are to be used
+  - What rights the processes in various priority bands have
+
+*** Reliability
+- More important for real-time systems than non-real-time systems.
+- How reliable is the system?
+  - In a non-real-time system, you can reboot the system if it fails.
+- Real-time systems respond to and control events in real time, so loss or
+  degradation of performance may have catastrophic consequences such as:
+  - Financial loss
+  - Major equipment damage
+  - Loss of life
+
+*** Fail-Soft Operation
+- A characteristic that refers to the ability of a system to
+  {{{hl(green,fail in such a way as to preserve as much capability and data as
+  possible)}}}
+- An important aspect of fail-soft operation is *stability*
+  - A real-time system is *stable* if, in cases where it is impossible to meet all
+    task deadlines, the system will meet the deadlines of its most critical,
+    highest-priority tasks, even if some less critical task deadlines are not
+    always met.
+
+** Common Features of a Real-Time System
+The following features are common to most real-time OSs:
+- A *stricter use of priorities* than in an ordinary OS, with *preemptive
+  scheduling* that is designed to meet real-time requirements
+- *Interrupt latency is bounded and relatively short* (interrupt latency is the
+  amount of time between when a device generates an interrupt and when that device
+  is serviced)
+- *More precise and predictable timing characteristics* than general-purpose OSs
+
+** Short-Term Scheduler
+- The heart of a real-time system is the *short-term task scheduler*.
+- When designing such a scheduler, {{{hl(red,fairness and minimizing average
+  response time are not paramount)}}}.
+- What is important is that {{{hl(green,all hard real-time tasks complete (or
+  start) by their deadline)}}} and that as many as possible soft real-time tasks
+  also complete (or start) by their deadline.
+
+* Real-Time Scheduling Policies
+
+Let's look at several real-time scheduling policies: deadline scheduling (earliest
+deadline) and rate monotonic scheduling.
+
+** Deadline Scheduling
+- Real-time operating systems are designed with the objective of starting
+  real-time tasks as rapidly as possible, and emphasize rapid interrupt handling
+  and task dispatching
+- Real-time applications are generally not concerned with sheer speed but rather
+  with completing (or starting) tasks at the most valuable times,
+  {{{hl(green,neither too early nor too late)}}}.
+- Priorities provide a crude tool and do not capture the requirement of completion
+  (or initiation) at the most valuable time
+
+*** Information Used for Deadline Scheduling
+
+| Information           | Meaning                                                                       |
+| Ready time            | Time the task becomes ready for execution                                     |
+| Starting deadline     | Time the task must begin                                                      |
+| Completion deadline   | Time the task must be completed                                               |
+| Processing time       | Time required to execute the task to completion                               |
+| Resource requirements | Resources required by the task while it is executing                          |
+| Priority              | Measures relative importance of the task                                      |
+| Subtask structure     | A task may be decomposed into a mandatory subtask and an optional subtask     |
+
+*** Earliest Deadline Scheduling
+- On a uniprocessor, for a given preemption strategy,
+  {{{hl(green,scheduling the task with the earliest deadline (either starting or
+  completion) gives an optimal schedule with respect to feasibility)}}}.
+- When *starting deadlines* are specified, a *nonpreemptive* scheduler makes
+  sense.
+- When *completion deadlines* are specified, *preemptive* schedules make sense.
+  - If a new task with an earlier completion deadline comes into the system, the
+    current task should be preempted.
+- We will look at two examples: one with completion deadlines (periodic tasks) and
+  one with starting deadlines (aperiodic tasks).
+
+*** Example: Two Periodic Tasks with Completion Deadlines
+Execution profile of two periodic tasks (Table 10.2). Task A has period 20 ms and
+execution time 10 ms; task B has period 50 ms and execution time 25 ms. Each
+instance's deadline is the arrival of the next instance.
+
+| Process | Arrival time | Execution time | Ending deadline |
+|---------+--------------+----------------+-----------------|
+| A(1)    |            0 |             10 |              20 |
+| A(2)    |           20 |             10 |              40 |
+| A(3)    |           40 |             10 |              60 |
+| A(4)    |           60 |             10 |              80 |
+| A(5)    |           80 |             10 |             100 |
+| ...     |          ... |            ... |             ... |
+| B(1)    |            0 |             25 |              50 |
+| B(2)    |           50 |             25 |             100 |
+| ...     |          ... |            ... |             ... |
+
+#+CAPTION: Figure 10.7 Periodic Task Timing Diagram: task P runs for execution time $C$ in each cycle of period $T$ and is idle for the rest of the cycle
+#+ATTR_HTML: :width 600px :alt Figure 10.7 Periodic Task Timing Diagram
+[[file:fig-10-7-periodic-task-timing-diagram.png]]
+
+#+CAPTION: Figure 10.5 Scheduling of Periodic Real-time Tasks with Completion Deadlines (based on Table 10.2)
+#+ATTR_HTML: :width 700px :alt Figure 10.5 Scheduling of Periodic Real-time Tasks with Completion Deadlines
+[[file:fig-10-5-periodic-tasks-completion-deadlines.png]]
+
+The three schedules in the figure, over the first 100 ms (the scheduler makes a
+decision every 10 ms):
+
+| Policy                                         | Schedule (ms)                                                                                                           | Deadlines missed          |
+| Fixed priority, A has priority                 | A1 0--10, B1 10--20, A2 20--30, B1 30--40, A3 40--50, B2 50--60, A4 60--70, B2 70--80, A5 80--90, B2 90--95             | {{{hl(red,B1)}}}          |
+| Fixed priority, B has priority                 | B1 0--25, A2 25--35, (idle 35--40), A3 40--50, B2 50--75, (idle 75--80), A5 80--90                                      | {{{hl(red,A1 and A4)}}}   |
+| Earliest deadline (completion deadlines)       | A1 0--10, B1 10--20, A2 20--30, B1 30--45, A3 45--55, B2 55--60, A4 60--70, B2 70--90, A5 90--100                       | {{{hl(green,none)}}}      |
+
+Why:
+- *A has priority:* B1 only gets 10--20 and 30--40, which is 20 ms of the 25 ms it
+  needs before its deadline at 50, so B1 misses.
+- *B has priority:* B1 holds the processor 0--25, so A1 cannot finish by 20; B2
+  holds it 50--75, so A4 (arrives 60, deadline 80) cannot finish by 80.
+- *Earliest deadline:* at $t = 0$, A1 (deadline 20) beats B1 (deadline 50). At
+  $t = 20$, A2 (deadline 40) preempts B1 (deadline 50). At $t = 40$, A3 arrives
+  with deadline 60, but B1's deadline of 50 is earlier, so B1 keeps running until
+  it finishes at 45. At $t = 60$, A4 (deadline 80) preempts B2 (deadline 100). At
+  $t = 80$, A5 and B2 both have deadline 100, and B2 continues. Everything
+  finishes on time.
+- [My calculation, not on the slide:] total utilization is
+  $\frac{10}{20} + \frac{25}{50} = 1.0$, so the processor is fully loaded: EDF just
+  fits, and a fixed-priority scheme cannot be guaranteed to (see the RMS bound
+  below; RMS would give A priority because it has the shorter period, which is
+  the first schedule, where B1 misses).
+
+*** Example: Five Aperiodic Tasks with Starting Deadlines
+Execution profile of five aperiodic tasks (Table 10.3):
+
+| Process | Arrival time | Execution time | Starting deadline |
+|---------+--------------+----------------+-------------------|
+| A       |           10 |             20 |               110 |
+| B       |           20 |             20 |                20 |
+| C       |           40 |             20 |                50 |
+| D       |           50 |             20 |                90 |
+| E       |           60 |             20 |                70 |
+
+#+CAPTION: Figure 10.6 Scheduling of Aperiodic Real-time Tasks with Starting Deadlines
+#+ATTR_HTML: :width 700px :alt Figure 10.6 Scheduling of Aperiodic Real-time Tasks with Starting Deadlines
+[[file:fig-10-6-aperiodic-tasks-starting-deadlines.png]]
+
+All three schedules are nonpreemptive:
+
+| Policy                                     | Service order (ms)                                            | Starting deadlines missed |
+| Earliest deadline                          | A 10--30, (idle 30--40), C 40--60, E 60--80, D 80--100        | {{{hl(red,B)}}}           |
+| Earliest deadline with unforced idle times | (idle until 20), B 20--40, C 40--60, E 60--80, D 80--100, A 100--120 | {{{hl(green,none)}}} |
+| First-come first-served (FCFS)             | A 10--30, (idle 30--40), C 40--60, D 60--80                   | {{{hl(red,B and E)}}}     |
+
+Why:
+- *Earliest deadline:* at $t = 10$ only A is ready, so A starts and runs to 30
+  (nonpreemptive). B arrives at 20 and must start at 20, but the processor is
+  busy, so B is missed. At $t = 60$ both D (deadline 90) and E (deadline 70) are
+  waiting; E goes first, then D starts at 80, before its deadline of 90.
+- *Earliest deadline with unforced idle times:* always schedule the eligible task
+  with the earliest deadline, and let the processor
+  {{{hl(green,stay idle even though a task (A) is ready)}}}, because a task with
+  an earlier deadline (B) is about to arrive. A is delayed to 100, which is still
+  before its starting deadline of 110. This needs knowledge of future arrivals.
+  [Explanation follows Stallings §10.2.] The processor utilization is not maximal,
+  but all the scheduling requirements are met.
+- *FCFS:* A runs first, so B is missed; D arrived before E, so D runs 60--80 and E
+  (starting deadline 70) is missed.
+
+** Rate Monotonic Scheduling (RMS)
+[The slide titles say "Rate Monotone scheduling"; the standard name, used in the
+textbook figure, is *rate monotonic* scheduling.]
+
+RMS is a scheduling algorithm for {{{hl(green,periodic tasks)}}}.
+
+Notation:
+- $T$ = the task *period*: the time between the arrival of one instance of the
+  task and the arrival of the next.
+- The task's *rate* (in hertz) is the inverse of its period:
+  \[
+  \text{rate} = \frac{1}{T}
+  \]
+  - Basically, it means how many instances of the task arrive per unit time (e.g.,
+    $T = 50$ ms gives a rate of $1 / 0.050\ \text{s} = 20$ Hz).
+- $C$ = the task's *computation time* (execution time per instance).
+- $C \le T$ (otherwise an instance cannot finish before the next instance arrives).
+- $U$ = the *resource (processor) utilization* of the task:
+  \[
+  U = \frac{C}{T}
+  \]
+- Typically, the end of the period is the deadline for a periodic task (not
+  always).
+
+The idea is very simple:
+- RMS assigns priorities to tasks based on their periods ($T$).
+- {{{hl(green,The highest-priority task is the one with the shortest period)}}}
+  (that is, the highest rate).
+- When more than one task is available for execution, the one with the shortest
+  period is serviced first.
+- It is a *preemptive* scheduling algorithm (with static, fixed priorities).
+
+*** RMS Example
+Three tasks, written $T_i = (P_i, C_i)$ where $P_i$ = period and $C_i$ =
+processing time: $T_1 = (4, 1)$, $T_2 = (5, 2)$, $T_3 = (7, 2)$. All arrive at
+time 0, and each instance's deadline is the arrival of the next instance.
+
+#+CAPTION: Figure 10.8 Rate Monotonic Scheduling Example: (a) arrival times and deadlines for task $T_i = (P_i, C_i)$, (b) scheduling results
+#+ATTR_HTML: :width 600px :alt Figure 10.8 Rate Monotonic Scheduling Example
+[[file:fig-10-8-rate-monotonic-scheduling-example.png]]
+
+Priorities by period: $T_1$ (period 4) > $T_2$ (period 5) > $T_3$ (period 7).
+
+Arrivals: $T_1$ at 0, 4, 8, 12; $T_2$ at 0, 5, 10, 15; $T_3$ at 0, 7, 14.
+
+Schedule shown in part (b):
+
+| Time    | Running            | Why                                                                                         |
+|---------+--------------------+---------------------------------------------------------------------------------------------|
+| 0--1    | $T_1$ instance 1   | Highest priority                                                                            |
+| 1--3    | $T_2$ instance 1   | $T_1$ done; $T_2$ outranks $T_3$                                                            |
+| 3--4    | $T_3$ (block "1a") | First unit of $T_3$'s first instance                                                        |
+| 4--5    | $T_1$ instance 2   | Arrives at 4 and preempts $T_3$                                                             |
+| 5--7    | $T_2$ instance 2   | Arrives at 5 and outranks $T_3$                                                             |
+| 7       |                    | {{{hl(red,Deadline miss)}}}: $T_3$'s first instance has had only 1 of its 2 units by its deadline at 7 |
+| 7--8    | $T_3$ (block "3a") |                                                                                             |
+| 8--9    | $T_1$ instance 3   | Arrives at 8 and preempts $T_3$                                                             |
+| 9--10   | $T_3$ (block "3b") |                                                                                             |
+| 10--12  | $T_2$ instance 3   | Arrives at 10                                                                               |
+| 12--13  | $T_1$ instance 4   | Arrives at 12                                                                               |
+| 13--14  | idle               | Nothing is ready                                                                            |
+| 14--15  | $T_3$ (block "4a") | $T_3$ instance arriving at 14                                                               |
+
+[Notes on the figure: part (a) has the typo "deadines". The labels on the $T_3$
+blocks are as printed (1a, 3a, 3b, 4a); they do not number $T_3$'s instances
+consistently (there is no "2", and the instance arriving at 7 is labeled 3a/3b,
+the one arriving at 14 is labeled 4a). What matters is the result: under RMS
+$T_3$ misses its first deadline at $t = 7$.]
+
+Utilization check for this example [my calculation; the slide shows only the
+figure]:
+\[
+U = \frac{1}{4} + \frac{2}{5} + \frac{2}{7} = 0.25 + 0.4 + 0.2857 \approx 0.936
+\]
+\[
+n\left(2^{1/n} - 1\right) = 3\left(2^{1/3} - 1\right) \approx 3 \times 0.2599 \approx 0.780
+\]
+Since $0.936 > 0.780$, the RMS bound gives no guarantee, and in fact a deadline is
+missed. Note that $0.936 \le 1$, so a perfect algorithm (EDF) could still schedule
+these tasks.
+
+*** RMS Utilization Bound
+One measure of the {{{hl(green,effectiveness)}}} of a periodic scheduling algorithm
+is {{{hl(red,whether it guarantees)}}} that {{{hl(blue,all hard deadlines are
+met)}}}.
+
+For $n$ periodic tasks, the *total processor utilization* is
+\[
+\frac{C_1}{T_1} + \frac{C_2}{T_2} + \dots + \frac{C_n}{T_n}
+\]
+
+If
+\[
+\frac{C_1}{T_1} + \frac{C_2}{T_2} + \dots + \frac{C_n}{T_n} \le 1
+\]
+then you can always use a perfect scheduling algorithm to schedule the tasks
+without missing a deadline.
+
+For RMS, it has been shown that the upper bound of the total processor utilization
+is
+\[
+n \cdot \left(2^{\frac{1}{n}} - 1\right)
+\]
+
+Therefore, if
+\[
+\sum_{i=1}^{n} \frac{C_i}{T_i} \le n \cdot \left(2^{\frac{1}{n}} - 1\right)
+\]
+for the given periodic tasks, then {{{hl(green,RMS does not miss deadlines)}}}.
+
+[Not on the slides:]
+- The bound is a *sufficient* condition, not a necessary one. If the total
+  utilization is above the bound (but at most 1), RMS is not guaranteed to work,
+  yet a particular task set may still happen to be schedulable.
+- Values of the bound (Stallings Table 10.4):
+
+  | $n$      | $n(2^{1/n} - 1)$          |
+  |----------+---------------------------|
+  | 1        | 1.000                     |
+  | 2        | 0.828                     |
+  | 3        | 0.779                     |
+  | 4        | 0.756                     |
+  | 5        | 0.743                     |
+  | 6        | 0.734                     |
+  | $\infty$ | $\ln 2 \approx 0.693$     |
+
+- Stallings example: three tasks with $U_1 = 20/100 = 0.2$, $U_2 = 40/150 = 0.267$,
+  $U_3 = 100/350 = 0.286$. Total $= 0.753 \le 0.779$, so all deadlines are met
+  under RMS.
+
+*** Worked RMS Numbers (from Pop-up Test 7)
+{{{hl(red,Not on the slides.)}}} No slide works a numeric utilization calculation,
+so these are the numbers from [[file:../../test-3/pop-up-tests/][Pop-up Test 7]], which
+the Test 3 announcement says the RMS question will resemble. The questions and final
+answers are the professor's; the step-by-step working is mine (checked by computer).
+
+*The procedure* for $n$ periodic tasks with period $T_i$ and service time $C_i$:
+1. Compute each task's utilization $U_i = C_i / T_i$ and add them up to get $U$.
+2. Compare with 1: if $U > 1$, {{{hl(red,nothing)}}} can schedule the tasks (not
+   even a perfect algorithm), so RMS cannot either. Stop.
+3. Compute the RMS bound $n\left(2^{1/n} - 1\right)$. On a calculator, $2^{1/n}$ is
+   the $n$-th root of 2 (for $n = 4$, press square root twice).
+4. If $U \le$ bound, {{{hl(green,RMS is guaranteed to meet every deadline.)}}}
+5. If bound $< U \le 1$, the test is inconclusive: RMS is not guaranteed, so draw
+   the schedule to find out.
+
+**** Scenario 1: $T = 30, 45, 55, 60$ ms and $C = 15, 9, 7, 11$ ms
+
+| Task    | $C_i$ | $T_i$ | $U_i = C_i / T_i$ |
+|---------+-------+-------+-------------------|
+| 1       |    15 |    30 |            0.5000 |
+| 2       |     9 |    45 |            0.2000 |
+| 3       |     7 |    55 |            0.1273 |
+| 4       |    11 |    60 |            0.1833 |
+|---------+-------+-------+-------------------|
+| *Total* |       |       |          *1.0106* |
+
+- $U = 1.0106 > 1$, so the tasks need more than 100% of the processor.
+- (a) Perfect scheduling algorithm? {{{hl(red,No.)}}}
+- (b) RMS? {{{hl(red,No)}}}, since not even a perfect algorithm can do it. There is
+  no need to compute the bound.
+
+**** Scenario 2: $T = 35, 45, 60, 75$ ms and $C = 12, 9, 6, 8$ ms
+
+| Task    | $C_i$ | $T_i$ | $U_i = C_i / T_i$ |
+|---------+-------+-------+-------------------|
+| 1       |    12 |    35 |            0.3429 |
+| 2       |     9 |    45 |            0.2000 |
+| 3       |     6 |    60 |            0.1000 |
+| 4       |     8 |    75 |            0.1067 |
+|---------+-------+-------+-------------------|
+| *Total* |       |       |          *0.7495* |
+
+- (a) $U = 0.7495 \le 1$, so a perfect scheduling algorithm {{{hl(green,can)}}}
+  schedule this.
+- (b) RMS bound for $n = 4$:
+  \[
+  4\left(2^{1/4} - 1\right) = 4\,(1.189207 - 1) = 4 \times 0.189207 = 0.7568
+  \]
+  $0.7495 \le 0.7568$, so {{{hl(green,yes\, RMS can schedule this)}}} without
+  missing a deadline.
+- It is close: the margin is only $0.7568 - 0.7495 = 0.0073$, so keep four decimal
+  places. (The table above shows 0.756 for $n = 4$ because Stallings truncates;
+  0.7495 is below it either way.)
+
+*Priorities.* RMS gives the highest priority to the highest rate $1/T$, which is the
+shortest period:
+\[
+\frac{1}{35} > \frac{1}{45} > \frac{1}{60} > \frac{1}{75}
+\quad\Rightarrow\quad P(T_1) > P(T_2) > P(T_3) > P(T_4)
+\]
+
+*Schedule.* All tasks are released at $t = 0$, and task $i$ is released again at
+every multiple of $T_i$. At each moment the ready task with the shortest period
+runs, preempting any lower-priority task.
+
+| Time (ms) | Running | What happened                                                    |
+|-----------+---------+------------------------------------------------------------------|
+| 0--12     | Task 1  | highest priority, runs its 12 ms                                 |
+| 12--21    | Task 2  | 9 ms                                                             |
+| 21--27    | Task 3  | 6 ms                                                             |
+| 27--35    | Task 4  | 8 ms, finishes exactly as Task 1 is released again               |
+| 35--47    | Task 1  | second job (released at 35); Task 2's second job arrives at 45 and waits |
+| 47--56    | Task 2  | second job (released at 45)                                      |
+| 56--60    | idle    | nothing is ready                                                 |
+| 60--66    | Task 3  | second job (released at 60)                                      |
+| 66--70    | idle    |                                                                  |
+| 70--82    | Task 1  | third job (released at 70); Task 4's second job arrives at 75 and waits |
+| 82--90    | Task 4  | second job (released at 75)                                      |
+
+The pop-up key draws the chart up to about 42 ms (the first five rows); the rest is
+my continuation. A simulation over the full repeat cycle (the least common multiple
+of the periods, 6300 ms) confirms that no deadline is ever missed.
+
+*Earliest deadline on the same tasks* gives the same chart for the part the key
+draws: at $t = 0$ the deadlines are 35, 45, 60, 75, the same order as the periods.
+The key's conclusion: "for this example both schedules are the same."
+
+*** RMS vs Earliest Deadline
+- Earliest deadline scheduling is better than RMS; in fact, using EDF it is
+  possible to achieve better CPU utilization (EDF can use up to 100% of the
+  processor, per the $\le 1$ condition above, while RMS is only guaranteed up to
+  $n(2^{1/n} - 1)$).
+- Nevertheless, {{{hl(green,RMS is widely used in industrial applications)}}}:
+  - The performance difference is small in practice.
+  - It can handle a mixture of hard real-time tasks and soft real-time tasks.
+  - *Stability* is easier to achieve with RMS.
+    - When a system cannot meet all deadlines because of overload or transient
+      errors, the essential tasks can be given the highest fixed priorities, so
+      their deadlines are still met even if less critical tasks miss theirs.
+
+* Priority Inversion
+
+- Can occur in any priority-based preemptive scheduling scheme
+- Particularly relevant in the context of real-time scheduling
+- Best-known instance involved the Mars Pathfinder mission
+- Occurs when circumstances within the system
+  {{{hl(red,force a higher-priority task to wait for a lower-priority task)}}}
+
+*Unbounded priority inversion:* the duration of a priority inversion depends not
+only on the time required to handle a shared resource, but also on the
+unpredictable actions of other unrelated tasks.
+
+** Mars Pathfinder Example
+- The Mars Pathfinder lander repeatedly reset itself because of priority
+  inversion.
+- A *low-priority* meteorological data task held a mutex protecting the shared
+  information bus.
+- The *high-priority* bus management task then blocked on that mutex.
+- While it waited, the long-running *medium-priority* communications task
+  preempted the low-priority task, so the mutex was not released.
+- A watchdog timer noticed that the bus management task had not run, assumed a
+  fault, and reset the entire system, losing data.
+
+Reference:
+[[https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_short_version.html]]
+
+** Unbounded Priority Inversion
+Three tasks in decreasing priority order: $T_1$ (high), $T_2$ (medium), $T_3$
+(low). $T_1$ and $T_3$ share a resource protected by the semaphore $s$. In the
+figures, gray is normal execution and blue is execution inside the critical
+section.
+
+#+CAPTION: Figure 10.9 (a) Unbounded priority inversion
+#+ATTR_HTML: :width 550px :alt Figure 10.9a Unbounded priority inversion
+[[file:fig-10-9a-unbounded-priority-inversion.png]]
+
+Sequence of events [the slide shows only the figure; the steps follow Stallings
+§10.2]:
+
+| Time  | Event                                                                                                                             |
+| $t_1$ | $T_3$ begins executing.                                                                                                           |
+| $t_2$ | $T_3$ locks semaphore $s$ and enters its critical section.                                                                        |
+| $t_3$ | $T_1$, which has a higher priority than $T_3$, preempts $T_3$ and begins executing.                                               |
+| $t_4$ | $T_1$ attempts to enter its critical section but is blocked because the semaphore is locked by $T_3$; $T_3$ resumes execution in its critical section. |
+| $t_5$ | $T_2$, which has a higher priority than $T_3$, preempts $T_3$ and begins executing.                                               |
+| $t_6$ | $T_2$ is suspended for some reason unrelated to $T_1$ and $T_3$; $T_3$ resumes.                                                   |
+| $t_7$ | $T_3$ leaves its critical section and unlocks the semaphore. $T_1$ preempts $T_3$, locks the semaphore, and enters its critical section. |
+| $t_8$ | $T_1$ leaves its critical section and continues normal execution.                                                                 |
+
+Between $t_5$ and $t_6$, {{{hl(red,the high-priority task is effectively waiting on the
+medium-priority task)}}} ($T_1$ waits on $T_2$), which does not even use the
+resource. How long that lasts depends on $T_2$ (and any other mid-priority
+tasks), which is why the inversion is unbounded.
+
+** Solution: Priority Inheritance
+- The basic idea of *priority inheritance* is that
+  {{{hl(green,a lower-priority task inherits the priority of any higher-priority
+  task pending on a resource they share)}}}.
+- The priority change takes place as soon as the higher-priority task blocks on
+  the resource; it should end when the resource is released by the lower-priority
+  task.
+
+[The slide's first bullet ends with a dangling "This priority"; the complete
+sentence is the second bullet (Stallings: "This priority change takes place as
+soon as...").]
+
+#+CAPTION: Figure 10.9 (b) Use of priority inheritance
+#+ATTR_HTML: :width 600px :alt Figure 10.9b Use of priority inheritance
+[[file:fig-10-9b-priority-inheritance.png]]
+
+Sequence of events [steps follow Stallings §10.2]:
+
+| Time  | Event                                                                                                                                         |
+| $t_1$ | $T_3$ begins executing.                                                                                                                       |
+| $t_2$ | $T_3$ locks semaphore $s$ and enters its critical section.                                                                                    |
+| $t_3$ | $T_1$, which has a higher priority than $T_3$, preempts $T_3$ and begins executing.                                                           |
+| $t_4$ | $T_1$ attempts to enter its critical section but is blocked because the semaphore is locked by $T_3$. $T_3$ is immediately and temporarily assigned the same priority as $T_1$, and resumes execution in its critical section. |
+| $t_5$ | $T_2$ is ready to execute, but because $T_3$ now has a higher priority, $T_2$ is unable to preempt $T_3$.                                     |
+| $t_6$ | $T_3$ leaves its critical section and unlocks the semaphore; its priority level is downgraded to its previous default level. $T_1$ preempts $T_3$, locks the semaphore, and enters its critical section. |
+| $t_7$ | $T_1$ is suspended for some reason unrelated to $T_2$, and $T_2$ begins executing.                                                            |
+
+Now $T_1$ waits only for $T_3$'s critical section, so the inversion is bounded.
+
+** Solution: Priority Ceiling
+- In the *priority ceiling* approach, a priority is associated with each
+  *resource*.
+- The priority assigned to a resource is
+  {{{hl(green,one level higher than the priority of its highest-priority user)}}}.
+- The scheduler then dynamically assigns this priority to any task that accesses
+  the resource.
+- Once the task finishes with the resource, its priority returns to normal.
+
+** Inheritance vs Ceiling
+[My comparison of the two slides above.]
+
+|                         | Priority inheritance                                                  | Priority ceiling                                                         |
+| Priority attached to    | The task: the lock holder inherits from a blocked higher-priority task | The resource: one level above its highest-priority user                 |
+| When the boost happens  | Only when a higher-priority task actually blocks on the resource      | As soon as any task accesses (locks) the resource                        |
+| Boosted to              | The priority of the highest-priority task pending on the resource     | The resource's ceiling priority                                          |
+| When the boost ends     | When the lower-priority task releases the resource                    | When the task finishes with the resource                                 |

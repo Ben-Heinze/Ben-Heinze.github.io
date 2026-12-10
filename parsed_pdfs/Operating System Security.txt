@@ -1,0 +1,573 @@
+
+───── page 1/32 ─────
+[  60pt x   436] Operating
+[  60pt x   286] System security
+
+───── page 2/32 ─────
+[  44pt x    73] Operating system security
+[  28pt x    73] 
+[  28pt x    91] Key security issues related to OS.
+[  28pt x    73] 
+[  28pt x    91] Understand common attacks on Operating systems
+[  28pt x    73] 
+[  28pt x    91] Compare and contrast different access control methods.
+
+───── page 3/32 ─────
+[  24pt x    73] 
+[  24pt x    91] The OS associates set of privileges with each process.
+[  24pt x    73] 
+[  24pt x    91] Usually, user processes have user privileges (privileges that OS recognize for
+[  24pt x    91] that user).
+[  24pt x    73] 
+[  24pt x    91] System or utility processes may have higher level of privileges.
+[  24pt x    73] 
+[  24pt x    91] Root or administrator privileges
+[  24pt x   439] allow a process to request administrative
+[  24pt x    91] operations, such as modifying protected system files, subject to OS security
+[  24pt x    91] policies.
+[  24pt x    73] 
+[  24pt x    91] Kernel mode (supervisor mode)
+[  24pt x   437] allows kernel code to execute privileged
+[  24pt x    91] CPU instructions and access protected memory. Applications run in user
+[  24pt x    91] mode even when launched as root or administrator.
+[  24pt x    73] 
+[  24pt x    91] Key issue in any OS is to
+[  24pt x   342] prevent
+[  24pt x   431] or at least
+[  24pt x   538] detect
+[  24pt x   613] attempts by user or piece
+[  24pt x    91] of malicious software from gaining unauthorized access.
+
+───── page 4/32 ─────
+[  44pt x    73] System Access Threats
+[  28pt x    73] 
+[  28pt x    91] System threats fall into two categories.
+[  18pt x   246] System
+[  18pt x   247] access
+[  21pt x   708] Malicious threats fall
+[  22pt x   474] Intruders
+[  18pt x   244] into two
+[  21pt x   713] software
+[  18pt x   246] general
+[  18pt x   232] categories:
+
+───── page 5/32 ─────
+[  44pt x    73] Intruders
+[  36pt x   668] Clandestine
+[  36pt x    95] Masquerader
+[  36pt x   404] Misfeasor
+[  36pt x   728] user
+[  17pt x   674] An individual who seizes
+[  17pt x   402] A legitimate user who
+[  17pt x   112] An individual who is not
+[  17pt x   669] supervisory control of the
+[  17pt x   386] accesses data, programs,
+[  17pt x   121] authorized to use the
+[  17pt x   686] system and uses this
+[  17pt x   399] or resources for which
+[  17pt x   129] computer and who
+[  17pt x   672] control to evade auditing
+[  17pt x   412] such access is not
+[  17pt x   118] AÁ  
+[  17pt x   670] and access controls or to
+[  17pt x   404] authorized, or who is
+[  17pt x   104] access controls to exploit
+[  17pt x   670] suppress audit collection
+[  17pt x   409] authorized for such
+[  17pt x   131]     
+[  17pt x   385] access but misuses his or
+[  17pt x   675] (Can be either insider or
+[  17pt x   167] account
+[  17pt x   431] her privileges
+[  17pt x   730] outsider)
+[  17pt x   129] (Likely an outsider)
+[  17pt x   417] (Likely an insider)
+
+───── page 6/32 ─────
+[  44pt x    73] Why?
+[  28pt x    73] 
+[  28pt x    91] To understand the
+[  28pt x   313] threat landscape.
+[  24pt x   109] 
+[  24pt x   127] Knowing what type of intruder helps to understand where the attack
+[  24pt x   127] came from.
+[  28pt x    73] 
+[  28pt x    91] To design appropriate
+[  28pt x   356] defense mechanisms.
+[  28pt x    73] 
+[  28pt x    91] To improve
+[  28pt x   227] incident detection and response.
+
+───── page 7/32 ─────
+[  44pt x    73] Malicious Software
+[  28pt x    73] 
+[  28pt x    91] Programs that exploit vulnerabilities in computing systems.
+[  28pt x    73] 
+[  28pt x    91] Also referred to as
+[  28pt x   315] malware.
+[  28pt x    73] 
+[  28pt x    91] Can be divided into two categories:
+[  24pt x   109] 
+[  24pt x   127] Parasitic
+[  20pt x   145] 
+[  20pt x   163] Fragments of programs that cannot exist independently of some actual application
+[  20pt x   163] program, utility, or system program.
+[  20pt x   145] 
+[  20pt x   163] Viruses, logic bombs, and backdoors are examples.
+[  24pt x   109] 
+[  24pt x   127] Independent
+[  20pt x   145] 
+[  20pt x   163] Self-contained programs that can be scheduled and run by the operating system.
+[  20pt x   145] 
+[  20pt x   163] Worms and bot programs are examples.
+
+───── page 8/32 ─────
+[  28pt x    73] 
+[  28pt x    91] A
+[  28pt x   113] virus
+[  28pt x   182] is a program that
+[  28pt x   389] attaches itself to another program or
+[  28pt x    91] file
+[  28pt x   138] and spreads when that program is executed.
+[  24pt x   109] 
+[  24pt x   127] It requires
+[  24pt x   236] host program
+[  24pt x   385] to spread (like running an infected file or opening
+[  24pt x   127] an email attachment).
+[  24pt x   109] 
+[  24pt x   127] Once active, it can damage files, corrupt data, or degrade system
+[  24pt x   127] performance.
+[  28pt x    73] 
+[  28pt x    91] A
+[  28pt x   113] worm
+[  28pt x   192] is a
+[  28pt x   238] self-replicating
+[  28pt x   438] program that
+[  28pt x   598] spreadsautomatically
+[  28pt x    91] over networks
+[  28pt x   265] 
+[  28pt x   297] without needing a host program or user action.
+[  28pt x    73] 
+[  28pt x    91] A logic bomb
+[  28pt x   261] is a piece of malicious code hidden
+[  28pt x   690] inside a
+[  28pt x    91] legitimate program
+[  28pt x   332] , designed to execute a harmful action
+[  28pt x   796] when
+[  28pt x    91] specific conditions are met.
+[  28pt x    73] 
+[  28pt x    91] A
+[  28pt x   113] backdoor
+[  28pt x   240] is a
+[  28pt x   286] hidden access point
+[  28pt x   549] in a program or system that
+[  28pt x    91] bypasses normal authentication and security mechanisms.
+[  24pt x   109] 
+[  24pt x   127] Backdoors allow
+[  24pt x   303] unauthorized remote access
+[  24pt x   619] to the system later.
+
+───── page 9/32 ─────
+[  44pt x    73] Countermeasures
+[  28pt x    73] 
+[  28pt x    91] Intrusion Detection
+[  28pt x    73] 
+[  28pt x    91] Authentication
+[  28pt x    73] 
+[  28pt x    91] Access Control
+[  28pt x    73] 
+[  28pt x    91] Firewalls
+
+───── page 10/32 ─────
+[  44pt x    73] Intrusion Detection Systems
+[  24pt x    73] 
+[  24pt x    91] RFC 4949 (Internet Security Glossary) defines intrusion detection as a
+[  24pt x    91] security service that monitors and analyzes system events for the
+[  24pt x    91] purpose of finding, and providing real-time or near real-time warning of,
+[  24pt x    91] attempts to access system resources in an unauthorized manner.
+[  24pt x    73] 
+[  24pt x    91] Virus guards (Antivirus) and Intrusion Detection Systems are not the same.
+[  24pt x    73] 
+[  24pt x    91] Intrusion detection systems (IDSs) can be classified as:
+[  20pt x   109] 
+[  20pt x   127] Host-based IDS
+[  17pt x   145] 
+[  17pt x   163] Monitors the characteristics of a single host and the events occurring within that host for
+[  17pt x   163] suspicious activity.
+[  17pt x   145] 
+[  17pt x   163] OSSEC, Tripwire
+[  20pt x   109] 
+[  20pt x   127] Network-based IDS
+[  17pt x   145] 
+[  17pt x   163] Monitors network traffic for particular network segments or devices and analyzes network,
+[  17pt x   163] transport, and application protocols to identify suspicious activity
+[  17pt x   145] 
+[  17pt x   163] Snort, Zeek
+
+───── page 11/32 ─────
+[  44pt x    73] IDS vs Antivirus software
+[  18pt x   625] Intrusion Detection System
+[  18pt x    73] Feature
+[  18pt x   349] Virus Guard (Antivirus)
+[  18pt x   625] (IDS)
+[  18pt x   625] Detect unauthorized access or
+[  18pt x    73] Goal
+[  18pt x   349] Detect and remove malware
+[  18pt x   625] attacks
+[  18pt x   349] Files, programs, email
+[  18pt x   625] Network traffic, system logs, user
+[  18pt x    73] Monitors
+[  18pt x   349] attachments
+[  18pt x   625] behavior
+[  18pt x   625] Intrusions, suspicious activity,
+[  18pt x    73] Detects
+[  18pt x   349] Viruses, worms, trojans
+[  18pt x   625] policy violations
+[  18pt x    73] Response
+[  18pt x   349] Quarantine or delete malwareAlerts administrator
+[  18pt x    73] Protection level
+[  18pt x   349] Host/endpoint
+[  18pt x   625] System and network-level
+
+───── page 12/32 ─────
+[  44pt x    73] IDS Components
+[  29pt x   642] User
+[  29pt x   238] Sensors
+[  29pt x   420] Analyzers
+[  29pt x   615] interface
+[  12pt x   642] Enables a user to
+[  12pt x   447] Receive input from
+[  12pt x   633] view output from the
+[  12pt x   264] Responsible for
+[  12pt x   443] one or more sensors
+[  12pt x   632] system or control the
+[  12pt x   266] collecting data
+[  12pt x   455] or from another
+[  12pt x   648] behavior of the
+[  12pt x   474] analyzer
+[  12pt x   668] system
+[  12pt x   249] The input for a sensor
+[  12pt x   455] Responsible for
+[  12pt x   253] may be any part of a
+[  12pt x   646] May equate to a
+[  12pt x   452] determining if an
+[  12pt x   258] system that could
+[  12pt x   633] manager, director, or
+[  12pt x   462] intrusion has
+[  12pt x   254] contain evidence of
+[  12pt x   635] console component
+[  12pt x   472] occurred
+[  12pt x   274] an intrusion
+[  12pt x   258] Types of input to a
+[  12pt x   439] May provide guidance
+[  12pt x   266] sensor include
+[  12pt x   439] about what actions to
+[  12pt x   251] network packets, log
+[  12pt x   441] take as a result of the
+[  12pt x   250] files, and system call
+[  12pt x   472] intrusion
+[  12pt x   288] traces
+
+───── page 13/32 ─────
+[  44pt x    73] Authentication
+[  28pt x    73] 
+[  28pt x    91] In most computer security contexts, user authentication is the
+[  28pt x    91] fundamental building block and the primary line of defense
+[  28pt x    73] 
+[  28pt x    91] RFC 4949 defines user authentication as the process of verifying
+[  28pt x    91] an identity claimed by or for a system entity
+[  28pt x    73] 
+[  28pt x    91] An authentication process consists of two steps:
+[  24pt x   109] 
+[  24pt x   127] Identification step
+[  20pt x   145] 
+[  20pt x   163] Presenting an identifier to the security system (means by which a user provides a
+[  20pt x   163] claimed identity to the system)
+[  24pt x   109] 
+[  24pt x   127] Verification step
+[  20pt x   145] 
+[  20pt x   163] Presenting or generating authentication information that corroborates the binding
+[  20pt x   163] between the entity and the identifier
+
+───── page 14/32 ─────
+[  44pt x    73] Means of Authentication
+[  28pt x    73] 
+[  28pt x    91] Something the individual
+[  28pt x   493] 
+[  28pt x   511] Something the individual is
+[  28pt x    91] knows
+[  28pt x   511] (static biometrics)
+[  24pt x   109] 
+[  24pt x   127] Examples include a password, a
+[  24pt x   529] 
+[  24pt x   547] Examples include recognition by
+[  24pt x   127] personal identification number fingerprint, retina, and face
+[  24pt x   127] (PIN), or answers to a
+[  24pt x   127] prearranged set of questions
+[  26pt x    73] 
+[  26pt x    91] Something the individual
+[  26pt x   502] 
+[  26pt x   520] Something the individual does
+[  26pt x    91] possesses
+[  26pt x   520] (dynamic biometrics)
+[  22pt x   109] 
+[  22pt x   127] Examples include electronic
+[  22pt x   538] 
+[  22pt x   556] Examples include recognition by
+[  22pt x   127] keycards, smart cards, and physical
+[  22pt x   556] voice pattern, handwriting
+[  22pt x   127] keys
+[  22pt x   556] characteristics, and typing rhythm
+[  22pt x   109] 
+[  22pt x   127] Referred to as a
+[  22pt x   280] token
+
+───── page 15/32 ─────
+[  44pt x    73] Access Control
+[  26pt x    73] 
+[  26pt x    91] Implements a
+[  26pt x   251] security policy that specifies who or what may have
+[  26pt x    91] access to each specific system resource
+[  26pt x   574] and the type of access that
+[  26pt x    91] is permitted in each instance
+[  26pt x    73] 
+[  26pt x    91] Mediates
+[  26pt x   206] between a
+[  26pt x   327] user and system resources, such as
+[  26pt x    91] applications, operating systems, firewalls, routers, files, and
+[  26pt x    91] databases.
+[  26pt x    73] 
+[  26pt x    91] A security administrator maintains an authorization database that
+[  26pt x    91] specifies what type of access to which resources is allowed for this
+[  26pt x    91] user
+[  22pt x   109] 
+[  22pt x   127] The access control function consults this database to determine whether to
+[  22pt x   127] grant access
+[  26pt x    73] 
+[  26pt x    91] An auditing function monitors and keeps a record of user accesses to
+[  26pt x    91] system resources
+
+───── page 16/32 ─────
+[  44pt x    73] Firewalls
+[  26pt x    73] 
+[  26pt x    91] Traditionally, a firewall is a dedicated computer that interfaceswith
+[  26pt x    91] computers outside a networkand has special security precautions
+[  26pt x    91] built into it to protect sensitive files on computers within the network.
+[  26pt x    73] 
+[  26pt x    91] Host-based software firewalls integrate with the OS networking stack
+[  26pt x    91] to filter incoming and outgoing traffic, protecting the individual
+[  26pt x    91] computer.
+[  26pt x    73] 
+[  26pt x    91] Design goals:
+[  22pt x   109] 1.All traffic crossing the protected network boundary must pass through the
+[  22pt x   145] firewall.
+[  22pt x   109] 2.Only authorized traffic
+[  22pt x   368] , as
+[  22pt x   406] defined by the local security policy
+[  22pt x   752] , will be
+[  22pt x   145] allowed to pass.
+[  22pt x   109] 3.The firewall itself must be hardened against compromise.
+
+───── page 17/32 ─────
+[  44pt x    73] Buffer Overflow Attacks
+[  28pt x    73] 
+[  28pt x    91] Also known as a buffer overrun
+[  28pt x    73] 
+[  28pt x    91] Defined in the NIST (National Institute of Standards and
+[  28pt x    91] Technology) Glossary of Key Information Security Terms as:
+[  28pt x    73]   
+[  28pt x    73] into a buffer or data-holding area than the capacity allocated,
+[  28pt x    73] overwriting other information. Attackers exploit such a condition to
+[  28pt x    73] crash a system or to insert specially crafted code that allows them
+[  28pt x    73]     B
+[  28pt x    73] 
+[  28pt x    91] One of the most prevalent and dangerous types of security attacks
+
+───── page 18/32 ─────
+[  44pt x    73] Buffer overflow attacks
+[  28pt x    73] 
+[  28pt x    91] A buffer overflow can occur because of a programming error when
+[  28pt x    91] a process attempts to store data beyond the limits of a fixed-sized
+[  28pt x    91] buffer and consequently overwrites adjacent memory locations.
+[  28pt x    73] 
+[  28pt x    91] These locations could hold other program variables or parameters
+[  28pt x    91] or program control flow data such as return addresses and
+[  28pt x    91] pointers to previous stack frames.
+[  28pt x    73] 
+[  28pt x    91] The buffer could be located on the stack, in the heap, or in the
+[  28pt x    91] data section of the process.
+
+───── page 21/32 ─────
+[  44pt x    73] Buffer Overflow Countermeasures
+[  28pt x    73] 
+[  28pt x    91] Countermeasures can be broadly classified into two categories:
+[  24pt x   109] 1.Compile-time defenses, which aim to harden programs to resist attacks
+[  24pt x   109] 2.Runtime defenses, which aim to detect and abort attacks in executing
+[  24pt x   145] programs
+
+───── page 22/32 ─────
+[  44pt x    73] Compile-time Techniques
+[  28pt x    73] 
+[  28pt x    91] Choice of programming language
+[  24pt x   109] 
+[  24pt x   127] One possibility is to write the program using a modern high-level
+[  24pt x   127] programming language that has a strong notion of variable type and what
+[  24pt x   127] constitutes permissible operations on them
+[  24pt x   109] 
+[  24pt x   127] The flexibility and safety provided by these languages does come at a
+[  24pt x   127] cost in resource use, both at compile time and also in additional code
+[  24pt x   127] that must execute at runtime
+[  28pt x    73] 
+[  28pt x    91] Safe coding techniques
+[  24pt x   109] 
+[  24pt x   127] Programmers need to inspect the code and rewrite any unsafe coding
+[  24pt x   127] constructs
+[  24pt x   109] 
+[  24pt x   127] Among other technology changes, programmers have under-taken an
+[  24pt x   127] extensive audit of the existing code base, including the operating
+[  24pt x   127] system, standard libraries, and common utilities
+
+───── page 23/32 ─────
+[  44pt x    73] Compile-time Techniques
+[  28pt x    73] 
+[  28pt x    91] Language extensions and use of safe libraries
+[  24pt x   109] 
+[  24pt x   127] There have been a number of proposals to augment compilers to
+[  24pt x   127] automatically insert range checks on pointer references
+[  24pt x   109] 
+[  24pt x   127] Libsafeis an example that implements the standard semantics but
+[  24pt x   127] includes additional checks to ensure that the copy operations do not
+[  24pt x   127] extend beyond the local variable space in the stack frame. (This is
+[  24pt x   127] actually dynamically loaded at runtime)
+[  26pt x    73] 
+[  26pt x    91] Stack protection mechanisms
+[  22pt x   109] 
+[  22pt x   127] An effective method for protecting programs against classic stack overflow
+[  22pt x   127]    Á   
+[  22pt x   127] up protection data in the stack frame, and the exit code checks that data for
+[  22pt x   127] evidence of corruption.
+[  22pt x   109] 
+[  22pt x   127] StackGuard, one of the best-known stack protection mechanisms, is an
+[  22pt x   127] extension to the GNU Compiler Collection (GCC) that inserts additional code at
+[  22pt x   127]   Á 
+[  19pt x   145] 
+[  19pt x   163] The entry code places a
+[  19pt x   360] canary
+[  19pt x   416] , a random guard value, below the saved base pointer; the
+[  19pt x   163] exit code checks it before returning, and aborts the program if it has changed
+
+───── page 24/32 ─────
+[  44pt x    73] Runtime Techniques
+[  20pt x   493] 
+[  20pt x   511] Guard pages
+[  20pt x    73] 
+[  20pt x    91] Executable address space protection
+[  17pt x   529] 
+[  17pt x   547] Gaps/guard pages are placed between critical
+[  17pt x   109] 
+[  17pt x   127] A possible defense is to block the execution of
+[  17pt x   547] regions of memory in a processes address
+[  17pt x   127] code on the stack, on the assumption that
+[  17pt x   547] space.
+[  17pt x   127] executable code should only be found
+[  17pt x   529] 
+[  17pt x   547] These gaps, or guard pages, are flagged in the
+[  17pt x   127] elsewhere in the processes address space
+[  17pt x   547] MMU as illegal addresses and any attempt to
+[  17pt x   109] 
+[  17pt x   127] Extensions have been made available to Linux,
+[  17pt x   547] access them results in the process being
+[  17pt x   127] BSD, and other UNIX-style systems support
+[  17pt x   547] aborted.
+[  17pt x   127] the
+[  17pt x   155] use
+[  17pt x   185] of the NX bit. (no-execute bit)
+[  17pt x   529] 
+[  17pt x   547] Accessing them results in a segmentation
+[  17pt x   109] 
+[  17pt x   127] Some hardware support from the processors
+[  17pt x   547] fault.
+[  17pt x   127] MMU is needed. (tag pages that non-
+[  17pt x   529] 
+[  17pt x   547] A further extension places guard pages
+[  17pt x   127] executable)
+[  17pt x   547] between stack frames or between different
+[  17pt x   547] allocations on the heap
+[  18pt x    73] 
+[  18pt x    91] Address space randomization
+[  15pt x   109] 
+[  15pt x   127] A runtime technique that can be used to thwart
+[  15pt x   127] attacks involves manipulation of the location of key
+[  15pt x   127] data structures in the address space of a process
+[  15pt x   109] 
+[  15pt x   127] Moving the stack memory region around by a
+[  15pt x   127] megabyte or so has minimal impact on most
+[  15pt x   127] programs but makes prediction much harder,
+[  15pt x   127] especially with 64-bit address spaces.
+[  15pt x   109] 
+[  15pt x   127] Another technique is to use a security extension that
+[  15pt x   127] randomizes the order of loading standard libraries by
+[  15pt x   127] a program and their virtual memory address
+[  15pt x   127] locations
+
+───── page 25/32 ─────
+[  44pt x    73] Stack Canary
+[  28pt x    73] 
+[  28pt x    91] Insert a secret between the local variables and the saved
+[  28pt x    91] registers.
+
+───── page 26/32 ─────
+[  44pt x    73] Stack Canary
+[  28pt x    73] 
+[  28pt x    91] If overflow occurs it must overwrite the stack canary value.
+[  28pt x    73] 
+[  28pt x    91] If canary is changed, then there is an overflow and program will be
+[  28pt x    91] halted.
+
+───── page 27/32 ─────
+[  44pt x    73] Access control-> File system access control
+[  28pt x    73] 
+[  28pt x    91] Identifies a user to the system.
+[  28pt x    73] 
+[  28pt x    91] Associated with each user there can be a profile that specifies
+[  28pt x    91] permissible operations and file accesses.
+[  28pt x    73] 
+[  28pt x    91] The operating system can then enforce rules based on the user
+[  28pt x    91] profile.
+[  28pt x    73] 
+[  28pt x    91] Think about a DBMS
+[  24pt x   109] 
+[  24pt x   127] The database management system must control access to specific
+[  24pt x   127] records or even portions of records.
+[  24pt x   109] 
+[  24pt x   127] The database management system decision for access depends not only
+[  24pt x   127]     
+[  24pt x   127] accessed and even on the information already divulged to the user.
+
+───── page 29/32 ─────
+[  44pt x    73] Access Control Policies
+[  26pt x    73] 
+[  26pt x    91] An access control policy dictates what types of access are permitted,
+[  26pt x    91] under what circumstances, and by whom
+[  26pt x    73] 
+[  26pt x    91] Access control policies are generally grouped into the following
+[  26pt x    91] categories:
+[  22pt x   109] 
+[  22pt x   127] Discretionary access control (DAC)
+[  19pt x   145] 
+[  19pt x   163] Controls access based on the identity of the requestor and on access rules stating what
+[  19pt x   163] requestors are allowed to do
+[  22pt x   109] 
+[  22pt x   127] Mandatory access control (MAC)
+[  19pt x   145] 
+[  19pt x   163] Controls access based on comparing security labels with security clearances
+[  22pt x   109] 
+[  22pt x   127] Role-based access control (RBAC)
+[  19pt x   145] 
+[  19pt x   163] Controls access based on the roles that users have within the system, and on rules
+[  19pt x   163] stating what accesses are allowed to users in given roles
+[  22pt x   109] 
+[  22pt x   127] Attribute-based access control (ABAC)
+[  19pt x   145] 
+[  19pt x   163] Controls access based on attributes of the user, the resource to be accessed, and
+[  19pt x   163] current environmental conditions

@@ -87,6 +87,10 @@
               {
                 "label": "12 Swarm-based Algorithms",
                 "href": "/ai/ml/lectures/12-swarm-based-algorithms/index.html"
+              },
+              {
+                "label": "13 Advanced Topics",
+                "href": "/ai/ml/lectures/13-advanced-topics/index.html"
               }
             ]
           },
@@ -506,6 +510,26 @@
           {
             "label": "4 Device Management",
             "href": "/os/lectures/4-device-management/index.html"
+          },
+          {
+            "label": "5 Multiprocessor, Multicore and Real-Time Scheduling",
+            "href": "/os/lectures/5-multiprocessor-and-real-time-scheduling/index.html"
+          },
+          {
+            "label": "6 Operating System Security",
+            "href": "/os/lectures/6-operating-system-security/index.html"
+          },
+          {
+            "label": "7 Diffie-Hellman Key Exchange",
+            "href": "/os/lectures/7-diffie-hellman/index.html"
+          },
+          {
+            "label": "8 RSA",
+            "href": "/os/lectures/8-rsa/index.html"
+          },
+          {
+            "label": "9 Distributed Mutual Exclusion",
+            "href": "/os/lectures/9-distributed-mutual-exclusion/index.html"
           }
         ]
       },
@@ -572,6 +596,24 @@
       {
         "label": "Assignments",
         "href": "/os/assignments/index.html"
+      },
+      {
+        "label": "Test 3",
+        "href": "/os/test-3/index.html",
+        "children": [
+          {
+            "label": "Pop-up Tests",
+            "href": "/os/test-3/pop-up-tests/index.html"
+          },
+          {
+            "label": "Question Bank",
+            "href": "/os/test-3/question-bank/index.html"
+          },
+          {
+            "label": "Practice Test",
+            "href": "/os/test-3/practice-test/index.html"
+          }
+        ]
       }
     ]
   },

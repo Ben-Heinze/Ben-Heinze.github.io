@@ -1,0 +1,347 @@
+#+TITLE: 8 RSA
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-09
+#+TAGS: operating-systems, security, cryptography, rsa, public-key-cryptography, digital-signatures, certificate-authorities
+#+STARTUP: noindent
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Slides: [[file:RSA.pdf][RSA: An Asymmetric Key Cryptography Algorithm (PDF)]] ([[file:RSA.pptx][PPTX]]): Adiesha Liyana Ralalage
+
+RSA is an asymmetric (public key) cryptography algorithm. These notes cover what
+it is for, how a public/private key pair is built, a fully worked encryption and
+decryption example, and why public keys need certificate authorities.
+
+* RSA
+- An {{{hl(blue,asymmetric key cryptography)}}} algorithm
+- Developed by *Rivest-Shamir-Adleman*
+- We can use this to share a secret between two parties.
+
+** Why?
+- We can share a secret with two parties using this technique
+- We already looked at the Diffie-Hellman algorithm
+- There is a special property of this strategy that allows you to
+  {{{hl(green,guarantee the authenticity of the sender)}}} as well.
+
+* Asymmetric Key Cryptography vs Symmetric Key Cryptography
+
+| | Symmetric key cryptography | Asymmetric key cryptography |
+|-+----------------------------+-----------------------------|
+| Keys | Each party has possession of a key $K$ | Uses two keys: a *public key* and a *private key* |
+| Use of keys | Key $K$ is used for both encryption and decryption | Public key is shared, and private key is kept as a secret |
+| Speed | Often fast encryption and decryption speeds | (not stated on the slide) |
+
+** Asymmetric Key Cryptography
+- Uses two keys
+- Public key and private key
+- Public key is shared, and private key is kept as a secret.
+- {{{hl(blue,Public key is used to encrypt\, and private key is used to decrypt.)}}}
+- Once you encrypt a message using the public key, it
+  {{{hl(red,cannot be decrypted again using the same public key)}}}.
+- Provides two functionalities
+  - Encryption and Decryption
+  - Signing and Verification
+
+* RSA Example
+- Suppose Alice wants to send a message to Bob
+- Bob publishes his {{{hl(green,public key)}}} $(e, n)$ (Ex: $(5, 14)$)
+- Bob keeps his {{{hl(red,private key)}}} private: $(d, n)$ (Ex: $(11, 14)$)
+- Note that the public key and the private key are pairs of numbers.
+- Let's try an example on how to encrypt and decrypt
+- Also let's try to see what signing and verification mean.
+
+The slide gives only the two key pairs for this example; no message is worked
+with them on the slides. See [[*Checking the (5, 14) / (11, 14) pair][Checking the (5, 14) / (11, 14) pair]] below for a
+worked check (my addition).
+
+* How to Create a Public and Private Key
+- Note that you {{{hl(red,cannot just use random values)}}} as your private key /
+  public key pairs.
+- There is an algorithm to choose these values.
+
+** RSA Algorithm
+1. Pick at random *two large prime numbers* $p$, $q$.
+2. Calculate $n = p * q$ (this is the modulus value of the private key and
+   public key pairs).
+3. Calculate $\Phi(n) = (p - 1) * (q - 1)$. This is *Euler's totient function*.
+   This calculates the number of positive integers less than or equal to $n$
+   that are coprime with $n$.
+4. Choose an integer $e$ (encryption key) such that $1 < e < \Phi(n)$ and $e$ is
+   coprime to $\Phi(n)$.
+5. Compute $d$ as the modular inverse of $e$ with respect to $\Phi(n)$:
+   \[ e \cdot d \equiv 1 \pmod{\Phi(n)} \]
+6. Use:
+   1. $(e, n)$ as {{{hl(green,public key)}}}
+   2. $(d, n)$ as {{{hl(red,private key)}}}
+
+Speaker note on this slide: two integers are *coprime* (also called *relatively
+prime*) if the only positive integer that divides both of them is 1.
+Equivalently, their greatest common divisor is 1: $\gcd(a, b) = 1$.
+
+** Worked Key Generation: p = 5, q = 11
+- $p = 5$
+- $q = 11$
+- $n = p * q = 5 * 11 = 55$
+- $\varphi(n) = (p - 1) * (q - 1) = 4 * 10 = 40$
+- We need $e$ such that $\gcd(e, \varphi(n)) = 1$.
+  - Let's choose $e = 3$
+- The {{{hl(green,public key is (e\, n) = (3\, 55))}}}.
+- We need $d$ such that:
+  - $(e * d) \bmod \varphi(n) = 1$
+  - $3 * d \equiv 1 \pmod{40}$
+  - $3 * 27 = 81$
+  - $81 \bmod 40 = 1$
+- The {{{hl(red,private key is (d\, n) = (27\, 55))}}}.
+
+| Quantity | Value |
+|----------+-------|
+| $p$ | 5 |
+| $q$ | 11 |
+| $n = p * q$ | 55 |
+| $\varphi(n) = (p-1)(q-1)$ | 40 |
+| $e$ | 3 |
+| $d$ | 27 |
+| Public key $(e, n)$ | $(3, 55)$ |
+| Private key $(d, n)$ | $(27, 55)$ |
+
+(The slides write the totient as $\Phi(n)$ on the algorithm slide and
+$\varphi(n)$ here; they are the same thing.)
+
+* Let's Encrypt and Decrypt
+- Public key is $(e, n) = (3, 55)$.
+- So, the private key is $(d, n) = (27, 55)$.
+- Say our message is $m = 7$.
+- Encryption formula:
+  \[ c = m^{e} \bmod n \]
+- $c = 7^{3} \bmod 55 = 343 \bmod 55 = 13$
+- The {{{hl(blue,ciphertext is c = 13)}}}.
+- Decryption formula:
+  \[ m = c^{d} \bmod n \]
+  - $m = 13^{27} \bmod 55$
+  - $m = 7$
+
+Checked (my arithmetic, not on the slide): $343 = 6 * 55 + 13$, so $c = 13$ is
+right. The slide jumps straight from $13^{27} \bmod 55$ to 7; by repeated
+squaring:
+
+| Power | Value mod 55 | How |
+|-------+--------------+-----|
+| $13^{1}$ | 13 | |
+| $13^{2}$ | 4 | $169 = 3 * 55 + 4$ |
+| $13^{4}$ | 16 | $4^2 = 16$ |
+| $13^{8}$ | 36 | $16^2 = 256 = 4 * 55 + 36$ |
+| $13^{16}$ | 31 | $36^2 = 1296 = 23 * 55 + 31$ |
+
+$27 = 16 + 8 + 2 + 1$, so
+$13^{27} \equiv 31 * 36 * 4 * 13 \pmod{55}$:
+$31 * 36 = 1116 \equiv 16$, then $16 * 4 = 64 \equiv 9$, then
+$9 * 13 = 117 \equiv 7$. So $m = 7$, matching the slide.
+
+* The Problem: Authenticity
+1. What is the problem with this?
+   1. Could this strategy guarantee the authenticity of the sender?
+      1. {{{hl(red,No)}}}
+2. Can we add something to ensure authenticity?
+3. How about {{{hl(green,digitally signing the public key)}}}?
+   1. What does this mean?
+
+#+CAPTION: Alice and Bob each hold a public key (green) and a private key (red). Mallory sits on the channel between them with her own key pair.
+#+ATTR_HTML: :width 700px :alt Alice on the left and Bob on the right, each with a green public key and a red private key; Mallory, drawn as a pirate, stands on the arrow between them holding her own green and red keys; an envelope sits next to Alice
+[[file:man-in-the-middle-alice-mallory-bob.png]]
+
+The picture in words:
+- *Alice* (left) has Alice's public key (green) and Alice's private key (red),
+  and an envelope (the message).
+- *Bob* (right) has Bob's public key (green) and Bob's private key (red).
+- *Mallory* (middle, on the double-headed arrow that is the channel between
+  Alice and Bob) has her own green and red key pair.
+- The slide is animated. From the motion paths in the PPTX (my reading, the slide
+  has no explanatory text): Alice's public key and Bob's public key each travel
+  down toward the middle, where Mallory is, and then two copies of Mallory's
+  green (public) key travel out, one to Alice and one to Bob. That is a
+  {{{hl(red,man-in-the-middle attack)}}}: Mallory intercepts the public keys and
+  hands each side her own public key instead. Alice then encrypts for "Bob" with
+  Mallory's key, so Mallory can decrypt, read, and re-encrypt for the real Bob.
+  Nothing in plain RSA tells Alice whose public key she actually received.
+
+* Certificate Authorities
+- We need an extra step to ensure the authenticity of public keys.
+- {{{hl(blue,Certificate authorities)}}} are entities in the business of signing
+  certificates.
+- Certificate authorities {{{hl(green,sign the public keys of others)}}}.
+- As long as we have the public key of the certificate authority, we can verify
+  the authenticity of the signed public key.
+
+** Assumptions
+There are a few assumptions (We = verifier):
+- We assume that certificate authorities verified the owner of the public key
+  that they signed.
+- We assume that we have the correct public key of the certificate authority.
+- We assume that the private key of the certificate authority is not compromised.
+
+** Trusted Stores
+Trusted stores are where the public keys of certificate authorities are stored.
+- The OS has a trusted store that contains a set of public keys from certificate
+  authorities.
+- Some browsers also keep a trusted store.
+
+#+CAPTION: A browser's trusted store: the Certificate Manager, Authorities tab ("You have certificates on file that identify these certificate authorities"), listing roots such as ACCVRAIZ1, Actalis Authentication Root CA, AffirmTrust, TunTrust Root CA and Amazon Root CA 3 / 4
+#+ATTR_HTML: :width 550px :alt Browser Certificate Manager dialog open on the Authorities tab with a list of certificate authority names
+[[file:browser-certificate-manager-authorities.png]]
+
+#+CAPTION: The OS trusted store on Windows: Certificates (Local Computer) > Trusted Root Certification Authorities > Certificates, with Issued To, Issued By and Expiration Date columns (AddTrust External CA Root, Baltimore CyberTrust Root, Certum CA, DigiCert roots, DST Root CA X3, ...)
+#+ATTR_HTML: :width 700px :alt Windows management console showing the Trusted Root Certification Authorities certificate list
+[[file:windows-trusted-root-certificate-store.png]]
+
+* Not on the slides: step-by-step recipe and practice
+{{{hl(red,Everything in this section is my own addition)}}} for test prep. It
+uses only the formulas from the slides, plus the standard signing and
+verification formulas (the slides name signing and verification but never write
+their formulas) and two standard by-hand techniques (extended Euclid and
+repeated squaring). All numbers were checked by computer.
+
+** Formula sheet
+
+| Operation | Formula | Key used | On slides? |
+|-----------+---------+----------+------------|
+| Modulus | $n = p * q$ | | Yes |
+| Totient | $\Phi(n) = (p-1)(q-1)$ | | Yes |
+| Pick $e$ | $1 < e < \Phi(n)$, $\gcd(e, \Phi(n)) = 1$ | | Yes |
+| Find $d$ | $e \cdot d \equiv 1 \pmod{\Phi(n)}$ | | Yes |
+| Encrypt | $c = m^{e} \bmod n$ | Receiver's public $(e, n)$ | Yes |
+| Decrypt | $m = c^{d} \bmod n$ | Receiver's private $(d, n)$ | Yes |
+| Sign | $s = m^{d} \bmod n$ | Signer's private $(d, n)$ | No |
+| Verify | $m' = s^{e} \bmod n$, accept if $m' = m$ | Signer's public $(e, n)$ | No |
+
+The message must satisfy $0 \le m < n$.
+
+** Recipe
+1. *Key generation.* Given primes $p$ and $q$: compute $n = p * q$ and
+   $\Phi(n) = (p-1)(q-1)$. Pick (or check the given) $e$ with
+   $1 < e < \Phi(n)$ and $\gcd(e, \Phi(n)) = 1$, which means $e$ shares no prime
+   factor with $\Phi(n)$. Public key is $(e, n)$.
+2. *Finding $d$.* Solve $e \cdot d \equiv 1 \pmod{\Phi(n)}$. Two ways:
+   - /Trial:/ try $k = 1, 2, 3, \dots$ until $k \cdot \Phi(n) + 1$ is divisible
+     by $e$; then $d = (k \cdot \Phi(n) + 1) / e$. Slide example: $1 * 40 + 1 = 41$
+     (not divisible by 3), $2 * 40 + 1 = 81 = 3 * 27$, so $d = 27$.
+   - /Extended Euclid:/ run Euclid's algorithm on $\Phi(n)$ and $e$, then
+     back-substitute to write $1 = a \cdot \Phi(n) + b \cdot e$; then
+     $d = b \bmod \Phi(n)$ (add $\Phi(n)$ if $b$ is negative). Slide example:
+     $40 = 13 * 3 + 1$, so $1 = 40 - 13 * 3$, $b = -13$, $d = -13 + 40 = 27$.
+   - Always check: $(e * d) \bmod \Phi(n) = 1$. Private key is $(d, n)$.
+3. *Encrypt* a message $m$ for someone: use /their public key/,
+   $c = m^{e} \bmod n$.
+4. *Decrypt* a ciphertext $c$: use /your private key/, $m = c^{d} \bmod n$.
+5. *Sign* a message $m$: use /your private key/, $s = m^{d} \bmod n$. Send
+   $(m, s)$.
+6. *Verify* a signature $s$ on $m$: use the /signer's public key/, compute
+   $s^{e} \bmod n$ and accept if it equals $m$.
+7. *Modular exponentiation by repeated squaring* ($b^{x} \bmod n$ on a basic
+   calculator):
+   1. Write the exponent as a sum of powers of two (binary), e.g.
+      $27 = 16 + 8 + 2 + 1$.
+   2. Build the table $b^{1}, b^{2}, b^{4}, b^{8}, \dots$ by squaring the
+      previous entry and reducing mod $n$ every time.
+   3. Multiply together the entries whose powers appear in the sum, reducing
+      mod $n$ after each multiplication.
+   4. To reduce $x \bmod n$ on a calculator: compute $x / n$, drop the fraction
+      to get $q$, then $x - q * n$. Example: $1296 / 55 = 23.56\dots$, so
+      $1296 - 23 * 55 = 31$.
+
+Encrypting and decrypting are the same operation with $e$ and $d$ swapped, so
+signing is "decrypt-style" math with the private key and verifying is
+"encrypt-style" math with the public key.
+
+** Checking the (5, 14) / (11, 14) pair
+The slide "RSA example" gives public key $(e, n) = (5, 14)$ and private key
+$(d, n) = (11, 14)$ without showing where they come from. Reconstructing:
+- $n = 14 = 2 * 7$, so $p = 2$, $q = 7$.
+- $\Phi(n) = (2 - 1)(7 - 1) = 1 * 6 = 6$.
+- $e = 5$: $1 < 5 < 6$ and $\gcd(5, 6) = 1$. (It is the only valid $e$ here.)
+- $d = 11$: $5 * 11 = 55 = 9 * 6 + 1$, so $55 \bmod 6 = 1$. Valid pair.
+  ($d = 5$ would also satisfy $5 * 5 = 25 \equiv 1 \pmod 6$; the slide uses 11
+  so that $d \ne e$.)
+
+Example message of my own choosing, $m = 2$:
+- Encrypt: $c = 2^{5} \bmod 14 = 32 \bmod 14 = 4$.
+- Decrypt: $m = 4^{11} \bmod 14$. Squares: $4^{1} = 4$, $4^{2} = 16 \equiv 2$,
+  $4^{4} \equiv 2^2 = 4$, $4^{8} \equiv 4^2 = 16 \equiv 2$. $11 = 8 + 2 + 1$:
+  $2 * 2 = 4$, then $4 * 4 = 16 \equiv 2$. So $m = 2$.
+
+** Signing with the slide keys (3, 55) / (27, 55)
+Sign $m = 7$ with the private key $(27, 55)$: $s = 7^{27} \bmod 55$.
+
+| Power | Value mod 55 | How |
+|-------+--------------+-----|
+| $7^{1}$ | 7 | |
+| $7^{2}$ | 49 | |
+| $7^{4}$ | 36 | $49^2 = 2401 = 43 * 55 + 36$ |
+| $7^{8}$ | 31 | $36^2 = 1296 = 23 * 55 + 31$ |
+| $7^{16}$ | 26 | $31^2 = 961 = 17 * 55 + 26$ |
+
+$27 = 16 + 8 + 2 + 1$: $26 * 31 = 806 \equiv 36$, then
+$36 * 49 = 1764 \equiv 4$, then $4 * 7 = 28$. Signature $s = 28$.
+
+Verify with the public key $(3, 55)$: $28^{2} = 784 \equiv 14$, then
+$14 * 28 = 392 \equiv 7$. So $28^{3} \bmod 55 = 7 = m$: signature accepted.
+
+** Practice problem 1
+Let $p = 3$, $q = 11$, $e = 7$. (a) Find the public and private keys.
+(b) Encrypt $m = 4$. (c) Decrypt the result. (d) Sign $m = 5$ and verify the
+signature.
+
+*Answer.*
+- (a) $n = 3 * 11 = 33$. $\Phi(n) = 2 * 10 = 20$. $\gcd(7, 20) = 1$, so $e = 7$
+  is valid. Find $d$: $20 = 2 * 7 + 6$, $7 = 1 * 6 + 1$, so
+  $1 = 7 - 6 = 7 - (20 - 2 * 7) = 3 * 7 - 20$, giving $d = 3$. Check:
+  $7 * 3 = 21$, $21 \bmod 20 = 1$.
+  Public key $(7, 33)$, private key $(3, 33)$.
+- (b) $c = 4^{7} \bmod 33$. $4^{2} = 16$, $4^{4} = 256 = 7 * 33 + 25 \equiv 25$.
+  $7 = 4 + 2 + 1$: $25 * 16 = 400 = 12 * 33 + 4 \equiv 4$, then $4 * 4 = 16$.
+  So $c = 16$. (Direct: $4^7 = 16384 = 496 * 33 + 16$.)
+- (c) $m = 16^{3} \bmod 33$. $16^{2} = 256 \equiv 25$, then
+  $25 * 16 = 400 \equiv 4$. So $m = 4$.
+- (d) Sign: $s = 5^{3} \bmod 33 = 125 \bmod 33 = 125 - 99 = 26$.
+  Verify: $26^{7} \bmod 33$. $26^{2} = 676 = 20 * 33 + 16 \equiv 16$,
+  $26^{4} \equiv 16^2 = 256 \equiv 25$. $25 * 16 = 400 \equiv 4$, then
+  $4 * 26 = 104 = 3 * 33 + 5 \equiv 5$. Result $5 = m$: valid.
+
+** Practice problem 2
+Let $p = 7$, $q = 13$, $e = 5$. (a) Find the public and private keys.
+(b) Encrypt $m = 10$. (c) Decrypt the result. (d) Sign $m = 3$ and verify the
+signature.
+
+*Answer.*
+- (a) $n = 7 * 13 = 91$. $\Phi(n) = 6 * 12 = 72$. $\gcd(5, 72) = 1$, so $e = 5$
+  is valid. Find $d$: $72 = 14 * 5 + 2$, $5 = 2 * 2 + 1$, so
+  $1 = 5 - 2 * 2 = 5 - 2 * (72 - 14 * 5) = 29 * 5 - 2 * 72$, giving $d = 29$.
+  Check: $5 * 29 = 145 = 2 * 72 + 1$.
+  Public key $(5, 91)$, private key $(29, 91)$.
+- (b) $c = 10^{5} \bmod 91$. $10^{2} = 100 \equiv 9$, $10^{4} \equiv 9^2 = 81$.
+  $5 = 4 + 1$: $81 * 10 = 810 = 8 * 91 + 82 \equiv 82$. So $c = 82$.
+- (c) $m = 82^{29} \bmod 91$.
+
+  | Power | Value mod 91 | How |
+  |-------+--------------+-----|
+  | $82^{1}$ | 82 | |
+  | $82^{2}$ | 81 | $6724 = 73 * 91 + 81$ |
+  | $82^{4}$ | 9 | $81^2 = 6561 = 72 * 91 + 9$ |
+  | $82^{8}$ | 81 | $9^2 = 81$ |
+  | $82^{16}$ | 9 | $81^2 \equiv 9$ |
+
+  $29 = 16 + 8 + 4 + 1$: $9 * 81 = 729 = 8 * 91 + 1 \equiv 1$, then
+  $1 * 9 = 9$, then $9 * 82 = 738 = 8 * 91 + 10 \equiv 10$. So $m = 10$.
+- (d) Sign: $s = 3^{29} \bmod 91$. $3^{2} = 9$, $3^{4} = 81$,
+  $3^{8} \equiv 81^2 \equiv 9$, $3^{16} \equiv 81$.
+  $29 = 16 + 8 + 4 + 1$: $81 * 9 = 729 \equiv 1$, then $1 * 81 = 81$, then
+  $81 * 3 = 243 = 2 * 91 + 61 \equiv 61$. Signature $s = 61$.
+  Verify: $61^{5} \bmod 91$. $61^{2} = 3721 = 40 * 91 + 81 \equiv 81$,
+  $61^{4} \equiv 81^2 \equiv 9$. $5 = 4 + 1$: $9 * 61 = 549 = 6 * 91 + 3 \equiv 3$.
+  Result $3 = m$: valid.
