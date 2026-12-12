@@ -1,0 +1,25 @@
+#+TITLE: Project Walkthroughs
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final, practice-test
+#+QUIZ_TEST: proj3,proj4
+#+STARTUP: noindent
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+The two pseudocode questions on the final check that you actually implemented the algorithm: show the gradient, not "compute the gradient". These questions follow your own code for Project 3 (logistic regression, linear regression, a two-hidden-layer backprop network, and an autoencoder whose decoder is swapped for a feedforward head) and Project 4 (training networks with backpropagation, a GA, DE and PSO).
+
+Choose a unit and a length, press *Start timer*, and use *Reveal answer* to check yourself question by question. *New test* gives a different shuffled set with new numbers on the calculations. Everything is self-assessed: the engine shows the answer, and you mark it yourself.
+
+Drawn from [[file:../question-bank/projects/][Question Bank: Projects]] (=#+QUIZ_TEST: proj3,proj4=).
+
+# The interactive test UI is injected here (a <div data-quiz-test="...">) by
+# publish.el and rendered by static/quiz.js from /quiz-index.json.

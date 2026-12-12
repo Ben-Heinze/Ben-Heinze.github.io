@@ -1,0 +1,758 @@
+#+TITLE: Inductive Bias and Linear Models
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final
+#+STARTUP: noindent
+#+QUIZ: t
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Inductive bias applied to the final's models, then Naive Bayes, gradient descent,
+linear and logistic regression, softmax, regularization, SVMs, kernels and RBF
+networks. Units =bias=, =lin=, =svm= and =lineq= (equations to write from memory,
+plus calculation drills). Sourced from the Week 1, Week 7 and Week 8 lecture notes.
+In the pseudocode answers, leading dots mark indentation depth.
+
+* Inductive Bias Prevails
+
+** Choosing logistic regression's weights by maximum likelihood estimation is an example of:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: preference bias | representation bias | irreducible error | the inductive learning hypothesis
+:Q_ANSWER: preference bias
+:Q_EXPLAIN: This was an objective question on the earlier test. MLE is the "how" a model is chosen: it ranks hypotheses the model can already express (hyperplanes) by likelihood. The restriction to hyperplanes is the representation bias.
+:Q_UNIT: bias
+:END:
+
+** Describe the representation bias and the preference bias of logistic regression.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Representation: the decision boundary is the hyperplane \(w_0 + \sum_i w_i x_i = 0\), so only linearly separable concepts can be classified exactly (no XOR). Preference: among those hyperplanes it picks the weights maximizing the conditional log likelihood (MLE), optionally penalized by \(\frac{\lambda}{2}\lVert\mathbf{w}\rVert^2\) to prefer small weights.
+:Q_UNIT: bias
+:END:
+
+** A linearly separable data set has infinitely many perfect separators. Which component of the SVM's inductive bias chooses among them?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the preference for the maximum-margin separator | the restriction to linear discriminants | the choice of kernel | the slack variables
+:Q_ANSWER: the preference for the maximum-margin separator
+:Q_EXPLAIN: The linear form (and, with a kernel, the feature space) is representation bias -- it decides which separators exist. Max margin is preference bias -- it ranks the ones that already fit, justified by the structural-risk bound on VC dimension.
+:Q_UNIT: bias
+:END:
+
+** Explain how adding a Gaussian kernel to an SVM changes its inductive bias, and which part stays the same.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The kernel changes the representation bias: the SVM still builds a hyperplane, but in the implicit space \(\phi(\mathbf{x})\), so the boundary in input space can be nonlinear. The preference bias is unchanged -- it still minimizes \(\frac{1}{2}\lVert\mathbf{w}\rVert^2 + C\sum\xi\), i.e. prefers the widest soft margin.
+:Q_UNIT: bias
+:END:
+
+** Adding an L2 penalty \(\frac{\lambda}{2}\lVert\mathbf{w}\rVert^2\) to logistic regression changes its representation bias.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: Every hyperplane is still expressible; the penalty only reorders them, preferring small weights. Regularization is a preference bias (raising \(\lambda\) raises bias and lowers variance).
+:Q_UNIT: bias
+:END:
+
+** Explain why gradient descent's starting point and learning rate act as a preference bias for a multilayer network but not for linear regression.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For a nonlinear model the loss has many critical points, and gradient descent follows the local gradient to the nearest local optimum, so where you start and how big you step decide which hypothesis you get -- an implicit preference. Linear regression's squared-error loss is convex, so any start converges to the same global optimum (given a suitable learning rate).
+:Q_UNIT: bias
+:END:
+
+** By the Kolmogorov network theorem, one hidden layer can approximate any smooth continuous function. What does that imply about where an MLP's inductive bias comes from?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Its representation bias is very weak (in the limit of infinite hidden nodes almost anything is expressible), so the preference bias does the real work: the architecture size you choose, gradient descent from small random weights, regularization, and early stopping. Inductive bias still prevails -- it just moves from "what can be expressed" to "what the search finds".
+:Q_UNIT: bias
+:END:
+
+** Early stopping on a held-out set is an example of which kind of bias?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: preference bias | representation bias | sampling bias | irreducible error
+:Q_ANSWER: preference bias
+:Q_EXPLAIN: The hypothesis space is unchanged; stopping early prefers the weights reached first (typically smaller, simpler ones) over ones that fit the training set more tightly.
+:Q_UNIT: bias
+:END:
+
+** Naive Bayes' assumption that features are conditionally independent given the class is a __________ bias.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: representation
+:Q_ACCEPT: representation bias | representational
+:Q_EXPLAIN: It restricts which joint distributions the model can express (and makes the log-form classifier linear), rather than how it searches among them.
+:Q_UNIT: bias
+:END:
+
+** An RBF network's spread \(\sigma\) is too small and it fits the training set with one narrow spike per point. Explain this in bias-variance terms and how you would fix it.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A small spread makes each unit highly selective, so the network memorizes the points and does not interpolate -- low bias, high variance (overfit). Increase the spread (tune a global \(\sigma\), estimate it from cluster spreads, or learn it by gradient descent), or use fewer centers via \(k\)-means; too large a spread underfits instead.
+:Q_UNIT: bias
+:END:
+
+* Naive Bayes
+
+** What is the Naive Bayes assumption?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The features are conditionally independent given the class: \(\forall i \neq j,\ (f_i \perp f_j \mid c)\), so \(P(f_1,\ldots,f_d \mid c) = \prod_i P(f_i \mid c)\). It is not that the features are independent -- they can be strongly correlated overall and still be independent once the class is known.
+:Q_UNIT: lin
+:END:
+
+** Which statement is the Naive Bayes assumption?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the features are conditionally independent given the class | the features are independent of each other | the features are independent of the class | the features are normally distributed within each class
+:Q_ANSWER: the features are conditionally independent given the class
+:Q_EXPLAIN: Flagged in class as a test question. Plain "features are independent" is a different (and wrong) statement; normality is the extra assumption of Gaussian NB only.
+:Q_UNIT: lin
+:END:
+
+** If Naive Bayes is used, the features must be uncorrelated across the whole data set.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: The assumption is only conditional on the class. Two features can be strongly correlated overall (because both depend on the class) and still satisfy \(P(f_i, f_j \mid c) = P(f_i \mid c) P(f_j \mid c)\).
+:Q_UNIT: lin
+:END:
+
+** Why do implementations sum log probabilities rather than multiply probabilities, and what does that reveal about Naive Bayes?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Multiplying many probabilities underflows toward zero, while \(\log P(c) + \sum_i \log P(f_i \mid c)\) is numerically stable and has the same argmax. That sum is a weighted sum of indicator feature terms -- a linear function -- so Naive Bayes is a linear model and can only solve linearly separable problems exactly.
+:Q_UNIT: lin
+:END:
+
+** Naive Bayes can solve exactly:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: only linearly separable problems | any problem given enough data | any problem whose features are Boolean | only problems with two classes
+:Q_ANSWER: only linearly separable problems
+:Q_EXPLAIN: In log form it is a weighted sum of feature terms, i.e. a linear discriminant.
+:Q_UNIT: lin
+:END:
+
+** What is the real problem with fully parameterizing \(P(f_1, \ldots, f_d \mid c)\) over Boolean features?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: there is never enough data to estimate its exponential number of parameters reliably | it cannot be stored in memory | it makes the classifier nonlinear | it requires the features to be Gaussian
+:Q_ANSWER: there is never enough data to estimate its exponential number of parameters reliably
+:Q_EXPLAIN: The joint needs on the order of \(2^{d+1}\) probabilities; storage and time suffer too, but estimation is the real problem. Conditional independence cuts it to about \(2d\) per class.
+:Q_UNIT: lin
+:END:
+
+** Write pseudocode to train a discrete Naive Bayes classifier with m-estimate smoothing and to classify a new example in log form.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Training is counting: a class prior from class frequencies and a smoothed conditional for every (feature, value, class). Prediction is the argmax over classes of the log prior plus the summed log likelihoods.
+:Q_STEPS: TRAIN(D, m, p): | for each class c: | .  n_c = number of training examples with class c | .  P(c) = n_c / N | .  for each feature i and each value v of feature i: | .  .  n_{v,c} = number of class-c examples with f_i = v | .  .  P(f_i = v given c) = (n_{v,c} + m*p) / (n_c + m)      # m-estimate, never 0 | return the priors and conditionals | CLASSIFY(x = [f_1 .. f_d]): | best = none, bestScore = -infinity | for each class c: | .  score = log P(c) | .  for i = 1 .. d: | .  .  score = score + log P(f_i = x_i given c) | .  if score > bestScore: best = c, bestScore = score | return best      # = argmax_c P(c) * prod_i P(f_i given c); denominator dropped
+:Q_UNIT: lin
+:END:
+
+** Why does Naive Bayes need smoothing, and what does the m-estimate do?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A feature value never seen with class \(c\) gives \(P(f \mid c) = 0\), and that single zero wipes out the whole product regardless of the other features. The m-estimate \(\frac{n_{f,c} + mp}{n_c + m}\) acts like \(m\) virtual examples distributed by the prior \(p\), so no estimate is exactly zero.
+:Q_UNIT: lin
+:END:
+
+** Write pseudocode for Gaussian Naive Bayes training and prediction.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For each class, estimate the prior and, per feature, the within-class mean and variance (MLE). Predict the class maximizing the log prior plus the sum of log Gaussian densities at the observed values.
+:Q_STEPS: TRAIN(D): | for each class y_k: | .  n_k = number of examples with Y = y_k;  P(y_k) = n_k / N | .  for each feature i: | .  .  mu_ik = (1/n_k) * sum over class-k examples j of X_i^j | .  .  var_ik = (1/n_k) * sum over class-k examples j of (X_i^j - mu_ik)^2      # unbiased: divide by n_k - 1 | CLASSIFY(x): | for each class c: | .  score_c = log P(c) | .  for i = 1 .. d: | .  .  N_ic = 1/(sqrt(2π var_ic)) * exp( -(x_i - mu_ic)^2 / (2 var_ic) ) | .  .  score_c = score_c + log N_ic | return argmax_c score_c
+:Q_UNIT: lin
+:END:
+
+** Gaussian Naive Bayes can be used for regression because its features are continuous.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: GNB handles real-valued features but still assumes discrete classes; it estimates one mean and one variance per (feature, class) pair.
+:Q_UNIT: lin
+:END:
+
+** What does Tree Augmented Naive Bayes change, and how does it decide which feature-to-feature edges to keep?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It relaxes the independence assumption by letting each feature have one other feature as a parent (besides the class), the feature edges forming a tree. Weight every feature pair by conditional mutual information \(I(F_i, F_j \mid C)\), keep a maximum-weight spanning tree, and direct it away from a chosen root; classify with \(P(c) P(f_{root} \mid c) \prod P(f_i \mid f_j, c)\).
+:Q_UNIT: lin
+:END:
+
+** In TAN, the conditional mutual information \(I(F_i, F_j \mid C)\) equals zero exactly when:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: F_i and F_j are conditionally independent given C | F_i and F_j are independent | F_i and F_j are both independent of C | the edge between F_i and F_j forms a cycle
+:Q_ANSWER: F_i and F_j are conditionally independent given C
+:Q_EXPLAIN: So it measures how badly the Naive Bayes assumption fails for that pair, which is why TAN keeps the heaviest edges.
+:Q_UNIT: lin
+:END:
+
+* Gradient Descent
+
+** How do batch, incremental (stochastic) and mini-batch gradient descent differ?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Only in how many examples feed each update: batch averages the gradient over all of \(\mathcal{D}\) (one update per pass), incremental updates after every example in a random permutation (\(\lvert\mathcal{D}\rvert\) updates per pass), and mini-batch averages over a random subset \(\mathcal{B}^t\). Incremental is mini-batch with batch size one; the randomization is the "stochastic" part.
+:Q_UNIT: lin
+:END:
+
+** In incremental gradient descent, what is the stochastic element?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: a random permutation of the training set each pass | random initial weights | a randomly annealed learning rate | random noise added to the gradient
+:Q_ANSWER: a random permutation of the training set each pass
+:Q_EXPLAIN: The notes stress that randomization of which examples drive each update is the stochastic part; mini-batch likewise samples \(\mathcal{B}^t \sim U(\mathcal{D})\).
+:Q_UNIT: lin
+:END:
+
+** Incremental gradient descent is a special case of mini-batch gradient descent with batch size __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: 1
+:Q_ACCEPT: one
+:Q_EXPLAIN: Batch is the other extreme, with the batch equal to the whole data set.
+:Q_UNIT: lin
+:END:
+
+** Write batch gradient descent for linear regression, showing the gradient.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Accumulate (target minus prediction) times input over every example, then move the weights by the average of that accumulated step; repeat until convergence.
+:Q_STEPS: initialize w^0 (small random values; x_0 = 1 carries w_0) | t = 0 | repeat: | .  t = t + 1 | .  Δw = 0 | .  for i = 1 .. N: | .  .  f_i = sum_{j=0..d} w_j^{t-1} * x_ij          # prediction (w^T x_i) | .  .  Δw = Δw + η * (y_i - f_i) * x_i       # negative MSE gradient, factor 2 absorbed in η | .  w^t = w^{t-1} + (1/N) * Δw | until convergence (max iterations, stagnating updates, or held-out error rising) | return w
+:Q_UNIT: lin
+:END:
+
+** Gradient descent on linear regression's squared-error loss reaches the global optimum (given a suitable learning rate) because:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the loss is convex, so there are no bad local minima | batch updates average over every example | the learning rate is annealed | the features are linearly independent
+:Q_ANSWER: the loss is convex, so there are no bad local minima
+:Q_EXPLAIN: GD is used instead of \((\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}\) because inverting \(\mathbf{X}^\top\mathbf{X}\) is expensive for large data; full batch is typical for stability. Linear independence is what makes the closed form invertible.
+:Q_UNIT: lin
+:END:
+
+** What goes wrong with a learning rate that is too small, and one that is too large? How can you improve on a fixed rate?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Too small converges slowly; too large overshoots and oscillates (unstable convergence). Ideally the rate is large on long shallow gradients and small on short steep ones, but length is hard to know locally, so start large and gradually reduce it (annealing), or use an adaptive method such as Adam (which still needs a starting rate).
+:Q_UNIT: lin
+:END:
+
+** Which stopping criterion manages both over- and underfitting but needs smoothing to handle noise?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: stop when performance on a held-out set starts to degrade | stop after a preset maximum number of iterations | stop when update magnitudes stagnate | stop when the gradient is exactly zero
+:Q_ANSWER: stop when performance on a held-out set starts to degrade
+:Q_EXPLAIN: That is early stopping. A preset iteration count is hard to tune; watching update magnitudes can get trapped on a ridge or plateau or overfit.
+:Q_UNIT: lin
+:END:
+
+* Linear and Logistic Regression
+
+** L1 regularization is called __________ and L2 regularization is called __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: lasso, ridge
+:Q_ACCEPT: lasso; ridge | lasso and ridge
+:Q_EXPLAIN: Said in class. The \(\frac{\lambda}{2}\lVert\mathbf{w}\rVert^2\) penalty on the slide is the L2 (ridge) form.
+:Q_UNIT: lin
+:END:
+
+** Logistic regression outputs a sigmoid probability. Why is it still a linear classifier?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Choose \(c = 1\) when \(P(c=1 \mid \mathbf{x}) / P(c=0 \mid \mathbf{x}) > 1\), i.e. \(\exp(w_0 + \sum_i w_i x_i) > 1\); taking logs gives \(w_0 + \sum_i w_i x_i > 0\). The decision boundary is that hyperplane -- the linear discriminant -- even though the probability itself is nonlinear.
+:Q_UNIT: lin
+:END:
+
+** Write stochastic (incremental) gradient descent for two-class logistic regression, showing the gradient.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For each example in a random order, compute the sigmoid of the weighted sum and immediately move every weight by \(\eta\) times (target minus prediction) times its input -- gradient ascent on the conditional log likelihood.
+:Q_STEPS: for j = 0 .. d: w_j = rand(-0.01, 0.01)      # x_0 = 1 is the bias input | repeat: | .  shuffle the training set (random permutation) | .  for each example (x^t, r^t), r^t in {0, 1}: | .  .  o = sum_{j=0..d} w_j * x_j^t | .  .  y = sigmoid(o) = 1 / (1 + exp(-o))          # P-hat(C = 1 given x^t) | .  .  for j = 0 .. d: | .  .  .  w_j = w_j + η * (r^t - y) * x_j^t        # d(log likelihood)/dw_j for this example | until convergence | return w
+:Q_UNIT: lin
+:END:
+
+** The logistic regression weight update adds \(\eta\) times the gradient rather than subtracting it because:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the conditional log likelihood is being maximized | the sigmoid derivative is negative | the learning rate is negative | the targets are coded as -1 and +1
+:Q_ANSWER: the conditional log likelihood is being maximized
+:Q_EXPLAIN: Gradient ascent on \(\ell\) is the same as gradient descent on the cross-entropy \(-\ell\).
+:Q_UNIT: lin
+:END:
+
+** In the slide's two-class logistic regression pseudocode, when do the weights actually change?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: once per pass, after Δw is accumulated over all N examples | after every individual example | after each random mini-batch | once, by solving the gradient equation directly
+:Q_ANSWER: once per pass, after Δw is accumulated over all N examples
+:Q_EXPLAIN: It zeroes Δw_j, sums (r^t - y) x_j^t over t = 1..N, and only then applies w_j += η Δw_j -- batch gradient ascent. Logistic regression has no closed form.
+:Q_UNIT: lin
+:END:
+
+** Write the multi-class (softmax) logistic regression training loop, showing the softmax and the cross-entropy gradient.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Every class gets its own weight vector; for each example compute all K linear outputs, normalize them with softmax, and accumulate (one-hot target minus probability) times input for every class weight, then step.
+:Q_STEPS: for i = 1 .. K: for j = 0 .. d: w_ij = rand(-0.01, 0.01) | repeat: | .  for i = 1 .. K: for j = 0 .. d: Δw_ij = 0 | .  for t = 1 .. N: | .  .  for i = 1 .. K: | .  .  .  o_i = sum_{j=0..d} w_ij * x_j^t | .  .  for i = 1 .. K: | .  .  .  y_i = exp(o_i) / sum_{k=1..K} exp(o_k)        # softmax | .  .  for i = 1 .. K: | .  .  .  for j = 0 .. d: | .  .  .  .  Δw_ij = Δw_ij + (r_i^t - y_i) * x_j^t     # -d(cross-entropy)/dw_ij, r^t one-hot | .  for i = 1 .. K: for j = 0 .. d: w_ij = w_ij + η * Δw_ij | until convergence
+:Q_UNIT: lin
+:END:
+
+** With \(K = 2\) classes, softmax reduces to the ordinary logistic sigmoid.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: Dividing through by one class's exponential leaves \(1/(1+\exp(-(a_1 - a_2)))\). The earlier multi-class slide instead fixes class \(K\) as a reference with \(K-1\) weight vectors; softmax treats all classes uniformly.
+:Q_UNIT: lin
+:END:
+
+** For one example with a one-hot target, the cross-entropy loss equals:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: minus the log of the probability assigned to the correct class | the squared difference between target and output | minus the sum of the logs of all class probabilities | the log of the largest predicted probability
+:Q_ANSWER: minus the log of the probability assigned to the correct class
+:Q_EXPLAIN: In \(-\sum_i r_i^t \log y_i^t\) every term with \(r_i^t = 0\) vanishes.
+:Q_UNIT: lin
+:END:
+
+** Write the L2-regularized logistic regression update and explain what the extra term does.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Maximizing \(\sum_k \ln P(C^k \mid \mathbf{x}^k, \mathbf{w}) - \frac{\lambda}{2}\lVert\mathbf{w}\rVert^2\) adds \(-\lambda w_j\) to the gradient, so each step shrinks every weight toward zero by \(\eta\lambda w_j\) (weight decay); a weight stays large only if the data keeps pushing it there, which reduces fitting noise.
+:Q_STEPS: repeat: | .  for j = 0 .. d: Δw_j = 0 | .  for each example (x^k, C^k): | .  .  P = 1 / (1 + exp(-sum_j w_j x_j^k))       # P-hat(C^k = 1 given w) | .  .  for j = 0 .. d: Δw_j = Δw_j + x_j^k * (C^k - P) | .  for j = 0 .. d: | .  .  w_j = w_j + η * Δw_j - η * λ * w_j          # data term minus weight decay | until convergence
+:Q_UNIT: lin
+:END:
+
+** Increasing the regularization strength \(\lambda\) tends to:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: raise bias and lower variance | lower bias and raise variance | raise both bias and variance | leave bias unchanged and lower variance
+:Q_ANSWER: raise bias and lower variance
+:Q_EXPLAIN: A larger \(\lambda\) constrains the weights more, so the model underfits more readily but is less sensitive to the particular sample.
+:Q_UNIT: lin
+:END:
+
+** Your logistic regression model reaches near-perfect training accuracy but poor validation accuracy, and its weights are very large. Give two changes that address this.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Add (or increase) the L2 penalty \(\lambda\) so weight decay keeps weights small, and use early stopping on a held-out set rather than running to convergence. Large weights on separable data mean the sigmoid is being pushed to 0/1, i.e. fitting noise.
+:Q_UNIT: lin
+:END:
+
+** An \(R^2\) of 0 means the regression:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: does no better than always predicting the mean of y | fits every point perfectly | has zero mean squared error | has a negative slope
+:Q_ANSWER: does no better than always predicting the mean of y
+:Q_EXPLAIN: \(SS_{tot}\) is the error of the constant-\(\bar{y}\) model, so \(R^2\) is the fraction of that baseline error removed. It is only valid for linear relationships.
+:Q_UNIT: lin
+:END:
+
+* Support Vector Machines
+
+** To handle noise, why minimize \(\mathbf{w}^\top\mathbf{w} + C\,\mathit{dist}(\mathbf{x}_{err}, \mathit{plane})\) rather than \(\mathbf{w}^\top\mathbf{w} + C(\#\mathit{errors})\)?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Counting errors adds an integer term, turning the problem into an integer linear program, which is NP-hard. Measuring how far each error is on the wrong side keeps the objective continuous, so it can still be solved by quadratic programming -- this is the soft margin with slack variables.
+:Q_UNIT: svm
+:END:
+
+** Adding the number of training errors to the SVM objective turns it into:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: an integer linear program, which is NP-hard | a convex quadratic program | an unconstrained least-squares problem | a dual problem with one multiplier per example
+:Q_ANSWER: an integer linear program, which is NP-hard
+:Q_EXPLAIN: Said in class. The continuous slack-distance version avoids this and stays a QP.
+:Q_UNIT: svm
+:END:
+
+** Why does the SVM prefer the maximum-margin separator? Give the theoretical justification.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Structural risk minimization: the VC dimension of optimal linear separators is bounded by \(h \le \min\{\lceil D^2/\rho^2\rceil, m_0\} + 1\), so a larger margin \(\rho\) caps capacity below \(m_0 + 1\) regardless of dimension. Lower capacity gives a tighter generalization bound.
+:Q_UNIT: svm
+:END:
+
+** What are support vectors, and what happens to the solution if a non-support-vector point is removed?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The training points lying on the margin (in the dual, those with \(\alpha_k > 0\)). They alone determine \(\mathbf{w} = \sum_k \alpha_k y_k \mathbf{x}_k\), so moving or deleting any other point (without crossing the band) leaves the separator unchanged.
+:Q_UNIT: svm
+:END:
+
+** In the SVM dual, the support vectors are the training points with:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \(\alpha_k > 0\) | \(\alpha_k = 0\) | \(\xi_k = 0\) | \(y_k = +1\)
+:Q_ANSWER: \(\alpha_k > 0\)
+:Q_EXPLAIN: Most multipliers come out zero, so the weight vector is a sum over only the support vectors.
+:Q_UNIT: svm
+:END:
+
+** What does the soft-margin constant \(C\) control, and what happens at the extremes?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It trades margin width against total slack \(\sum_k\xi_k\). Large \(C\) punishes violations heavily, approaching a hard margin (narrow margin, can overfit noise); small \(C\) tolerates violations for a wider margin (smoother, can underfit). In the dual it caps each multiplier, \(0 \le \alpha_k \le C\).
+:Q_UNIT: svm
+:END:
+
+** A slack variable \(\xi_k\) of zero means point \(k\):
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: is on or beyond its correct margin line | lies exactly on the decision boundary | is misclassified | is a support vector with \(\alpha_k = C\)
+:Q_ANSWER: is on or beyond its correct margin line
+:Q_EXPLAIN: \(\xi_k\) measures how far the point violates its margin; \(0 < \xi_k \le 1\) is inside the margin but correctly classified, \(\xi_k > 1\) is misclassified.
+:Q_UNIT: svm
+:END:
+
+** Give two reasons to solve the SVM in its Lagrangian dual form.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Support vectors are identified directly as the points with \(\alpha_k > 0\), and it improves efficiency. Most importantly the data enter the dual only through dot products \(\mathbf{x}_k^\top\mathbf{x}_\ell\), which is what makes the kernel trick possible.
+:Q_UNIT: svm
+:END:
+
+** In \(\epsilon\)-SVR, the optimization tries to keep training points outside a band around the regression line, as the classification SVM does.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: The roles flip: SVR wants every point inside a tube of half-width \(\epsilon\) around \(\mathbf{w}^\top\mathbf{x} + b\), using the flattest function (smallest \(\mathbf{w}^\top\mathbf{w}\)); slacks \(\xi_i, \xi_i^*\) cover points above and below the tube.
+:Q_UNIT: svm
+:END:
+
+** Under the \(\epsilon\)-insensitive loss, a prediction error smaller than \(\epsilon\) costs:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: nothing | its absolute value | its square | exactly \(\epsilon\)
+:Q_ANSWER: nothing
+:Q_EXPLAIN: Errors inside the tube are free; larger errors cost only the amount beyond \(\epsilon\), \(\lvert\xi\rvert - \epsilon\).
+:Q_UNIT: svm
+:END:
+
+* Kernels and RBF Networks
+
+** State Cover's theorem informally and explain how it motivates kernels.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: If data are cast nonlinearly into a high-dimensional space that is not densely populated, they are more likely to be linearly separable than in the original space. So a kernel maps to a higher dimension where a linear SVM can separate data that was not separable in input space.
+:Q_UNIT: svm
+:END:
+
+** By Cover's counting, when \(N \le d\) points in general position are in \(d\)-space, how many of the \(2^N\) labelings are linearly achievable?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: all \(2^N\) of them | exactly half | only \(d + 1\) of them | none beyond the two trivial ones
+:Q_ANSWER: all \(2^N\) of them
+:Q_EXPLAIN: \(C(N,d) = 2\sum_{k=0}^{d-1}\binom{N-1}{k} = 2^N\) when the sum covers every term; past \(N > d + 1\) the fraction drops.
+:Q_UNIT: svm
+:END:
+
+** Explain the kernel trick.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A kernel \(K_\phi(\mathbf{x}_i, \mathbf{x}_j) = \phi(\mathbf{x}_i)^\top\phi(\mathbf{x}_j)\) computes the dot product in a high-dimensional feature space directly from the original vectors, without building \(\phi\). Since the SVM dual needs only dot products, swapping \(\mathbf{x}_k^\top\mathbf{x}_\ell\) for \(K(\mathbf{x}_k, \mathbf{x}_\ell)\) trains a linear separator in that space at roughly the cost of the original one.
+:Q_UNIT: svm
+:END:
+
+** Write pseudocode for classifying a new point with a trained kernel SVM, showing the kernel.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Never form \(\mathbf{w}\) or \(\phi\): sum the kernel similarity to each support vector weighted by \(\alpha_k y_k\), add the bias, and take the sign.
+:Q_STEPS: given: training points x_k, labels y_k in {-1, +1}, dual multipliers α_k from maximizing sum_k α_k - 1/2 sum_k sum_l α_k α_l y_k y_l K(x_k, x_l) s.t. 0 <= α_k <= C, sum_k α_k y_k = 0 | K(a, b) = exp( -sqdist(a, b) / (2 σ^2) )      # Gaussian kernel; or (1 + a^T b)^p polynomial | SV = { k : α_k > 0 }      # support vectors | pick a margin support vector s with 0 < α_s < C: | .  b = y_s - sum_{k in SV} α_k y_k K(x_k, x_s) | CLASSIFY(x'): | .  score = b | .  for each k in SV: | .  .  score = score + α_k * y_k * K(x_k, x') | .  return +1 if score >= 0 else -1      # sgn( w^T φ(x') + b ) with w = sum α_k y_k φ(x_k)
+:Q_UNIT: svm
+:END:
+
+** Which property is NOT required of a kernel by Mercer's theorem?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: that its feature map be finite-dimensional | that it be continuous | that it be symmetric | that it be positive semi-definite
+:Q_ANSWER: that its feature map be finite-dimensional
+:Q_EXPLAIN: Continuity, symmetry and positive semi-definiteness are the three conditions. The Gaussian kernel's feature space is in fact infinite-dimensional.
+:Q_UNIT: svm
+:END:
+
+** On 2-D inputs, the kernel \((1 + \mathbf{x}_i^\top\mathbf{x}_j)^2\) equals a dot product in a feature space of what dimension?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: 6 | 3 | 4 | 9
+:Q_ANSWER: 6
+:Q_EXPLAIN: \(\phi(\mathbf{x}) = [1,\ x_1^2,\ \sqrt{2}x_1x_2,\ x_2^2,\ \sqrt{2}x_1,\ \sqrt{2}x_2]\). Computing \(K\) directly takes one 2-D dot product, a +1 and a square; the gap grows with dimension and degree.
+:Q_UNIT: svm
+:END:
+
+** Write pseudocode to train an RBF network: centers from data, spreads, then output weights.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Place centers with \(k\)-means (or one per example), set each spread, compute Gaussian hidden activations, then learn the linear output weights by gradient descent on (target minus output) times activation.
+:Q_STEPS: TRAIN-RBF(D, k, η): | centers μ_1 .. μ_k = k-means centroids of the inputs      # or μ_j = x_j, one node per example | for each hidden node j: | .  σ_j = spread of cluster j (or a tuned global σ) | initialize output weights w_0 .. w_k to small random values | repeat: | .  for each example (x^t, r^t) in random order: | .  .  for j = 1 .. k: | .  .  .  p_j = exp( -sqdist(x^t, μ_j) / (2 σ_j^2) )        # Gaussian RBF activation | .  .  y = w_0 + sum_{j=1..k} w_j * p_j         # sigmoid(...) for classification | .  .  for j = 0 .. k (p_0 = 1): | .  .  .  w_j = w_j + η * (r^t - y) * p_j | until convergence | (optional) also update μ_hj and σ_h by gradient descent through the bracketed output error
+:Q_UNIT: svm
+:END:
+
+** An RBF network is said to bridge three families of methods. Which is NOT one of them?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: decision trees | feedforward neural networks | kernel machines such as SVMs | nearest-neighbor instance-based learning
+:Q_ANSWER: decision trees
+:Q_EXPLAIN: With one hidden node per example it resembles a Parzen window or distance-weighted NN vote with learned output weights; the Gaussian units are kernels; the structure is a feedforward network.
+:Q_UNIT: svm
+:END:
+
+** Once the centers and spreads of an RBF network are fixed, learning the output weights is a linear problem.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: The output is a linear combiner \(\sum_j w_j K_j(\mathbf{x}, \boldsymbol{\mu}_j)\) of the hidden activations, so it is trained like linear regression (or logistic regression for classification).
+:Q_UNIT: svm
+:END:
+
+** An RBF unit with a small spread is __________, one with a large spread is not.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: selective
+:Q_ACCEPT: highly selective | narrow
+:Q_EXPLAIN: Narrow and peaked: it responds only near its center ("on center, off surround"). Too small overfits with spikes; too large underfits.
+:Q_UNIT: svm
+:END:
+
+* Equation Recall
+
+** Write Bayes rule for the class posterior \(P(c \mid f_1, \ldots, f_d)\) and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(P(c \mid f_1,\ldots,f_d) = \dfrac{P(f_1,\ldots,f_d \mid c)\,P(c)}{P(f_1,\ldots,f_d)}\): posterior = likelihood times prior over evidence. \(c\) is the class, \(f_i\) the feature values; the evidence is the same for every class.
+:Q_UNIT: lineq
+:END:
+
+** Write the Naive Bayes decision rule, in product form and log form.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathit{class} = \arg\max_{c \in \mathcal{C}} P(c)\prod_{i=1}^{d} P(f_i \mid c)\), equivalently \(\arg\max_c \left[\log P(c) + \sum_{i=1}^{d}\log P(f_i \mid c)\right]\). The denominator \(P(f_1,\ldots,f_d)\) is dropped because it does not depend on \(c\).
+:Q_UNIT: lineq
+:END:
+
+** Write the m-estimate for \(P(f \mid c)\) and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(P(f \mid c) \approx \dfrac{n_{f,c} + mp}{n_c + m}\): \(n_{f,c}\) = count of class-\(c\) examples with feature value \(f\), \(n_c\) = count of class \(c\), \(p\) = prior estimate of the probability, \(m\) = equivalent number of virtual examples.
+:Q_UNIT: lineq
+:END:
+
+** Write the Gaussian likelihood used by Gaussian Naive Bayes and the MLE estimates of its parameters.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathcal{N}(x;\mu,\sigma^2) = \dfrac{1}{\sigma\sqrt{2\pi}}\exp\!\left(-\dfrac{(x-\mu)^2}{2\sigma^2}\right)\), with \(\hat{\mu}_{ik}\) the mean of feature \(i\) over class-\(k\) examples and \(\hat{\sigma}_{ik}^2 = \frac{1}{n_k}\sum_{j \in k}(X_i^j - \hat{\mu}_{ik})^2\) (divide by \(n_k - 1\) for the unbiased version).
+:Q_UNIT: lineq
+:END:
+
+** Write the linear regression MSE loss and its gradient-based weight update.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathcal{L} = \dfrac{1}{\lvert\mathcal{D}\rvert}\sum_{i}\left(y^i - w_0 - \sum_{j=1}^{d} w_j x_j^i\right)^2\). Its negative gradient per example is \((y_i - \mathbf{w}^\top\mathbf{x}_i)\mathbf{x}_i\) (constant 2 absorbed into \(\eta\)), so batch GD does \(\mathbf{w} \leftarrow \mathbf{w} + \frac{\eta}{\lvert\mathcal{D}\rvert}\sum_i (y_i - \mathbf{w}^\top\mathbf{x}_i)\mathbf{x}_i\).
+:Q_UNIT: lineq
+:END:
+
+** Write the closed-form (normal equation) solution for linear regression.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathbf{w} = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}\), where \(\mathbf{X}\) is the data matrix augmented with a column of 1's for the intercept and \(\mathbf{y}\) is the response vector.
+:Q_UNIT: lineq
+:END:
+
+** Write the general gradient descent update and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\boldsymbol{\theta}^t \leftarrow \boldsymbol{\theta}^{t-1} - \eta\,\nabla_{\boldsymbol{\theta}}\mathcal{L}(f(\mathcal{D}, \boldsymbol{\theta}^{t-1}))\): \(\boldsymbol{\theta}\) the parameters, \(t\) the iteration, \(\eta \in (0,1)\) the learning rate, \(\mathcal{L}\) the loss of model \(f\) on data \(\mathcal{D}\). The minus sign steps against the uphill gradient.
+:Q_UNIT: lineq
+:END:
+
+** Write the logistic sigmoid and its derivative.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\sigma(z) = \dfrac{1}{1+e^{-z}} = \dfrac{e^{z}}{1+e^{z}}\), the inverse of \(\operatorname{logit}(P) = \log\frac{P}{1-P}\). Derivative: \(\sigma'(z) = \sigma(z)(1 - \sigma(z))\), largest (0.25) at \(z = 0\).
+:Q_UNIT: lineq
+:END:
+
+** The derivative of the logistic sigmoid, written in terms of its output \(y\), is __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: y(1 - y)
+:Q_ACCEPT: y(1-y) | y*(1-y) | sigma(z)(1 - sigma(z))
+:Q_EXPLAIN: It peaks at 0.25 when \(y = 0.5\) and vanishes as the unit saturates at 0 or 1.
+:Q_UNIT: lineq
+:END:
+
+** Write the logistic regression conditional log likelihood (the negative of the cross-entropy), its gradient, and the weight update.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\ell(\mathbf{w}) = \sum_k \left[C^k \ln \hat{P}(C^k{=}1 \mid \mathbf{x}^k,\mathbf{w}) + (1-C^k)\ln \hat{P}(C^k{=}0 \mid \mathbf{x}^k,\mathbf{w})\right]\); \(\frac{\partial \ell}{\partial w_j} = \sum_k x_j^k\left(C^k - \hat{P}(C^k{=}1 \mid \mathbf{w})\right)\); \(w_j \leftarrow w_j + \eta\sum_k x_j^k\left(C^k - \hat{P}(C^k{=}1 \mid \mathbf{w})\right)\).
+:Q_UNIT: lineq
+:END:
+
+** Write the softmax function and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(y_i = P(C_i \mid \mathbf{x}) = \dfrac{\exp(\mathbf{w}_i^\top\mathbf{x} + w_{i0})}{\sum_{j=1}^{K}\exp(\mathbf{w}_j^\top\mathbf{x} + w_{j0})}\): \(K\) classes, each with weight vector \(\mathbf{w}_i\) and bias \(w_{i0}\); the outputs are positive and sum to 1.
+:Q_UNIT: lineq
+:END:
+
+** Write the multi-class cross-entropy loss and the softmax weight update.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\ell = -\sum_t\sum_i r_i^t \log y_i^t\) with one-hot targets \(r_i^t\); \(\Delta\mathbf{w}_j = \eta\sum_t (r_j^t - y_j^t)\mathbf{x}^t\) and \(\Delta w_{j0} = \eta\sum_t (r_j^t - y_j^t)\).
+:Q_UNIT: lineq
+:END:
+
+** The derivative of softmax output \(y_i\) with respect to activation \(a_j\) is __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: y_i(δ_ij - y_j)
+:Q_ACCEPT: y_i(delta_ij - y_j) | y_i (δ_ij − y_j)
+:Q_EXPLAIN: \(\delta_{ij}\) is 1 when \(i = j\), else 0. The \(y_i\) cancels against the \(1/y_i\) from the log in cross-entropy.
+:Q_UNIT: lineq
+:END:
+
+** Write the L2 and L1 penalty terms and the L2-regularized logistic regression update.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: L2 (ridge): \(\frac{\lambda}{2}\lVert\mathbf{w}\rVert^2 = \frac{\lambda}{2}\sum_j w_j^2\). L1 (lasso): \(\lambda\sum_j \lvert w_j\rvert\) (the notes name it only). Update: \(w_j \leftarrow w_j + \eta\sum_k x_j^k\left(C^k - \hat{P}(C^k{=}1 \mid \mathbf{w})\right) - \eta\lambda w_j\).
+:Q_UNIT: lineq
+:END:
+
+** Write the coefficient of determination \(R^2\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(R^2 = 1 - \dfrac{SS_{res}}{SS_{tot}}\), with \(SS_{res} = \sum_i (y^i - f^i)^2\) and \(SS_{tot} = \sum_i (y^i - \bar{y})^2\).
+:Q_UNIT: lineq
+:END:
+
+** Write the SVM margin width and the hard-margin primal problem.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\rho = \dfrac{2}{\sqrt{\mathbf{w}^\top\mathbf{w}}} = \dfrac{2}{\lVert\mathbf{w}\rVert}\). Minimize \(\frac{1}{2}\mathbf{w}^\top\mathbf{w}\) subject to \(y_k(\mathbf{w}^\top\mathbf{x}_k + b) \ge 1\) for \(k = 1,\ldots,n\) (i.e. \(\ge +1\) for \(y_k = +1\), \(\le -1\) for \(y_k = -1\)).
+:Q_UNIT: lineq
+:END:
+
+** The width of the SVM margin in terms of the weight vector is __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: 2/‖w‖
+:Q_ACCEPT: 2/sqrt(w^T w) | 2/norm(w) | 2 over the norm of w
+:Q_EXPLAIN: The distance between the lines \(\mathbf{w}^\top\mathbf{x} + b = \pm 1\).
+:Q_UNIT: lineq
+:END:
+
+** Write the soft-margin SVM primal with its slack constraints.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Minimize \(\frac{1}{2}\mathbf{w}^\top\mathbf{w} + C\sum_{k=1}^{n}\xi_k\) subject to \(y_k(\mathbf{w}^\top\mathbf{x}_k + b) \ge 1 - \xi_k\) and \(\xi_k \ge 0\). At the optimum \(\xi_k = \max(0,\ 1 - y_k(\mathbf{w}^\top\mathbf{x}_k + b))\), the hinge loss.
+:Q_UNIT: lineq
+:END:
+
+** Write the SVM dual problem, its constraints, and how \(\mathbf{w}\) is recovered.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Maximize \(\sum_k \alpha_k - \frac{1}{2}\sum_k\sum_\ell \alpha_k\alpha_\ell y_k y_\ell\,\mathbf{x}_k^\top\mathbf{x}_\ell\) (kernel: replace the dot product with \(K(\mathbf{x}_k,\mathbf{x}_\ell)\)) subject to \(0 \le \alpha_k \le C\) and \(\sum_k \alpha_k y_k = 0\). Then \(\mathbf{w} = \sum_k \alpha_k y_k \mathbf{x}_k\).
+:Q_UNIT: lineq
+:END:
+
+** Write the soft-margin \(\epsilon\)-SVR problem and the \(\epsilon\)-insensitive loss.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Minimize \(\frac{1}{2}\mathbf{w}^\top\mathbf{w} + C\sum_i(\xi_i + \xi_i^*)\) s.t. \(y_i - (\mathbf{w}^\top\mathbf{x}_i + b) \le \epsilon + \xi_i\), \((\mathbf{w}^\top\mathbf{x}_i + b) - y_i \le \epsilon + \xi_i^*\), \(\xi_i,\xi_i^* \ge 0\). Loss: \(\lvert\xi\rvert_\epsilon = 0\) if \(\lvert\xi\rvert \le \epsilon\), else \(\lvert\xi\rvert - \epsilon\).
+:Q_UNIT: lineq
+:END:
+
+** Write the Gaussian (RBF) kernel in both its \(\sigma\) and \(\gamma\) forms.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(K(\mathbf{x},\boldsymbol{\mu}) = \exp\!\left(-\dfrac{\lVert\mathbf{x}-\boldsymbol{\mu}\rVert^2}{2\sigma^2}\right) = \exp\!\left(-\gamma\lVert\mathbf{x}-\boldsymbol{\mu}\rVert^2\right)\) with \(\gamma = \dfrac{1}{2\sigma^2}\); \(\sigma\) is the spread.
+:Q_UNIT: lineq
+:END:
+
+** In the RBF kernel \(\exp(-\gamma\lVert\mathbf{x}-\boldsymbol{\mu}\rVert^2)\), \(\gamma\) equals __________ in terms of the spread \(\sigma\).
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: 1/(2σ^2)
+:Q_ACCEPT: 1/(2 sigma^2) | 1/(2*sigma^2) | 1/2σ²
+:Q_EXPLAIN: Larger \(\gamma\) means smaller spread, a more selective unit.
+:Q_UNIT: lineq
+:END:
+
+** Write the polynomial and sigmoid kernels.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Polynomial: \(K_d(\mathbf{x}_i,\mathbf{x}_j) = (1 + \mathbf{x}_i^\top\mathbf{x}_j)^d\). Sigmoid: \(K_\sigma(\mathbf{x}_i,\mathbf{x}_j) = \tanh(\kappa\,\mathbf{x}_i^\top\mathbf{x}_j - \delta)\).
+:Q_UNIT: lineq
+:END:
+
+** Write the RBF network output and its output-weight update.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(f(\mathbf{x}) \approx \sum_{j=1}^{k} w_j K_j(\mathbf{x},\boldsymbol{\mu}_j)\) with \(K_j = \exp\!\left(-\frac{1}{2\sigma_j^2}\lVert\mathbf{x}-\boldsymbol{\mu}_j\rVert^2\right)\). Update \(\Delta w_h = \eta(r^t - y^t)p_h\) for both regression (squared error) and classification (cross-entropy), \(p_h\) the hidden activation.
+:Q_UNIT: lineq
+:END:
+
+* Calculation Drills
+
+** Logistic sigmoid and its derivative
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: sigmoid
+:Q_UNIT: lineq
+:END:
+
+** One gradient-descent step for linear regression
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: linregstep
+:Q_UNIT: lineq
+:END:
+
+** One stochastic gradient step for logistic regression
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: logregstep
+:Q_UNIT: lineq
+:END:
+
+** Softmax probabilities and cross-entropy loss
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: softmaxce
+:Q_UNIT: lineq
+:END:
+
+** Naive Bayes posterior from counts
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: nbpost
+:Q_UNIT: lineq
+:END:
+
+** SVM margin width
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: svmmargin
+:Q_UNIT: lineq
+:END:
+
+** Gaussian (RBF) kernel value
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: rbfkern
+:Q_UNIT: lineq
+:END:

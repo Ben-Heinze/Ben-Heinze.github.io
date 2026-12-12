@@ -26,7 +26,13 @@
     found: 'Foundations', linreg: 'Linear Regression', nonpar: 'Nonparametric',
     eval: 'Experiments', dimred: 'Dim. Reduction', clust: 'Clustering',
     theory: 'Learning Theory', trees: 'Trees', logic: 'Logic & Rules',
-    proj1: 'Project 1 (k-NN)', proj2: 'Project 2 (Trees)'
+    proj1: 'Project 1 (k-NN)', proj2: 'Project 2 (Trees)',
+    // Machine Learning final
+    bias: 'Inductive Bias', lin: 'Linear Models', svm: 'SVMs & Kernels', lineq: 'Linear Models: Equations',
+    nn: 'Backprop & Autoencoders', nneq: 'Backprop: Equations', deep: 'Deep Learning', unsup: 'Competitive Learning & SOM',
+    deepeq: 'Deep Learning: Equations', evo: 'Evolutionary', evoeq: 'Evolutionary: Equations', swarm: 'Swarm',
+    swarmeq: 'Swarm: Equations', adv: 'Advanced Topics', adveq: 'Advanced Topics: Equations',
+    proj3: 'Project 3 (Networks)', proj4: 'Project 4 (BP/GA/DE/PSO)'
   };
 
   // ── tiny helpers ────────────────────────────────────────────────────────────
@@ -43,6 +49,10 @@
   // Gaussian/RBF kernel K(u) = (1/sqrt(2*pi)) exp(-u^2 / 2).
   function gauss(u) { return Math.exp(-u * u / 2) / Math.sqrt(2 * Math.PI); }
   function vec(a) { return '[' + a.join(', ') + ']'; }
+  function sig(z) { return 1 / (1 + Math.exp(-z)); }
+  function dot(a, b) { var t = 0; for (var i = 0; i < a.length; i++) t += a[i] * b[i]; return t; }
+  // A small random weight/coordinate in [-1, 1] at one decimal, for hand-workable drills.
+  function rv() { return round(Math.random() * 2 - 1, 1); }
 
   // Org collapses every run of whitespace in a property value, so pseudocode
   // authored in :Q_STEPS: arrives flat. The convention is to mark depth with
@@ -700,6 +710,221 @@
           'SE = ' + terms.join(' + ') + ' = ' + round(se, 4) + '\n' +
           'MSE = SE / N_m = ' + round(se, 4) + '/' + m + ' = ' + round(mse, 4) + '\n' +
           'a split is worth taking only if the weighted child MSE beats ' + round(mse, 4) };
+    },
+
+    // ── Machine Learning final ───────────────────────────────────────────────
+    // Notation follows the lecture notes: eta = learning rate, r = target,
+    // y = output (Alpaydin), d/o for the Week 9 backprop slides, beta/alpha for
+    // DE (Week 11), omega/c1/c2/r1/r2 for PSO (Week 12).
+    sigmoid: function () {
+      var z = round((Math.random() * 6 - 3), 2), s = sig(z), d = s * (1 - s);
+      var which = pick(['value', 'slope']);
+      return { q: 'Logistic sigmoid at net input z = ' + z + '. ' + (which === 'value' ? 'What is sigma(z)?' : 'What is the slope d sigma/dz there (in terms of the output)?'),
+        a: round(which === 'value' ? s : d, 4), unit: '', tol: 0.0015, steps:
+          'sigma(z) = 1 / (1 + e^(-z)) = 1 / (1 + e^(' + round(-z, 2) + ')) = 1 / (1 + ' + round(Math.exp(-z), 4) + ') = ' + round(s, 4) + '\n' +
+          'd sigma/dz = sigma(z)(1 - sigma(z)) = ' + round(s, 4) + ' x ' + round(1 - s, 4) + ' = ' + round(d, 4) + '\n' +
+          'the slope peaks at 0.25 when z = 0 and vanishes as |z| grows (saturation)' };
+    },
+    linregstep: function () {
+      var w = [rv(), rv(), rv()], x = [1, randint(-3, 3), randint(-3, 3)], r = randint(-5, 5), eta = pick([0.01, 0.05, 0.1]);
+      var y = dot(w, x), err = r - y, nw = w.map(function (wi, i) { return wi + eta * err * x[i]; });
+      var j = randint(0, 2);
+      return { q: 'Stochastic gradient descent, linear regression with squared error. w = ' + vec(w) + ' (w_0 is the bias, x_0 = 1), example x = ' + vec(x) + ', target r = ' + r + ', eta = ' + eta + '. New value of w_' + j + '?',
+        a: round(nw[j], 4), unit: '', tol: 0.0015, steps:
+          'y = w^T x = ' + w.map(function (wi, i) { return wi + '(' + x[i] + ')'; }).join(' + ') + ' = ' + round(y, 4) + '\n' +
+          'error r - y = ' + r + ' - ' + round(y, 4) + ' = ' + round(err, 4) + '\n' +
+          'update: w_j <- w_j + eta (r - y) x_j   (the negative gradient of (1/2)(r - y)^2)\n' +
+          nw.map(function (v, i) { return 'w_' + i + ' = ' + w[i] + ' + ' + eta + '(' + round(err, 4) + ')(' + x[i] + ') = ' + round(v, 4); }).join('\n') };
+    },
+    logregstep: function () {
+      var w = [rv(), rv(), rv()], x = [1, randint(-2, 3), randint(-2, 3)], C = randint(0, 1), eta = pick([0.05, 0.1, 0.5]);
+      var net = dot(w, x), p = sig(net), nw = w.map(function (wi, i) { return wi + eta * x[i] * (C - p); });
+      var j = randint(0, 2);
+      return { q: 'One stochastic gradient-ascent step for two-class logistic regression. w = ' + vec(w) + ' (x_0 = 1), example x = ' + vec(x) + ' with class C = ' + C + ', eta = ' + eta + '. New value of w_' + j + '?',
+        a: round(nw[j], 4), unit: '', tol: 0.0015, steps:
+          'w^T x = ' + round(net, 4) + '\n' +
+          'P(C=1 | x, w) = sigma(w^T x) = ' + round(p, 4) + '\n' +
+          'update: w_j <- w_j + eta x_j (C - P(C=1 | x, w))   (gradient of the log likelihood)\n' +
+          nw.map(function (v, i) { return 'w_' + i + ' = ' + w[i] + ' + ' + eta + '(' + x[i] + ')(' + C + ' - ' + round(p, 4) + ') = ' + round(v, 4); }).join('\n') };
+    },
+    softmaxce: function () {
+      var a = [rv(), rv(), rv()].map(function (v) { return round(v * 2, 1); }), k = randint(0, 2);
+      var ex = a.map(Math.exp), s = ex.reduce(function (p, c) { return p + c; }, 0), y = ex.map(function (e) { return e / s; });
+      var ask = pick(['prob', 'loss']), loss = -Math.log(y[k]);
+      return { q: 'Softmax over three output activations a = ' + vec(a) + '; the true class is class ' + (k + 1) + '. ' + (ask === 'prob' ? 'What is y_' + (k + 1) + '?' : 'What is the cross-entropy loss -sum_i r_i log y_i (natural log)?'),
+        a: round(ask === 'prob' ? y[k] : loss, 4), unit: '', tol: 0.0015, steps:
+          'exp(a_i) = ' + vec(ex.map(function (e) { return round(e, 4); })) + ', sum = ' + round(s, 4) + '\n' +
+          'y_i = exp(a_i) / sum_j exp(a_j) = ' + vec(y.map(function (v) { return round(v, 4); })) + '\n' +
+          'r is one-hot, so only the true class survives: loss = -log y_' + (k + 1) + ' = -ln(' + round(y[k], 4) + ') = ' + round(loss, 4) + '\n' +
+          'gradient for each output weight vector: Delta w_j = eta (r_j - y_j) x' };
+    },
+    nbpost: function () {
+      var n1 = randint(6, 14), n0 = randint(6, 14), N = n1 + n0;
+      var c1 = [randint(0, n1), randint(1, n1)], c0 = [randint(1, n0), randint(0, n0)];
+      var m = pick([0, 0, 1, 2]), p = 0.5;
+      function est(c, n) { return (c + m * p) / (n + m); }
+      var l1 = (n1 / N) * est(c1[0], n1) * est(c1[1], n1), l0 = (n0 / N) * est(c0[0], n0) * est(c0[1], n0);
+      var post = (l1 + l0) ? l1 / (l1 + l0) : 0.5;
+      var sm = m ? 'Use the m-estimate with m = ' + m + ', p = 0.5.' : 'Use raw frequencies (no smoothing).';
+      return { q: 'Naive Bayes, binary features f1, f2. Training: ' + n1 + ' examples of class +, ' + n0 + ' of class -. Among the + examples, f1=1 in ' + c1[0] + ' and f2=1 in ' + c1[1] + '; among the - examples, f1=1 in ' + c0[0] + ' and f2=1 in ' + c0[1] + '. ' + sm + ' Query x = (f1=1, f2=1). P(+ | x)?',
+        a: round(post, 4), unit: '', tol: 0.002, steps:
+          (m ? 'P(f|c) = (n_{f,c} + m p) / (n_c + m)\n' : 'P(f|c) = n_{f,c} / n_c\n') +
+          '+ : P(+) P(f1|+) P(f2|+) = (' + n1 + '/' + N + ')(' + round(est(c1[0], n1), 4) + ')(' + round(est(c1[1], n1), 4) + ') = ' + round(l1, 5) + '\n' +
+          '- : P(-) P(f1|-) P(f2|-) = (' + n0 + '/' + N + ')(' + round(est(c0[0], n0), 4) + ')(' + round(est(c0[1], n0), 4) + ') = ' + round(l0, 5) + '\n' +
+          'normalize: P(+|x) = ' + round(l1, 5) + ' / (' + round(l1, 5) + ' + ' + round(l0, 5) + ') = ' + round(post, 4) +
+          (m ? '' : '\n(a zero count zeroes the whole product -- the reason for the m-estimate)') };
+    },
+    svmmargin: function () {
+      var w = [randint(-4, 4) || 1, randint(-4, 4) || 2], b = randint(-3, 3), n = Math.sqrt(w[0] * w[0] + w[1] * w[1]);
+      return { q: 'A hard-margin SVM has w = ' + vec(w) + ', b = ' + b + ' (canonical form: support vectors satisfy |w^T x + b| = 1). Margin width rho?',
+        a: round(2 / n, 4), unit: '', tol: 0.0015, steps:
+          '||w|| = sqrt(w^T w) = sqrt(' + (w[0] * w[0]) + ' + ' + (w[1] * w[1]) + ') = ' + round(n, 4) + '\n' +
+          'rho = 2 / ||w|| = ' + round(2 / n, 4) + '\n' +
+          '(b shifts the boundary but not the width; maximizing rho = minimizing (1/2) w^T w)' };
+    },
+    rbfkern: function () {
+      var x = [randint(-3, 3), randint(-3, 3)], z = [randint(-3, 3), randint(-3, 3)], s = pick([0.5, 1, 1.5, 2]);
+      var d2 = Math.pow(x[0] - z[0], 2) + Math.pow(x[1] - z[1], 2), k = Math.exp(-d2 / (2 * s * s));
+      return { q: 'Gaussian (RBF) kernel K(x, x\') = exp(-||x - x\'||^2 / (2 sigma^2)) with x = ' + vec(x) + ', x\' = ' + vec(z) + ', sigma = ' + s + '. K?',
+        a: round(k, 4), unit: '', tol: 0.0015, steps:
+          '||x - x\'||^2 = (' + (x[0] - z[0]) + ')^2 + (' + (x[1] - z[1]) + ')^2 = ' + d2 + '\n' +
+          'gamma = 1/(2 sigma^2) = ' + round(1 / (2 * s * s), 4) + '\n' +
+          'K = exp(-' + d2 + ' x ' + round(1 / (2 * s * s), 4) + ') = ' + round(k, 4) + '\n' +
+          'small sigma (large gamma) = narrow, very local kernel' };
+    },
+    fwdpass: function () {
+      var x = [round(Math.random(), 1), round(Math.random(), 1)];
+      var W = [[rv(), rv(), rv()], [rv(), rv(), rv()]], v = [rv(), rv(), rv()];
+      var z = W.map(function (wh) { return sig(wh[0] + wh[1] * x[0] + wh[2] * x[1]); });
+      var y = sig(v[0] + v[1] * z[0] + v[2] * z[1]);
+      return { q: '2-2-1 network, sigmoid hidden and output units, each weight vector listed as [bias, w1, w2]. Input x = ' + vec(x) + '. Hidden unit 1: ' + vec(W[0]) + '; hidden unit 2: ' + vec(W[1]) + '; output: ' + vec(v) + '. Network output y?',
+        a: round(y, 4), unit: '', tol: 0.002, steps:
+          W.map(function (wh, h) { var n = wh[0] + wh[1] * x[0] + wh[2] * x[1]; return 'net_h' + (h + 1) + ' = ' + wh[0] + ' + ' + wh[1] + '(' + x[0] + ') + ' + wh[2] + '(' + x[1] + ') = ' + round(n, 4) + ', z_' + (h + 1) + ' = sigma = ' + round(z[h], 4); }).join('\n') + '\n' +
+          'net_out = ' + v[0] + ' + ' + v[1] + '(' + round(z[0], 4) + ') + ' + v[2] + '(' + round(z[1], 4) + ') = ' + round(v[0] + v[1] * z[0] + v[2] * z[1], 4) + '\n' +
+          'y = sigma(net_out) = ' + round(y, 4) };
+    },
+    bpout: function () {
+      var o = round(0.1 + Math.random() * 0.8, 2), d = pick([0, 1]), xi = round(0.1 + Math.random() * 0.8, 2), eta = pick([0.1, 0.25, 0.5]);
+      var delta = (d - o) * o * (1 - o), dw = eta * delta * xi;
+      var ask = pick(['delta', 'dw']);
+      return { q: 'Backprop, sigmoid output unit k with Err = (1/2) sum_k (d_k - o_k)^2. Output o_k = ' + o + ', target d_k = ' + d + ', the input on the weight is x_kj = ' + xi + ', eta = ' + eta + '. ' + (ask === 'delta' ? 'Error term delta_k?' : 'Weight change Delta w_kj?'),
+        a: round(ask === 'delta' ? delta : dw, 5), unit: '', tol: 0.0005, steps:
+          'delta_k = (d_k - o_k) o_k (1 - o_k) = (' + d + ' - ' + o + ')(' + o + ')(' + round(1 - o, 2) + ') = ' + round(delta, 5) + '\n' +
+          'Delta w_kj = eta delta_k x_kj = ' + eta + ' x ' + round(delta, 5) + ' x ' + xi + ' = ' + round(dw, 5) + '\n' +
+          '(this is -eta dErr/dw_kj; the o(1-o) factor is the sigmoid derivative)' };
+    },
+    bphidden: function () {
+      var oh = round(0.1 + Math.random() * 0.8, 2), w = [rv(), rv()], dk = [round(Math.random() * 0.4 - 0.2, 3), round(Math.random() * 0.4 - 0.2, 3)];
+      var s = w[0] * dk[0] + w[1] * dk[1], dh = oh * (1 - oh) * s;
+      return { q: 'Backprop, sigmoid hidden unit h with output o_h = ' + oh + '. It feeds two downstream units with weights w_1h = ' + w[0] + ', w_2h = ' + w[1] + ' whose error terms are delta_1 = ' + dk[0] + ', delta_2 = ' + dk[1] + '. delta_h?',
+        a: round(dh, 5), unit: '', tol: 0.0003, steps:
+          'delta_h = o_h (1 - o_h) sum_{k in downstream(h)} w_kh delta_k\n' +
+          'sum = (' + w[0] + ')(' + dk[0] + ') + (' + w[1] + ')(' + dk[1] + ') = ' + round(s, 5) + '\n' +
+          'delta_h = ' + oh + ' x ' + round(1 - oh, 2) + ' x ' + round(s, 5) + ' = ' + round(dh, 5) + '\n' +
+          'use the OLD downstream weights -- compute every delta before updating any weight' };
+    },
+    hopfield: function () {
+      var n = 4, W = [], i, j;
+      for (i = 0; i < n; i++) W.push([0, 0, 0, 0]);
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) { W[i][j] = W[j][i] = randint(-2, 2); }
+      var x = []; for (i = 0; i < n; i++) x.push(pick([-1, 1]));
+      var e = 0, terms = [];
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) { e -= W[i][j] * x[i] * x[j]; if (W[i][j]) terms.push('(' + W[i][j] + ')(' + x[i] + ')(' + x[j] + ')'); }
+      return { q: 'Hopfield network, 4 nodes, thresholds 0, symmetric weights with zero diagonal: w12=' + W[0][1] + ', w13=' + W[0][2] + ', w14=' + W[0][3] + ', w23=' + W[1][2] + ', w24=' + W[1][3] + ', w34=' + W[2][3] + '. State x = ' + vec(x) + '. Energy E(x)?',
+        a: e, unit: '', tol: 0, steps:
+          'E(x) = -(1/2) sum_i sum_j w_ij x_i x_j  (each pair counted twice, so = -sum_{i<j} w_ij x_i x_j)\n' +
+          '= -[' + (terms.join(' + ') || '0') + ']\n= ' + e + '\n' +
+          'E(x) = E(-x): the negated state has the same energy (a spurious memory)' };
+    },
+    convsize: function () {
+      var n = pick([28, 32, 64, 224, 7, 9, 12]), k = pick([3, 5, 7].filter(function (q) { return q <= n; })), p = pick([0, 0, 1, 2]), s = pick([1, 1, 2]);
+      if ((n + 2 * p - k) % s) p = p + 1 > 3 ? 0 : p + 1;
+      var o = Math.floor((n + 2 * p - k) / s) + 1;
+      return { q: 'A ' + n + 'x' + n + ' input is convolved with a ' + k + 'x' + k + ' kernel, padding ' + p + ', stride ' + s + '. Output side length?',
+        a: o, unit: '', tol: 0, steps:
+          'out = floor((n + 2p - k) / s) + 1 = floor((' + n + ' + ' + (2 * p) + ' - ' + k + ') / ' + s + ') + 1 = ' + o + '\n' +
+          'output map is ' + o + 'x' + o + ' (one map per kernel); 2x2 max pooling with stride 2 would then halve it' };
+    },
+    fps: function () {
+      var f = []; for (var i = 0; i < 5; i++) f.push(randint(1, 20));
+      var s = f.reduce(function (a, b) { return a + b; }, 0), k = randint(0, 4);
+      return { q: 'Fitness-proportionate (roulette-wheel) selection, population fitnesses ' + vec(f) + '. Probability that individual ' + (k + 1) + ' is chosen on one spin?',
+        a: round(f[k] / s, 4), unit: '', tol: 0.0015, steps:
+          'P(sel = x_i) = f(x_i) / sum_j f(x_j)\n= ' + f[k] + ' / (' + f.join(' + ') + ') = ' + f[k] + ' / ' + s + ' = ' + round(f[k] / s, 4) + '\n' +
+          'expected copies in a population of 5 = 5 x ' + round(f[k] / s, 4) + ' = ' + round(5 * f[k] / s, 3) + ' (low pressure when fitnesses are close; a super-individual takes over early)' };
+    },
+    demutant: function () {
+      var D = 3, x = [], x1 = [], x2 = [], x3 = [], r = [], i;
+      for (i = 0; i < D; i++) { x.push(rv()); x1.push(rv()); x2.push(rv()); x3.push(rv()); r.push(round(Math.random(), 2)); }
+      var beta = pick([0.5, 0.8, 1.0]), alpha = pick([0.3, 0.5, 0.7]);
+      var v = x1.map(function (a, j) { return a + beta * (x2[j] - x3[j]); });
+      var u = v.map(function (vj, j) { return r[j] <= alpha ? x[j] : vj; });
+      var j = randint(0, D - 1);
+      return { q: 'DE/rand/1/bin. Parent x = ' + vec(x) + '; distinct random vectors x^1 = ' + vec(x1) + ', x^2 = ' + vec(x2) + ', x^3 = ' + vec(x3) + '; beta = ' + beta + '; crossover probability alpha = ' + alpha + ' with the notes\' rule u_j = x_j if rand <= alpha, else v_j; the per-dimension draws are ' + vec(r) + '. Offspring component u_' + (j + 1) + '?',
+        a: round(u[j], 4), unit: '', tol: 0.0015, steps:
+          'donor v = x^1 + beta (x^2 - x^3)\n' +
+          v.map(function (vj, q) { return 'v_' + (q + 1) + ' = ' + x1[q] + ' + ' + beta + '(' + x2[q] + ' - ' + x3[q] + ') = ' + round(vj, 4); }).join('\n') + '\n' +
+          u.map(function (uj, q) { return 'u_' + (q + 1) + ': rand ' + r[q] + (r[q] <= alpha ? ' <= ' : ' > ') + alpha + ' -> ' + (r[q] <= alpha ? 'parent x' : 'donor v') + ' = ' + round(uj, 4); }).join('\n') + '\n' +
+          'then greedy selection: u replaces x only if f(u) is at least as good as f(x).\n' +
+          '(Most references write CR the other way round -- take v_j when rand <= CR -- and force one index j_rand from v; say which convention you use.)' };
+    },
+    schema: function () {
+      var L = randint(8, 12), H = [], i;
+      for (i = 0; i < L; i++) H.push('*');
+      var nf = randint(2, 4), pos = [];
+      while (pos.length < nf) { var q = randint(0, L - 1); if (pos.indexOf(q) < 0) pos.push(q); }
+      pos.sort(function (a, b) { return a - b; });
+      pos.forEach(function (q) { H[q] = String(randint(0, 1)); });
+      var o = nf, del = pos[pos.length - 1] - pos[0], pc = pick([0.6, 0.7, 0.8, 0.9]), pm = pick([0.001, 0.01, 0.02]);
+      var m = randint(3, 12), ratio = pick([1.1, 1.2, 1.25, 1.5]);
+      var surv = 1 - pc * del / (L - 1) - o * pm, bound = m * ratio * surv;
+      return { q: 'Schema theorem. H = ' + H.join('') + ' (string length ' + L + '), m(H,t) = ' + m + ' instances, f(H)/f(P) = ' + ratio + ' (f(P) = average population fitness) + ', p_c = ' + pc + ', p_m = ' + pm + '. Lower bound on the expected m(H, t+1)?',
+        a: round(bound, 4), unit: '', tol: 0.005, steps:
+          'order o(H) = number of fixed positions = ' + o + '\n' +
+          'defining length delta(H) = last fixed - first fixed = ' + (pos[pos.length - 1] + 1) + ' - ' + (pos[0] + 1) + ' = ' + del + '\n' +
+          'survival >= 1 - p_c delta(H)/(l-1) - o(H) p_m = 1 - ' + pc + '(' + del + '/' + (L - 1) + ') - ' + o + '(' + pm + ') = ' + round(surv, 4) + '\n' +
+          'E[m(H,t+1)] >= m(H,t) (f(H)/f(P)) [survival] = ' + m + ' x ' + ratio + ' x ' + round(surv, 4) + ' = ' + round(bound, 4) + '\n' +
+          'short, low-order, above-average schemata grow (building blocks)' };
+    },
+    psovel: function () {
+      var x = [rv(), rv()], v = [rv(), rv()], pb = [rv(), rv()], gb = [rv(), rv()];
+      var w = pick([0.5, 0.7, 0.729]), c1 = pick([1.5, 2.0, 1.49445]), c2 = c1, r1 = [round(Math.random(), 2), round(Math.random(), 2)], r2 = [round(Math.random(), 2), round(Math.random(), 2)];
+      var nv = [0, 1].map(function (j) { return w * v[j] + c1 * r1[j] * (pb[j] - x[j]) + c2 * r2[j] * (gb[j] - x[j]); });
+      var nx = [0, 1].map(function (j) { return x[j] + nv[j]; });
+      var j = randint(0, 1), ask = pick(['v', 'x']);
+      return { q: 'PSO (gbest, inertia weight). x = ' + vec(x) + ', v = ' + vec(v) + ', pbest = ' + vec(pb) + ', gbest = ' + vec(gb) + ', omega = ' + w + ', c1 = c2 = ' + c1 + ', r1 = ' + vec(r1) + ', r2 = ' + vec(r2) + ' (per dimension). New ' + (ask === 'v' ? 'velocity' : 'position') + ' component ' + (j + 1) + '?',
+        a: round(ask === 'v' ? nv[j] : nx[j], 4), unit: '', tol: 0.002, steps:
+          'v <- omega v + c1 r1 (pbest - x) + c2 r2 (gbest - x)   then   x <- x + v (the NEW v)\n' +
+          [0, 1].map(function (q) { return 'dim ' + (q + 1) + ': v = ' + w + '(' + v[q] + ') + ' + c1 + '(' + r1[q] + ')(' + pb[q] + ' - ' + x[q] + ') + ' + c2 + '(' + r2[q] + ')(' + gb[q] + ' - ' + x[q] + ') = ' + round(nv[q], 4) + ', x = ' + x[q] + ' + ' + round(nv[q], 4) + ' = ' + round(nx[q], 4); }).join('\n') + '\n' +
+          'then clamp v to [-v_max, v_max] if clamping is used; update pbest/gbest after evaluating' };
+    },
+    fitshare: function () {
+      var n = 5, pos = [], f = [], i;
+      for (i = 0; i < n; i++) { pos.push(round(Math.random() * 10, 1)); f.push(randint(5, 20)); }
+      var sig = pick([2, 3, 4]), a = 1, k = randint(0, n - 1), nc = 0, terms = [];
+      for (i = 0; i < n; i++) {
+        var d = Math.abs(pos[k] - pos[i]), sh = d < sig ? 1 - Math.pow(d / sig, a) : 0;
+        nc += sh; terms.push('d=' + round(d, 2) + ' -> sh=' + round(sh, 4));
+      }
+      return { q: 'Fitness sharing on a 1-D genome. Positions ' + vec(pos) + ', raw fitnesses ' + vec(f) + '. Sharing function sh(d) = 1 - (d/sigma_share)^alpha for d < sigma_share, else 0, with sigma_share = ' + sig + ', alpha = 1. Shared fitness of individual ' + (k + 1) + '?',
+        a: round(f[k] / nc, 4), unit: '', tol: 0.002, steps:
+          'distances from individual ' + (k + 1) + ' (including itself, d=0 -> sh=1):\n' + terms.join('\n') + '\n' +
+          'niche count m = sum sh = ' + round(nc, 4) + '\n' +
+          'f_s = f / sum_j sh(d_ij) = ' + f[k] + ' / ' + round(nc, 4) + ' = ' + round(f[k] / nc, 4) + '\n' +
+          'crowded niches are penalized, so the population spreads across peaks' };
+    },
+    bnjoint: function () {
+      function pr() { return round(0.1 + Math.random() * 0.8, 2); }
+      var pC = pr(), pS = [pr(), pr()], pR = [pr(), pr()], pW = [[pr(), pr()], [pr(), pr()]]; // pS[c], pW[s][r]
+      var c = randint(0, 1), s = randint(0, 1), r = randint(0, 1), w = randint(0, 1);
+      function b(p, v) { return v ? p : 1 - p; }
+      var t = [b(pC, c), b(pS[c], s), b(pR[c], r), b(pW[s][r], w)], j = t[0] * t[1] * t[2] * t[3];
+      function tf(v) { return v ? 'T' : 'F'; }
+      return { q: 'Bayes net Cloudy -> Sprinkler, Cloudy -> Rain, (Sprinkler, Rain) -> WetGrass. P(C=T) = ' + pC + '; P(S=T | C=T) = ' + pS[1] + ', P(S=T | C=F) = ' + pS[0] + '; P(R=T | C=T) = ' + pR[1] + ', P(R=T | C=F) = ' + pR[0] + '; P(W=T | S,R): TT ' + pW[1][1] + ', TF ' + pW[1][0] + ', FT ' + pW[0][1] + ', FF ' + pW[0][0] + '. P(C=' + tf(c) + ', S=' + tf(s) + ', R=' + tf(r) + ', W=' + tf(w) + ')?',
+        a: round(j, 5), unit: '', tol: 0.0002, steps:
+          'joint = product over nodes of P(node | parents)\n' +
+          '= P(C) P(S|C) P(R|C) P(W|S,R)\n= ' + t.map(function (v) { return round(v, 2); }).join(' x ') + ' = ' + round(j, 5) + '\n' +
+          '(a F value uses 1 - the listed P(=T))' };
     }
   };
 

@@ -1,0 +1,647 @@
+#+TITLE: Deep Learning and Unsupervised Networks
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final
+#+STARTUP: noindent
+#+QUIZ: t
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Hopfield networks, Boltzmann machines and RBMs, deep belief networks and stacked
+autoencoders, convolutional and recurrent networks, and large language models,
+all from the Week 10 deep learning lecture; plus competitive learning and
+self-organizing maps. Units =deep=, =unsup= and =deepeq= (equations and
+calculation drills). Competitive learning and SOMs are only named in the Week 9
+notes, so most of that unit sits in its own section written from standard
+textbook knowledge. In the pseudocode answers, leading dots mark indentation
+depth.
+
+* Hopfield Networks
+
+** From lecture, Hopfield training is "one-shot learning." Explain how the weight matrix is built and why that name fits.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For each stored pattern take its outer product and subtract the identity, \(\mathbf{w}_p = \mathbf{x}_p\mathbf{x}_p^\top - \mathbf{I}\), then sum: \(\mathbf{W} = \sum_p \mathbf{w}_p\). It is one-shot because each pattern is added in a single pass with no iterative error-driven training.
+:Q_UNIT: deep
+:END:
+
+** From lecture, the outer-product rule has a Hebbian aspect. What does that mean for the weights?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Hebbian learning: if two connected nodes agree on a state, strengthen the connection; if they disagree, weaken it. \(x_i x_j\) is +1 when nodes agree and -1 when they disagree, so \(w_{ij}\) counts agreements minus disagreements over the stored patterns.
+:Q_UNIT: deep
+:END:
+
+** Write pseudocode for storing patterns in a Hopfield network and recalling a pattern from a noisy probe.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Store by summing \(\mathbf{x}_p\mathbf{x}_p^\top - \mathbf{I}\) over patterns. Recall by clamping the probe as the initial state and repeatedly setting a node to the sign of \(net_j = \sum_i w_{ji}x_i\) (unchanged on a tie), asynchronously, until no node changes.
+:Q_STEPS: // storage: patterns x_p in {-1, +1}^n | W <- n x n zero matrix | for each pattern x_p: | .  W <- W + x_p x_p^T - I          // outer product; -I keeps w_ii = 0 | // recall | x <- probe pattern | repeat: | .  changed <- false | .  for each node j, one at a time in random order:     // asynchronous | .  .  net_j <- sum_i w_ji x_i | .  .  if net_j > 0: new <- +1 | .  .  else if net_j < 0: new <- -1 | .  .  else: new <- x_j                   // tie keeps current value | .  .  if new != x_j: x_j <- new;  changed <- true | until not changed | return x       // a stored pattern, its negation, or a spurious state
+:Q_UNIT: deep
+:END:
+
+** In the Hopfield training rule \(\mathbf{w}_p = \mathbf{x}_p\mathbf{x}_p^\top - \mathbf{I}\), what is the identity subtracted for?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: to zero the diagonal, enforcing no self-loops | to make the matrix symmetric | to normalize by the number of patterns | to make stored patterns orthogonal
+:Q_ANSWER: to zero the diagonal, enforcing no self-loops
+:Q_EXPLAIN: For \(\pm 1\) values \(x_i x_i = 1\), so the outer product has ones on the diagonal; subtracting \(\mathbf{I}\) gives \(w_{ii} = 0\). The outer product is already symmetric.
+:Q_UNIT: deep
+:END:
+
+** Hopfield weights are symmetric, \(w_{ij} = w_{ji}\), and node values are in \(\{-1, +1\}\).
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: The network is fully connected (recurrent) with symmetric weights and no self-loops.
+:Q_UNIT: deep
+:END:
+
+** Synchronous updating of a Hopfield network is guaranteed to converge to a steady state.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: Convergence is only guaranteed with asynchronous updates, where each single-node update can only keep or lower the energy. Synchronous updates can oscillate.
+:Q_UNIT: deep
+:END:
+
+** Why is asynchronous Hopfield updating guaranteed to reach a stable state, and where do the stored patterns sit?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The network has an energy \(E(\mathbf{x}) = -\frac{1}{2}\sum_{ij}w_{ij}x_ix_j\) that each single-node update can only keep or lower, and it is bounded below, so the descent must stop. Stored patterns sit at local minima of that energy, which is why a noisy input slides down to the nearest one (denoising).
+:Q_UNIT: deep
+:END:
+
+** A Hopfield network of \(n\) neurons can reliably store about __________ patterns.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: n/7
+:Q_ACCEPT: 0.14n | n / 7 | 0.14 n | about 0.14n
+:Q_EXPLAIN: The slide states \(n \geq 7p\). Past that, patterns interfere and spurious attractors appear; orthogonal patterns interfere least.
+:Q_UNIT: deep
+:END:
+
+** In the lecture example storing \(\mathbf{x}_1, \mathbf{x}_2, \mathbf{x}_3\), the probe \([+1, +1, +1, +1, +1]\) converged to \([+1, -1, -1, +1, +1]\). What is that state?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the negation of stored pattern \(\mathbf{x}_2\) | stored pattern \(\mathbf{x}_3\) | stored pattern \(\mathbf{x}_1\) | stored pattern \(\mathbf{x}_2\)
+:Q_ANSWER: the negation of stored pattern \(\mathbf{x}_2\)
+:Q_EXPLAIN: \(\mathbf{x}_2 = [-1, +1, +1, -1, -1]\). Because \(E(\mathbf{x}) = E(-\mathbf{x})\), every stored pattern's negation is also a stable state.
+:Q_UNIT: deep
+:END:
+
+** When a Hopfield node's net input is exactly zero, its new value is:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: its current value, unchanged | +1 | -1 | 0
+:Q_ANSWER: its current value, unchanged
+:Q_EXPLAIN: The hard limiter gives +1 for \(net_j > 0\), -1 for \(net_j < 0\), and \(x_j\) on a tie. In the lecture's second example node 1 had \(net_1 = 0\) and kept +1.
+:Q_UNIT: deep
+:END:
+
+** What does entry \(w_{ij}\) of a Hopfield weight matrix built by the outer-product rule count?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The number of stored patterns in which nodes \(i\) and \(j\) agree minus the number in which they disagree. In the lecture example \(w_{1,5} = +3\) because nodes 1 and 5 agree in all three patterns.
+:Q_UNIT: deep
+:END:
+
+* Boltzmann Machines and Simulated Annealing
+
+** From lecture: what is a Boltzmann machine, and how does it generalize the Hopfield network?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A fully connected network that represents a joint probability distribution, with two kinds of nodes: visible nodes and hidden nodes (latent variables). Unlike Hopfield's deterministic sign updates, nodes are set stochastically from a Boltzmann (Gibbs) distribution at temperature \(T\), and the hidden nodes let it model structure the visible ones alone cannot.
+:Q_UNIT: deep
+:END:
+
+** In Boltzmann machine training, the positive phase runs the network in which mode?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: clamped mode, with visible nodes fixed to an input vector | free-running mode, with no nodes fixed | synchronous mode, all nodes updated together | annealed mode, at zero temperature
+:Q_ANSWER: clamped mode, with visible nodes fixed to an input vector
+:Q_EXPLAIN: Positive phase is clamped (Hebbian learning, \(\rho^+\)); negative phase is free-running (forgetting, \(\rho^-\)).
+:Q_UNIT: deep
+:END:
+
+** Explain the positive and negative phases of Boltzmann machine learning and what the weight update does with them.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\rho_{ji}^+ = \langle x_jx_i\rangle^+\) is how often nodes \(i\) and \(j\) are on together with the data clamped (Hebbian learning); \(\rho_{ji}^- = \langle x_jx_i\rangle^-\) is the same statistic when the network runs freely (forgetting). \(\Delta w_{ji} = \eta(\rho_{ji}^+ - \rho_{ji}^-)\) pushes the model's free-running statistics toward the data's.
+:Q_UNIT: deep
+:END:
+
+** Raising the temperature \(T\) in a Boltzmann distribution:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: flattens the distribution so all states become nearly equally likely | concentrates probability on the minimum-energy states | removes the need for the partition function | makes the network deterministic like Hopfield
+:Q_ANSWER: flattens the distribution so all states become nearly equally likely
+:Q_EXPLAIN: Low \(T\) concentrates probability on the lowest-energy states; that is why annealing starts hot and cools.
+:Q_UNIT: deep
+:END:
+
+** Explain how simulated annealing is used in a Boltzmann machine and why the temperature schedule matters.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Start with \(T\) high (problem dependent) so the network moves freely between states, then gradually reduce it so it settles into low-energy states; at convergence the stable states give the marginal distributions. Cooling too fast freezes it into a poor local minimum, too slow wastes computation.
+:Q_UNIT: deep
+:END:
+
+** The normalizer \(Z = \sum_j \exp(-E_j/T)\) in the Gibbs distribution is called the __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: partition function
+:Q_ACCEPT: partition | the partition function
+:Q_EXPLAIN: Summing over every state is what makes exact Boltzmann learning expensive, and motivates sampling.
+:Q_UNIT: deep
+:END:
+
+** The lecture shows that one node's probability, conditioned on the rest of the network, is a logistic function. What is the practical consequence?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each node behaves like a stochastic sigmoid unit: compute its weighted input \(\sum_i w_{ij}x_i\), scale by \(1/T\), pass it through a sigmoid, and sample. That lets the network be simulated one node at a time without ever computing the partition function.
+:Q_UNIT: deep
+:END:
+
+* Restricted Boltzmann Machines and Contrastive Divergence
+
+** From lecture, an RBM is a bipartite graph that is still interpretable as a probability distribution. What does the restriction buy you?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Removing every within-layer edge makes all hidden nodes conditionally independent given the visible nodes (and vice versa). A whole layer can then be sampled at once, \(\mathbf{h} \sim \sigma(\mathbf{W}\mathbf{v} + \mathbf{c})\), alternating layers (block Gibbs sampling), which makes training by contrastive divergence practical.
+:Q_UNIT: deep
+:END:
+
+** Write CD-1 (Algorithm 6.1) for training an RBM on one example.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Clamp the example on the visible units, compute hidden probabilities, sample a hidden state, reconstruct the visibles from it, recompute hidden probabilities, and move the weights by data correlation minus reconstruction correlation: \(\mathbf{W} \leftarrow \mathbf{W} + \alpha(\mathbf{h}^0\mathbf{x}^{0\top} - \mathbf{h}^1\tilde{\mathbf{x}}^\top)\).
+:Q_STEPS: CD-1(x_i, alpha): | .  // positive phase | .  x0 <- x_i | .  h0 <- sigmoid(c + W x0)               // hidden probabilities | .  // negative phase | .  sample h~0 from P(h  given  x0):  each h_j = 1 with probability h0_j | .  sample x~ from P(x  given  h~0) = sigmoid(b + W^T h~0) | .  h1 <- sigmoid(c + W x~) | .  // update parameters | .  b <- b + alpha (x0 - x~)            // visible bias | .  c <- c + alpha (h0 - h1)            // hidden bias | .  W <- W + alpha (h0 x0^T - h1 x~^T)   // outer products | repeat CD-1 over all training x until convergence
+:Q_UNIT: deep
+:END:
+
+** What does CD-1 use in place of the free-running (negative phase) equilibrium sample?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: a one-step reconstruction of the visible units from a sampled hidden state | a sample from a Markov chain run to equilibrium | the clamped data statistics | the stored patterns of a Hopfield network
+:Q_ANSWER: a one-step reconstruction of the visible units from a sampled hidden state
+:Q_EXPLAIN: Contrastive divergence iterates a "truncated" Markov chain; with one step, the reconstruction stands in for the free-running sample.
+:Q_UNIT: deep
+:END:
+
+** In an RBM, hidden nodes are connected to each other but not to the visible nodes.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: It is the reverse: hidden nodes connect only to visible nodes and vice versa, with no edges within a layer.
+:Q_UNIT: deep
+:END:
+
+** The standard method for training an RBM, which sets the visible nodes to a training example and runs a truncated Markov chain, is called __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: contrastive divergence
+:Q_ACCEPT: CD | CD-1 | contrastive divergence (CD)
+:Q_EXPLAIN: Invented by Geoff Hinton; CD-1 is the recommended one-step version.
+:Q_UNIT: deep
+:END:
+
+** Why is exact Boltzmann machine training impractical, and how do the RBM and CD-1 together fix it?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The negative phase needs \(\langle x_jx_i\rangle\) under the model, which means running a fully connected network to equilibrium with annealing for every update. The RBM's bipartite structure allows whole-layer sampling, and CD-1 truncates the chain to a single reconstruction step, trading a little bias for a huge speedup.
+:Q_UNIT: deep
+:END:
+
+* Deep Belief Networks and Stacked Pre-training
+
+** From lecture: why doesn't layerwise pre-training of a deep belief network suffer from the vanishing gradient problem?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each RBM layer is trained on its own until convergence, on samples generated at the hidden layer below it, so no gradient has to flow back through the whole stack. Backprop is used only at the end, to train the output layer or fine-tune weights that already start in a good place.
+:Q_UNIT: deep
+:END:
+
+** Write pseudocode for greedy layer-wise pre-training of a stacked autoencoder followed by supervised fine-tuning.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Train an autoencoder on the inputs, keep its encoder, run the data through it, and train the next autoencoder on those encodings; repeat to the desired depth, add a softmax output layer trained by backprop, then optionally backprop through the whole network.
+:Q_STEPS: D_0 <- training inputs;  encoders <- [] | for layer l = 1..L: | .  init encoder W_l (code smaller than input) and decoder U_l to rand(-0.01, 0.01) | .  repeat until reconstruction error converges: | .  .  for each a in D_{l-1}: | .  .  .  c <- sigmoid(W_l a);   ahat <- U_l c | .  .  .  e <- a - ahat;   delta_c <- c (1 - c) * (U_l^T e) | .  .  .  U_l <- U_l + eta e c^T;   W_l <- W_l + eta delta_c a^T | .  discard U_l;  append W_l to encoders | .  D_l <- { sigmoid(W_l a) for a in D_{l-1} }        // encodings feed the next layer | add softmax output layer V:  P(y = j  given  x) = exp(z_L^T v_j) / sum_c exp(z_L^T v_c) | train V by backprop on labels:  V <- V + eta (r - y) z_L^T | optional fine-tune: backprop delta = r - y down through every W_l (delta_l = z_l (1 - z_l) * W_{l+1}^T delta_{l+1})
+:Q_UNIT: deep
+:END:
+
+** Write the layerwise pre-training procedure for a deep belief network.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Train the first RBM on the data with CD, generate samples at its hidden layer, train the next RBM on those samples, repeat to the desired depth, add a classification layer, and apply backprop to the output layer or to fine-tune the whole network.
+:Q_STEPS: D_0 <- training data | for l = 1..L: | .  train RBM_l on D_{l-1} with CD-1 (W_l, b_l, c_l) | .  D_l <- { h sampled with P(h  given  v) = sigmoid(W_l v + c_l), for v in D_{l-1} } | add classification layer on top of layer L | backprop to the output layer (or the whole network) to fine-tune | // ClassDBN instead: labels enter via a Class RBM layer and every layer uses CD
+:Q_UNIT: deep
+:END:
+
+** In a stacked autoencoder, the training data for the second autoencoder in the stack is:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the encoding-layer outputs of the first autoencoder | the reconstructions produced by the first autoencoder | the original inputs, with the first layer frozen | the class labels
+:Q_ANSWER: the encoding-layer outputs of the first autoencoder
+:Q_EXPLAIN: Data generated for each autoencoder comes from the encoding layers; each one learns a smaller encoding of the previous code.
+:Q_UNIT: deep
+:END:
+
+** How does a ClassDBN bring the class labels into a deep belief network?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The labels are not a separate output layer on top; they feed a Class RBM layer that joins the input stack at a shared top RBM layer, which models the joint distribution of the learned features and the class. All layers are then trained with CD.
+:Q_UNIT: deep
+:END:
+
+** In the stacked autoencoder training process, fine-tuning the whole network by backprop after training the output layer is optional.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: The process is: pre-train layers, stack them as you train, train the output layer (backprop to the output), then fine-tune (optional, backprop through the network).
+:Q_UNIT: deep
+:END:
+
+* Convolutional Neural Networks
+
+** From lecture, the expected kernel density estimate is "an example of a convolution, and this operation is the basis for the CNN." Explain the connection.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\bar{p}(\mathbf{x}) = \int \delta(\mathbf{x}-\mathbf{v})p(\mathbf{v})\,d\mathbf{v}\) slides a fixed kernel across a function and takes a weighted sum at each position. A convolutional layer does the same thing discretely, except the kernel is a small set of learned weights slid across the input.
+:Q_UNIT: deep
+:END:
+
+** What is weight sharing in a convolutional layer, and what are its two main consequences?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The same small set of kernel weights is used at every position of the input. So the layer has very few parameters regardless of input length (3 weights for the slide's 1D layer), and it detects the same local feature wherever it appears in the input.
+:Q_UNIT: deep
+:END:
+
+** A 1D convolutional layer with a window of 3 and stride 2 is applied to a 9-cell input with no padding. How many outputs does it produce?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: 4 | 3 | 7 | 5
+:Q_ANSWER: 4
+:Q_EXPLAIN: Cells 1-3, 3-5, 5-7, 7-9: \((9 - 3)/2 + 1 = 4\). Stride 1 would give 7.
+:Q_UNIT: deep
+:END:
+
+** Max pooling with a window of 3 and stride 2 on \([1, 2, 3, 2, 4, 2, 3, 1, 2]\) gives:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \([3, 4, 4, 3]\) | \([2, 3, 3, 2]\) | \([3, 4, 3]\) | \([3, 3, 4, 2, 3, 3, 3]\)
+:Q_ANSWER: \([3, 4, 4, 3]\)
+:Q_EXPLAIN: Windows are \(\{1,2,3\}, \{3,2,4\}, \{4,2,3\}, \{3,1,2\}\). \([2, 3, 3, 2]\) is the average pooling result from the slide.
+:Q_UNIT: deep
+:END:
+
+** A pooling layer has __________ learned weights.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: no
+:Q_ACCEPT: zero | 0 | none
+:Q_EXPLAIN: It only summarizes each window by its maximum or average and, with stride 2, halves the resolution.
+:Q_UNIT: deep
+:END:
+
+** Write the forward pass of a 1D convolutional layer with kernel size \(k\), stride \(s\) and zero padding \(p\), followed by max pooling.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Pad the input, slide the shared kernel by the stride, and at each position take the weighted sum plus bias through the activation: \(a_i = f(b + \sum_{m=1}^{k} w_m x_{(i-1)s+m})\). Then max pooling takes the largest value in each pooling window. (The slides show only the unpadded case; with \(p = 0\) this is exactly their example.)
+:Q_STEPS: CONV1D(x[1..n], w[1..k], b, s, p): | .  x' <- p zeros, then x, then p zeros            // length n + 2p | .  n_out <- floor((n + 2p - k) / s) + 1 | .  for i = 1..n_out: | .  .  start <- (i - 1) s | .  .  a <- b | .  .  for m = 1..k:  a <- a + w[m] x'[start + m]     // same weights at every i | .  .  out[i] <- f(a)                                // e.g. ReLU or sigmoid | .  return out | MAXPOOL(a[1..n], window q, stride s): | .  for i = 1..floor((n - q) / s) + 1: | .  .  pooled[i] <- max(a[(i-1)s + 1], ..., a[(i-1)s + q])   // no weights | .  return pooled
+:Q_UNIT: deep
+:END:
+
+** In LeNet-5, the 32 x 32 input passes through C1, a bank of six 5 x 5 convolutions. What is C1's output size?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: 6 x 28 x 28 | 6 x 14 x 14 | 6 x 32 x 32 | 16 x 10 x 10
+:Q_ANSWER: 6 x 28 x 28
+:Q_EXPLAIN: \(32 - 5 + 1 = 28\). S2 then 2 x 2 pools to 6 x 14 x 14, and C3 gives 16 x 10 x 10.
+:Q_UNIT: deep
+:END:
+
+** Explain batch normalization: what is computed, where in the network, and what changes at prediction time.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For each mini-batch, at hidden unit \(j\) but before its activation, z-score the pre-activation \(\tilde{a}_j = (a_j - \mu_j)/\sigma_j\) using the batch mean and standard deviation, then apply learned scale and shift \(\hat{a}_j = \gamma_j\tilde{a}_j + \beta_j\) and the activation. At prediction there is no mini-batch, so \(\mu_j\) and \(\sigma_j\) come from the whole training set.
+:Q_UNIT: deep
+:END:
+
+** In batch normalization, the scale \(\gamma_j\) and shift \(\beta_j\) are computed from each mini-batch's statistics.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: \(\mu_j\) and \(\sigma_j\) come from the mini-batch; \(\gamma_j\) and \(\beta_j\) are learned parameters, which let the network undo the normalization if that helps.
+:Q_UNIT: deep
+:END:
+
+* Recurrent Neural Networks
+
+** Why is a time-delay neural network not really recurrent, and what limits its memory?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It is a feedforward network over a sliding window: the input layer holds \(x^t\) and delayed copies \(x^{t-1}, \ldots, x^{t-T}\). Its memory is just that delay line, so nothing older than \(T\) steps can affect the output, and widening the window adds inputs and weights.
+:Q_UNIT: deep
+:END:
+
+** What does an Elman network feed back, and into what?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: hidden-layer activations, copied into context units used as extra input next step | output-layer activations, copied into self-looping context units | delayed copies of the raw input | the error signal from the previous time step
+:Q_ANSWER: hidden-layer activations, copied into context units used as extra input next step
+:Q_EXPLAIN: The second option is the Jordan network; the third is a time-delay network.
+:Q_UNIT: deep
+:END:
+
+** Explain unfolding a recurrent network in time, and how a shared weight's gradient is computed in the unfolded network.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Copy the network once per time step, with input weights W, recurrent weights R and output weights V repeated at every step, turning it into a deep feedforward network with shared weights. Ordinary backprop then applies, and a shared weight's gradient is the sum of its gradients over all the copies.
+:Q_UNIT: deep
+:END:
+
+** Write epoch-wise backpropagation through time for an Elman network.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Run forward over the epoch storing every hidden state, then sweep backward from the last step: each step's delta is its local (injected) error plus the delta carried back from \(t+1\) through R, times \(f'\). Sum each shared weight's gradient over all steps and update once at the end of the epoch.
+:Q_STEPS: // forward over the epoch, storing everything | h^0 <- 0 | for t = 1..T: | .  s^t <- W x^t + R h^{t-1};   h^t <- f(s^t)       // context = previous hidden | .  y^t <- V h^t;   e^t <- d^t - y^t | // backward, injecting error at each step | dW, dR, dV <- 0;   carry <- 0 | for t = T down to 1: | .  dV <- dV + e^t (h^t)^T | .  delta^t <- f'(s^t) * (V^T e^t + carry)          // local error + error from t+1 | .  dW <- dW + delta^t (x^t)^T | .  dR <- dR + delta^t (h^{t-1})^T | .  carry <- R^T delta^t | // one update for the shared weights at the end of the epoch | W <- W + eta dW;   R <- R + eta dR;   V <- V + eta dV
+:Q_UNIT: deep
+:END:
+
+** In BPTT, adding the local error \(Err_k(\tau)\) into the delta at every time step, on top of the error propagated back from \(\tau + 1\), is called __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: injection of error
+:Q_ACCEPT: error injection | injecting error | injection
+:Q_EXPLAIN: At \(\tau = T\) the delta is \(f_k'[s_k(\tau)]Err_k(\tau)\); earlier, the back-propagated term \(\sum_l w_{lk}\delta_l(\tau+1)\) is added.
+:Q_UNIT: deep
+:END:
+
+** Compare BPTT and real-time recurrent learning. When would you choose RTRL?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: BPTT goes backward through the unrolled net, must store the whole epoch, and updates at the end of the epoch. RTRL carries the sensitivities \(p_{ij}^k = \partial y_k / \partial w_{ij}\) forward alongside the network and updates every time step, so choose it for online learning on unbounded streams, at the price of maintaining a sensitivity for every unit-weight pair.
+:Q_UNIT: deep
+:END:
+
+** Which recurrent training method updates weights online at every time step without storing the history?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: real-time recurrent learning | epoch-wise backpropagation through time | contrastive divergence | layerwise pre-training
+:Q_ANSWER: real-time recurrent learning
+:Q_EXPLAIN: RTRL stores sensitivities \(p_{ij}^k\) instead of the history; BPTT must store the whole epoch and updates at its end.
+:Q_UNIT: deep
+:END:
+
+* Large Language Models
+
+** What does a large language model learn, and why is its training called self-supervised?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It is a generative model of sequences that models \(P(token_i \mid token_1, \ldots, token_{i-1})\), with self-attention (the transformer) as its key component. The targets are just the next tokens of the text itself, so no human labels are needed.
+:Q_UNIT: deep
+:END:
+
+** In the transformer's \(\text{Softmax}[\mathbf{Q}\mathbf{K}^\top / \sqrt{D_k}]\mathbf{V}\), why divide by \(\sqrt{D_k}\)?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: to keep the softmax inputs at a reasonable scale, since the dot product's variance grows with the key dimension | to make the attention weights sum to 1 | to make the attention weights nonnegative | to combine the outputs of multiple heads
+:Q_ANSWER: to keep the softmax inputs at a reasonable scale, since the dot product's variance grows with the key dimension
+:Q_EXPLAIN: Softmax alone supplies nonnegativity and summing to 1; \(\mathbf{W}^{(o)}\) combines the concatenated heads.
+:Q_UNIT: deep
+:END:
+
+** What constraints do attention weights \(a_{nm}\) satisfy, and why does the "bank" example need them to depend on context?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(a_{nm} \geq 0\) and \(\sum_m a_{nm} = 1\), enforced by a softmax over dot products, so \(\mathbf{y}_n\) is a weighted average of the tokens. "Bank" means different things beside "river" and beside "cash," so its new embedding must weight the tokens that disambiguate it (swam, river) more heavily.
+:Q_UNIT: deep
+:END:
+
+** The autoregressive factorization \(P(\mathbf{x}_1, \ldots, \mathbf{x}_N) = \prod_n P(\mathbf{x}_n \mid \mathbf{x}_1, \ldots, \mathbf{x}_{n-1})\) is exact, while an n-gram model is an approximation of it.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: The first is the chain rule of probability. An n-gram model limits each token's dependence to a fixed window (e.g. \(L = 2\)) to cut computation.
+:Q_UNIT: deep
+:END:
+
+* Competitive Learning and SOMs in the Notes
+
+** The Week 9 notes list competitive learning networks and self-organizing maps as examples of which network family?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: feedforward networks | recurrent networks | Boltzmann machines | Hopfield networks
+:Q_ANSWER: feedforward networks
+:Q_EXPLAIN: The list: MLP, RBF networks, (stacked) autoencoders, CNNs, competitive learning networks, self-organizing maps. This is all the lecture notes say about them.
+:Q_UNIT: unsup
+:END:
+
+* Competitive Learning and Self-Organizing Maps (outside the lecture notes)
+
+** In winner-take-all competitive learning, which units are updated for an input \(\mathbf{x}\), and how?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: only the winner, the unit \(i^*\) whose weight vector is closest to \(\mathbf{x}\), is updated: \(\mathbf{w}_{i^*} \leftarrow \mathbf{w}_{i^*} + \eta(\mathbf{x} - \mathbf{w}_{i^*})\), moving it a fraction \(\eta\) of the way toward the input. All other units are left unchanged.
+:Q_UNIT: unsup
+:END:
+
+** Write online competitive (winner-take-all) learning for \(k\) units.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: initialize \(k\) weight vectors (e.g. to random training points), and for each input find the closest unit and move only it toward the input, decaying \(\eta\) over time.
+:Q_STEPS: initialize w_1..w_k to k randomly chosen training inputs | for epoch = 1..E: | .  for each x^t in random order: | .  .  i* <- argmin_i  sum_j (x_j^t - w_ij)^2        // winner = nearest weight vector | .  .  w_i* <- w_i* + eta (x^t - w_i*)               // only the winner moves | .  eta <- decay(eta) | return w_1..w_k     // the prototypes (codebook)
+:Q_UNIT: unsup
+:END:
+
+** Write the self-organizing map training algorithm, with the best matching unit, the neighborhood function, and the decaying learning rate and radius.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: units sit on a fixed grid with weight vectors in input space. For each input find the BMU \(c\), then move every unit toward the input by \(\eta(t)\,h_{ic}(t)(\mathbf{x} - \mathbf{w}_i)\) with \(h_{ic}(t) = \exp(-\lVert \mathbf{r}_i - \mathbf{r}_c \rVert^2 / 2\sigma(t)^2)\), shrinking \(\eta\) and \(\sigma\) over time.
+:Q_STEPS: grid units i with fixed grid positions r_i;  weights w_i <- small random values or random samples | for t = 0..T-1: | .  x <- random training input | .  c <- argmin_i  sum_j (x_j - w_ij)^2                   // best matching unit | .  eta(t) <- eta_0 exp(-t / tau);   sigma(t) <- sigma_0 exp(-t / tau)   // both decay | .  for each unit i: | .  .  dist2 <- sum over grid coords of (r_i - r_c)^2       // distance on the GRID, not in input space | .  .  h <- exp(-dist2 / (2 sigma(t)^2))                    // neighborhood function | .  .  w_i <- w_i + eta(t) h (x - w_i) | return w
+:Q_UNIT: unsup
+:END:
+
+** Write the SOM weight update and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: \(\mathbf{w}_i(t+1) = \mathbf{w}_i(t) + \eta(t)\,h_{ic}(t)\,(\mathbf{x}(t) - \mathbf{w}_i(t))\), with \(h_{ic}(t) = \exp\left(-\frac{\lVert \mathbf{r}_i - \mathbf{r}_c\rVert^2}{2\sigma(t)^2}\right)\). \(c\) is the best matching unit, \(\mathbf{r}_i\) unit \(i\)'s grid position, \(\eta(t)\) the decaying learning rate, \(\sigma(t)\) the decaying neighborhood radius.
+:Q_UNIT: unsup
+:END:
+
+** In a SOM, the best matching unit for an input is the unit:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: whose weight vector is closest to the input in Euclidean distance | at the center of the map grid | with the largest neighborhood radius | with the largest accumulated error
+:Q_ANSWER: whose weight vector is closest to the input in Euclidean distance
+:Q_EXPLAIN: Not in the lecture notes: the BMU is the competitive "winner"; the neighborhood around it is then measured on the grid.
+:Q_UNIT: unsup
+:END:
+
+** In a self-organizing map, only the best matching unit's weights are updated for each input.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: Not in the lecture notes: every unit moves, weighted by the neighborhood function of its grid distance to the BMU. Updating only the winner is plain winner-take-all competitive learning.
+:Q_UNIT: unsup
+:END:
+
+** What does it mean that a SOM preserves topology, and what in the algorithm produces it?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: inputs that are close in input space map to units that are close on the grid, so the map is a low-dimensional picture of the data's neighborhood structure. It comes from the neighborhood function: grid neighbors of the BMU are pulled toward the same inputs, so they end up with similar weight vectors.
+:Q_UNIT: unsup
+:END:
+
+** Why are the SOM's learning rate and neighborhood radius started large and decayed over training?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: large early values order the whole map globally, and small late values fine-tune individual units | large early values prevent the BMU from being found too quickly | small early values avoid saturating the units | decaying them makes the map converge to the identity function
+:Q_ANSWER: large early values order the whole map globally, and small late values fine-tune individual units
+:Q_EXPLAIN: Not in the lecture notes: with a wide neighborhood the map unfolds into the data's overall shape; as it shrinks to near zero the SOM behaves like online k-means.
+:Q_UNIT: unsup
+:END:
+
+** How are competitive learning and SOMs related to k-means and vector quantization?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: winner-take-all competitive learning is online k-means. Each weight vector is a prototype (codebook entry), each input is assigned to its nearest one, and the winner moves toward it, which is vector quantization. A SOM is the same with neighbors coupled on a grid, so it reduces to online k-means as the radius shrinks to zero, and it adds an ordering of the prototypes that k-means lacks.
+:Q_UNIT: unsup
+:END:
+
+** What is the dead-unit problem in competitive learning, and how would you reduce it?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: a unit initialized far from all the data never wins, so it never moves and wastes capacity. Initialize weights to randomly chosen training inputs, use a SOM neighborhood so losers near the winner still move, or penalize frequent winners (a "conscience") so others get a chance.
+:Q_UNIT: unsup
+:END:
+
+* Equations to Write From Memory
+
+** Write the Hopfield (Hebbian outer-product) training rule and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathbf{w}_p = \mathbf{x}_p\mathbf{x}_p^\top - \mathbf{I}\), \(\mathbf{W} = \sum_{p \in \mathcal{P}}\mathbf{w}_p\). \(\mathbf{x}_p \in \{-1,+1\}^n\) is a stored pattern, \(\mathcal{P}\) the set of patterns, \(\mathbf{I}\) the identity (zeroing the diagonal). Entrywise \(w_{ij} = \sum_p x_{p,i}x_{p,j}\) for \(i \neq j\), \(w_{ii} = 0\); no division by \(n\).
+:Q_UNIT: deepeq
+:END:
+
+** Write the Hopfield update rule and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(net_j = \sum_i w_{ji}x_i\), and \(f(net_j) = +1\) if \(net_j > 0\), \(-1\) if \(net_j < 0\), and \(x_j\) (unchanged) if \(net_j = 0\). \(x_i\) are the current node states, \(w_{ji}\) the symmetric weights; update asynchronously until convergence.
+:Q_UNIT: deepeq
+:END:
+
+** Write the energy of a Hopfield network and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(E(\mathbf{x}) = -\frac{1}{2}\sum_i h_ix_i = -\frac{1}{2}\sum_{ij}w_{ij}x_ix_j - \sum_i\theta_ix_i\), with \(h_i = \sum_j w_{ij}x_j\) the activation of node \(i\) and \(\theta_i\) an optional per-node threshold (zero without biases). The 1/2 offsets counting each pair twice.
+:Q_UNIT: deepeq
+:END:
+
+** Using the lecture's three stored patterns, the stored pattern \(\mathbf{x}_3 = [+1, +1, -1, +1, +1]\) gives \(\mathbf{W}\mathbf{x}_3 = [+4, 0, -6, +6, +4]\). Its energy \(E = -\frac{1}{2}\mathbf{x}^\top\mathbf{W}\mathbf{x}\) is __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: -10
+:Q_ACCEPT: −10 | -10.0
+:Q_EXPLAIN: \(\mathbf{x}_3 \cdot \mathbf{W}\mathbf{x}_3 = 4 + 0 + 6 + 6 + 4 = 20\), and \(-\frac{1}{2}(20) = -10\).
+:Q_UNIT: deepeq
+:END:
+
+** Write the Boltzmann (Gibbs) probability of a state at temperature \(T\) and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(P(\mathbf{X} = \mathbf{x}) = \frac{1}{Z}\exp\left(-\frac{E(\mathbf{x})}{T}\right)\), with \(E(\mathbf{x}) = -\frac{1}{2}\sum_i\sum_j w_{ij}x_ix_j\) and partition function \(Z = \sum_{\mathbf{x}'}\exp(-E(\mathbf{x}')/T)\). One node given the rest is logistic in its weighted input scaled by \(1/T\): \(P(X_j = x_j \mid \text{rest}) = 1/(1 + \exp(-\frac{x_j}{T}\sum_i w_{ij}x_i))\).
+:Q_UNIT: deepeq
+:END:
+
+** Write the Boltzmann machine weight update and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\frac{\partial \mathcal{L}}{\partial w_{ji}} = \frac{1}{T}(\rho_{ji}^+ - \rho_{ji}^-)\), so \(\Delta w_{ji} = \eta(\rho_{ji}^+ - \rho_{ji}^-)\) with \(\eta = \epsilon/T\). \(\rho_{ji}^+ = \langle x_jx_i\rangle^+\) is the clamped (positive phase) correlation, \(\rho_{ji}^- = \langle x_jx_i\rangle^-\) the free-running (negative phase) correlation.
+:Q_UNIT: deepeq
+:END:
+
+** Write the RBM energy function and the two sampling conditionals, defining every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(E(\mathbf{v}, \mathbf{h}) = -\mathbf{b}^\top\mathbf{v} - \mathbf{c}^\top\mathbf{h} - \mathbf{h}^\top\mathbf{W}\mathbf{v}\); \(P(\mathbf{h} \mid \mathbf{v}) = \sigma(\mathbf{W}\mathbf{v} + \mathbf{c})\), \(P(\mathbf{v} \mid \mathbf{h}) = \sigma(\mathbf{h}\mathbf{W} + \mathbf{b})\). \(\mathbf{v}\) visible units, \(\mathbf{h}\) hidden units, \(\mathbf{W}\) the weights between them, \(\mathbf{b}\) visible bias, \(\mathbf{c}\) hidden bias, \(\sigma\) the logistic function.
+:Q_UNIT: deepeq
+:END:
+
+** Write the CD-1 weight update, in both the expectation form and Algorithm 6.1's form.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\Delta w_{ij} = \eta(\langle v_ih_j\rangle_{\text{data}} - \langle v_ih_j\rangle_{\text{recon}})\). Algorithm 6.1: \(\mathbf{W} \leftarrow \mathbf{W} + \alpha(\mathbf{h}^0\mathbf{x}^{0\top} - \mathbf{h}^1\tilde{\mathbf{x}}^\top)\), \(\mathbf{b} \leftarrow \mathbf{b} + \alpha(\mathbf{x}^0 - \tilde{\mathbf{x}})\), \(\mathbf{c} \leftarrow \mathbf{c} + \alpha(\mathbf{h}^0 - \mathbf{h}^1)\), with \(\mathbf{h}^0 = \sigma(\mathbf{c} + \mathbf{W}\mathbf{x}^0)\), \(\tilde{\mathbf{x}}\) the reconstruction, \(\mathbf{h}^1 = \sigma(\mathbf{c} + \mathbf{W}\tilde{\mathbf{x}})\), \(\alpha\) the learning rate.
+:Q_UNIT: deepeq
+:END:
+
+** Write the convolution from the lecture and its discrete 1D convolutional-layer form, defining every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Lecture: \(\bar{p}(\mathbf{x}) = \int \delta(\mathbf{x} - \mathbf{v})\,p(\mathbf{v})\,d\mathbf{v}\). Layer: \(a_i = f\left(b + \sum_{m=1}^{k} w_m\,x_{(i-1)s + m}\right)\), where \(w_1..w_k\) are the shared kernel weights, \(k\) the window size, \(s\) the stride, \(b\) the bias, \(f\) the activation.
+:Q_UNIT: deepeq
+:END:
+
+** Write the output size of a convolution or pooling layer with input size \(n\), kernel \(k\), padding \(p\) and stride \(s\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(n_{\text{out}} = \left\lfloor \frac{n + 2p - k}{s} \right\rfloor + 1\). The slides give no formula, but it matches their examples: \(n = 9, k = 3, s = 2\) gives 4; LeNet-5's \(32 - 5 + 1 = 28\); a 2 x 2 pool with stride 2 takes 28 to 14. The slides use no padding (\(p = 0\)).
+:Q_UNIT: deepeq
+:END:
+
+** Write the hidden state and output of an Elman network at time \(t\), using the unfolding figure's weights W, R and V.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathbf{h}^t = f(\mathbf{W}\mathbf{x}^t + \mathbf{R}\mathbf{h}^{t-1})\), \(\mathbf{y}^t = \mathbf{V}\mathbf{h}^t\) (or an activation of it). \(\mathbf{W}\) input weights, \(\mathbf{R}\) recurrent weights from the context units (the previous hidden state \(\mathbf{h}^{t-1}\)), \(\mathbf{V}\) output weights, \(f\) the hidden activation; the same W, R, V are reused at every step.
+:Q_UNIT: deepeq
+:END:
+
+** Write the batch normalization equations for hidden unit \(j\) and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\tilde{a}_j = \frac{a_j - \mu_j}{\sigma_j}\), \(\hat{a}_j = \gamma_j\tilde{a}_j + \beta_j\), then the activation is applied to \(\hat{a}_j\). \(a_j\) is the pre-activation, \(\mu_j\) and \(\sigma_j\) its mini-batch mean and standard deviation, \(\gamma_j\) and \(\beta_j\) learned scale and shift.
+:Q_UNIT: deepeq
+:END:
+
+** Write self-attention as defined for the transformer and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathbf{Q} = \mathbf{X}\mathbf{W}^{(q)}\), \(\mathbf{K} = \mathbf{X}\mathbf{W}^{(k)}\), \(\mathbf{V} = \mathbf{X}\mathbf{W}^{(v)}\), and \(\mathbf{Y} = \text{Softmax}\left[\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{D_k}}\right]\mathbf{V}\). \(\mathbf{X}\) the token embeddings, \(\mathbf{W}^{(\cdot)}\) learned matrices, \(D_k\) the key dimension.
+:Q_UNIT: deepeq
+:END:
+
+** In the RBM energy \(E(\mathbf{v}, \mathbf{h}) = -\mathbf{b}^\top\mathbf{v} - \mathbf{c}^\top\mathbf{h} - \mathbf{h}^\top\mathbf{W}\mathbf{v}\), the vector \(\mathbf{c}\) is the __________ bias.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: hidden
+:Q_ACCEPT: hidden-unit | hidden node | hidden layer
+:Q_EXPLAIN: \(\mathbf{b}\) is the visible bias. In CD-1, \(\mathbf{c} \leftarrow \mathbf{c} + \alpha(\mathbf{h}^0 - \mathbf{h}^1)\).
+:Q_UNIT: deepeq
+:END:
+
+* Calculation Drills
+
+** Hopfield energy of a state
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: hopfield
+:Q_UNIT: deepeq
+:END:
+
+** Convolution output size
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: convsize
+:Q_UNIT: deepeq
+:END:

@@ -1,6 +1,7 @@
 #+TITLE: 13 Advanced Topics
 #+AUTHOR: Ben Heinze
 #+DATE: 2026-12-02
+#+TAGS: bayesian-networks, co-evolution, evolutionary-algorithms, genetic-algorithms, machine-learning, neuro-evolution, niching, optimization, particle-swarm-optimization, week-14
 #+STARTUP: noindent
 
 #+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
@@ -12,4 +13,1110 @@
 #+LATEX_HEADER: \usepackage{enumitem}
 #+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
 
+Slides: [[file:CSCI 447 Week 14.pdf][Week 14: Advanced Topics (PDF)]]
 
+The last lecture deck builds on the population-based and swarm algorithms from
+[[file:../11-population-based-algorithms/index.org][11 Population-based Algorithms]] and
+[[file:../12-swarm-based-algorithms/index.org][12 Swarm-based Algorithms]]. It covers
+neuro-evolution (evolving network weights and topologies, the competing conventions
+problem, and NEAT), competitive co-evolution (predator-prey), niching and speciation
+(fitness sharing, crowding, deterministic crowding, the island model), cooperative
+co-evolution (CCGA, CPSO-S), problem decomposition (Royal Roads, differential grouping,
+factor architectures and the Factored Evolutionary Algorithm), and finally Bayesian
+networks and abductive inference solved with FEA.
+
+{{{hl(red,On the final:)}}} the professor said the advanced topics section {{{hl(red,will be on the test\, but the questions will be conceptual)}}} (there is no literature/reading for it).
+He flagged a {{{hl(red,possible short answer conceptual question about Crowding)}}}, the
+slide right before the deterministic crowding pseudocode (see [[*Crowding][Crowding]]).
+
+* Neuro-Evolution
+
+** Neuro-Evolution
+
+- {{{hl(blue,Evolve the weights)}}} of a fixed topology network
+  - Genome becomes a direct encoding of the weights
+  - Weights are optimized based on loss/fitness function
+- {{{hl(blue,Evolve the structure/topology)}}} of a network
+  - Encode network as a graph
+  - Mutation
+    - Node insertion/deletion
+    - Edge insertion/deletion
+  - Crossover
+    - Nodewise (carry weights with nodes)
+    - Layerwise
+
+** Competing Conventions
+
+#+CAPTION: Competing conventions: the same network with its hidden nodes A, B, C in all six orders
+#+ATTR_HTML: :width 700px
+[[file:competing-conventions.png]]
+
+- This shows $3! = 6$ equivalent representations of the same network.
+
+(Explanation, not on the slides:) the hidden nodes can be listed in any order in the
+genome without changing the function the network computes. If two parents encode the
+same network with different orders (different "conventions"), crossing them over
+position by position mixes unrelated nodes and tends to produce a broken child that
+has duplicates of some hidden units and is missing others. With $h$ hidden nodes there
+are $h!$ such equivalent genomes. This is the main obstacle to crossover in
+topology-evolving networks, and NEAT's innovation numbers (below) are its fix.
+
+* NEAT
+
+** NEAT
+
+- {{{hl(blue,Neuro-Evolution of Augmenting Topologies)}}}
+- Uses node-based encoding
+- Keeps historical record of "innovations"
+- Emphasizes keeping network structures as simple as possible
+  - Starts with minimal networks
+  - Increases structure through "complexification"
+
+** The NEAT Genome
+
+- List of {{{hl(blue,neuron genes)}}}
+  - ID number
+  - Node type
+- List of {{{hl(blue,link genes)}}}
+  - Start node
+  - End node
+  - Weight
+  - Enabled flag
+  - Innovation number
+
+** Genetic Encoding -- NEAT
+
+#+CAPTION: NEAT genome (genotype) and the network it decodes to (phenotype)
+#+ATTR_HTML: :width 650px
+[[file:neat-genetic-encoding.png]]
+
+The figure's genome, as a table:
+
+| Node genes | Node 1 | Node 2 | Node 3 | Node 4 | Node 5 |
+| Type       | Sensor | Sensor | Sensor | Output | Hidden |
+
+| Connection gene | In | Out | Weight | Enabled  | Innov |
+|-----------------+----+-----+--------+----------+-------|
+|                 |  1 |   4 |    0.7 | Enabled  |     1 |
+|                 |  2 |   4 |   -0.5 | DISABLED |     2 |
+|                 |  3 |   4 |    0.5 | Enabled  |     3 |
+|                 |  2 |   5 |    0.2 | Enabled  |     4 |
+|                 |  5 |   4 |    0.4 | Enabled  |     5 |
+|                 |  1 |   5 |    0.6 | Enabled  |     6 |
+|                 |  4 |   5 |    0.6 | Enabled  |    11 |
+
+The phenotype has inputs 1, 2, 3, output 4, and hidden node 5. The link $2 \to 4$ is
+disabled (node 5 was inserted on it), and $4 \to 5$ is a recurrent link.
+
+** Mutation
+
+- Four types of mutations
+  - Perturb weights
+  - Alter activation response
+  - Add a link gene
+  - Add a neuron gene
+- {{{hl(blue,Adding of a link gene or neuron gene is an innovation)}}}
+
+** Weight Perturbation
+
+- Apply a Gaussian "creep" mutation
+- Each weight modified depending on mutation weight
+- Weights can be completely replaced
+
+** Activation Response Mutation
+
+- Determines the curvature of the activation function.
+
+\[
+H_j = \sigma\left( \sum_{i=0}^{k} x_i w_{ij} \right), \qquad
+\sigma(x) = \frac{1}{1 + e^{-x/p}}
+\]
+
+#+CAPTION: The sigmoid $z(x)$ and its derivative $dz/dx$
+#+ATTR_HTML: :width 400px
+[[file:activation-response-curve.png]]
+
+(Explanation, not on the slides:) $p$ is the activation response. Mutating $p$ changes
+how steep the sigmoid is: a small $p$ makes it close to a step function, a large $p$
+makes it flatter.
+
+** Adding a Link Gene
+
+- Adds a connection between any nodes in the network
+- Three types of links: forward, backward, recurrent
+
+#+CAPTION: Forward, backward, and recurrent (self-loop) links
+#+ATTR_HTML: :width 550px
+[[file:neat-link-types.png]]
+
+** Adding a Neuron Gene
+
+- Link chosen and disabled
+- Two new links created to join new neuron
+  - One link has weight of disabled link
+  - Other link has weight of 1
+- Problem: {{{hl(red,chaining effect)}}}
+
+#+CAPTION: Add Neuron: link $1 \to 3$ is split by new neuron 4
+#+ATTR_HTML: :width 450px
+[[file:neat-add-neuron.png]]
+
+(Explanation, not on the slides:) the chaining effect is that if the split link is
+always picked at random, new neurons keep getting inserted on links that were just
+created, building long chains of single neurons rather than wider layers.
+
+** Mutation Examples
+
+#+CAPTION: Mutate Add Connection (new gene 7: $3 \to 5$) and Mutate Add Node (gene 3 disabled, new genes 8: $3 \to 6$ and 9: $6 \to 4$)
+#+ATTR_HTML: :width 600px
+[[file:neat-mutation-examples.png]]
+
+- Add connection: the parent has genes 1-6 ($1\to4$, $2\to4$ (disabled), $3\to4$,
+  $2\to5$, $5\to4$, $1\to5$); the child appends gene 7, $3\to5$.
+- Add node: the same parent gets node 6 inserted on link $3\to4$. Gene 3 ($3\to4$)
+  becomes disabled and genes 8 ($3\to6$) and 9 ($6\to4$) are appended.
+
+** Innovations
+
+- {{{hl(blue,Global database of innovations)}}}
+- Innovation numbers associated with genes
+- Each innovation has unique ID number
+- Each added neuron or link is compared to database
+- If not in database
+  - New innovation ID given to gene
+  - Innovation added to database
+
+(Explanation, not on the slides:) because the same structural change gets the same
+innovation number wherever it appears in the population, the innovation number marks
+which genes are "the same gene" across genomes. That gives crossover a way to line up
+genes by historical origin rather than by position, which sidesteps the competing
+conventions problem.
+
+** Crossover
+
+#+CAPTION: NEAT crossover: genes aligned by innovation number, showing disjoint and excess genes
+#+ATTR_HTML: :width 450px
+[[file:neat-crossover.png]]
+
+- Arrange genes by innovation number
+- Innovations inherited from parents
+- Non-matching genes are called {{{hl(blue,disjoint genes)}}}
+- Extra genes at end of genome are called {{{hl(blue,excess genes)}}}
+- Matching genes inherited randomly
+- {{{hl(blue,Disjoint and excess genes inherited from fittest parent.)}}}
+
+In the figure, Parent 1 has genes 1-5 and 8; Parent 2 has genes 1-7, 9 and 10. Genes
+6, 7 (Parent 2) and 8 (Parent 1) are disjoint; 9 and 10 (Parent 2) are excess. The
+offspring shown has genes 1-10. (The figure keeps every gene from both parents, which
+is what NEAT does when the parents are equally fit.)
+
+** Speciation
+
+- New topologies typically poor performer at first: High probability individual will
+  die out
+- Separate population into species -- {{{hl(blue,Compatibility Distance)}}}
+
+\[
+\delta = \frac{c_1 E}{N} + \frac{c_2 D}{N} + c_3 \overline{W}
+\]
+
+  - $E$ is the number of excess genes; $D$ is the number of disjoint genes
+  - $\overline{W}$ is weight difference of matching genes
+  - $N$ is number of genes in larger genome
+- Similar individuals only compete among themselves
+- {{{hl(blue,Helps prevents premature extinction)}}}
+
+(Explanation, not on the slides:) $c_1, c_2, c_3$ are user-set weights on the three
+terms. An individual joins a species if its $\delta$ to that species' representative is
+under a threshold. Protecting a new topology inside its own species gives its weights
+time to be tuned before it has to compete with established networks.
+
+** Fitness Sharing (NEAT)
+
+- Further helps prevent premature extinction
+- Shares fitness scores among a species
+- {{{hl(blue,Individual fitness divided by size of species)}}}
+- Species killed off if no improvement over set number of generations
+- Exception if species contains fittest
+
+\[
+f_i' = \frac{f_i}{\sum_{j=1}^{n} \mathrm{sh}(\delta(i,j))}, \qquad
+\mathrm{sh}(\delta) = \begin{cases} 0 & \delta > \theta \\ 1 & \delta \le \theta \end{cases}
+\]
+
+Here $\delta(i,j)$ is the compatibility distance and $\theta$ the compatibility
+threshold, so the denominator counts the individuals in $i$'s species. (This is the
+step-function special case of the general sharing function in
+[[*Fitness Sharing][Fitness Sharing]] under niching.)
+
+** Double Pole Balancing Results
+
+#+CAPTION: Double pole balancing: two poles of masses/lengths $m_{p1}, l_1$ and $m_{p2}, l_2$ on a cart of mass $m_c$ pushed by force $F$
+#+ATTR_HTML: :width 250px
+[[file:double-pole-balancing.png]]
+
+With velocity information:
+
+| Method           | Evaluations | Generations | Number of Nets |
+|------------------+-------------+-------------+----------------|
+| Ev. Programming  |     307,200 |         150 |           2048 |
+| Conventional NE  |      80,000 |         800 |            100 |
+| SANE             |      12,600 |          63 |            200 |
+| ESP              |       3,800 |          19 |            200 |
+| NEAT             |       3,600 |          24 |            150 |
+
+Without velocity information:
+
+| Method          | Evaluations | Generations | Number of Nets |
+|-----------------+-------------+-------------+----------------|
+| Conventional NE |     840,000 |         300 |         16,384 |
+| ESP             |     169,466 |         289 |          1,000 |
+| NEAT            |      33,184 |         286 |          1,000 |
+
+NEAT needs the fewest evaluations in both settings.
+
+* Co-Evolution
+
+** Co-Evolution
+
+- {{{hl(blue,Competitive Co-Evolution)}}} is an evolutionary setting in which two (more
+  more) populations undergo evolution in such a way that the progress of one population
+  affects the progress of the other population(s). (Slide typo: "more more" should be
+  "or more".)
+- Being competitive, the influence between populations tends to be negative.
+- The populations are regarded as "opponents" in a multi-population "game."
+- Classic examples: Predator-Prey, Host-Parasite
+
+** Advantages
+
+- Increased adaptivity by producing an {{{hl(blue,evolutionary arms race)}}}.
+- Emergence of more complex solutions as each population tries to "defeat" the opponent.
+- Potential solution to the bootstrap problem.
+- Human-designed fitness function less important.
+- Prevention of stagnation through a continuously changing fitness landscape.
+
+(Explanation, not on the slides:) the bootstrap problem is when a task is so hard that
+every individual in the initial population scores zero, so selection has nothing to
+work with. An opponent population that starts out equally weak gives a graded fitness
+signal from the start.
+
+** Complications
+
+- {{{hl(red,Strategy recycling)}}}: Rediscovery of the same solutions or general behavioral
+  oscillation corresponding to population cycling.
+- {{{hl(red,Dynamic fitness landscape)}}}: Red Queen effect where performance becomes a moving
+  target making overall behavioral performance difficult to assess or progress.
+- {{{hl(red,Mediocre stable states)}}}: A loss of "improvement" resulting from a general lack
+  of pressure to maintain arms race dynamics.
+
+** A Co-Evolutionary Algorithm
+
+- {{{hl(blue,Fitness evaluation is relative.)}}}
+- Populations are maintained for different behavioral groups (e.g., predator and prey).
+- An individual in one population is evaluated against the "best" (e.g., top five)
+  individuals in the other population over the past few (e.g., five) generations.
+
+#+CAPTION: Co-evolution setup: a computer runs the genetic operators and stores data, and sends decoded controllers over a serial link to the two robots, which do onboard control and fitness computation (Floreano and Mattiussi, /Bio-Inspired Artificial Intelligence/, MIT Press, 2008)
+#+ATTR_HTML: :width 450px
+[[file:coevolution-setup.png]]
+
+** Predator-Prey
+
+- Consider two agents (robots): a predator and a prey.
+  - Goal 1: Predator must catch prey.
+  - Goal 2: Prey must evade capture by predator.
+- Prey has proximity sensors and is twice as fast as predator.
+- Predator has proximity and vision-based sensors but is half as fast as prey.
+
+\[
+f_{prey} = 1 - TimeToContact, \qquad f_{pred} = TimeToContact
+\]
+
+(The slide pairs the formulas this way. Read literally, the predator would be rewarded
+for taking /longer/ to make contact; the intended reading is probably that
+$TimeToContact$ is normalized to $[0,1]$ with 1 meaning no contact, so the two should be
+swapped: $f_{pred} = 1 - TimeToContact$ and $f_{prey} = TimeToContact$. Either way the
+two fitnesses sum to 1, so one population's gain is the other's loss.)
+
+* Niching and Speciation
+
+** Niching and Speciation
+
+- {{{hl(blue,Multiple Solution EA)}}}: An evolutionary algorithm capable of finding multiple
+  solutions to a problem using a single population of individuals.
+  - Formally, a /multi-solution problem/ involves finding a set of solutions
+    $\mathcal{X} = \{\mathbf{x}_1^*, \ldots, \mathbf{x}_n^*\}$ such that (w.l.g.) for each
+    $\mathbf{x}^* \in \mathcal{X}$, $|f'(\mathbf{x}^*)| \le \epsilon(1 + |f(\mathbf{x}^*)|)$,
+    where $\epsilon$ corresponds, for example, to the machine epsilon. (That is, every
+    $\mathbf{x}^*$ is a stationary point: its gradient is zero up to numerical precision.)
+- {{{hl(blue,Niche)}}}: A stable subpopulation.
+- {{{hl(blue,Species)}}}: A class of individuals in a population capable of breeding among
+  themselves but typically not with individuals in other species.
+
+** Types of Niching
+
+- {{{hl(blue,Sequential niching)}}}: Sequentially locate a niche (optimum) and remove it from
+  the search space.
+- {{{hl(blue,Parallel niching)}}}: Dynamic self-organization of individuals to focus on
+  different regions of the search space.
+- {{{hl(blue,Quasi-sequential niching)}}}: Locate niches sequentially but do not remove the
+  niche. Rather, search for new niches and refine existing niches in parallel.
+
+** Types of Speciation
+
+- {{{hl(blue,Sympatric speciation)}}}: Develop individuals in the same search space using
+  different resources (e.g., different food sources).
+- {{{hl(blue,Allopatric speciation)}}}: Isolate individuals spatially and prohibit
+  inter-species communication.
+- {{{hl(blue,Parapatric speciation)}}}: Allow minimal localized spatial communication among
+  neighboring species with a common spatial border.
+
+** Niching Methods
+
+We focus on two different methods for niching in an evolutionary algorithm:
+- {{{hl(blue,Fitness sharing)}}}: Introduced by Goldberg & Richardson (1987).
+- {{{hl(blue,Crowding)}}}: Introduced by DeJong (1975) and refined through the method of
+  "deterministic crowding" by Mahfoud (1995).
+
+** Fitness Sharing
+
+- Individuals in the population are encouraged to adapt their fitness based on number
+  of individuals in the same area.
+- {{{hl(blue,Shared fitness)}}} is defined as
+
+\[
+f_s(\mathbf{x}_i(t)) = \frac{f(\mathbf{x}_i(t))}{\sum_j \mathrm{sh}(d_{ab})}
+\]
+
+  where
+
+\[
+\mathrm{sh}(d) = \begin{cases}
+  1 - \left( \dfrac{d}{\sigma_{share}} \right)^{\alpha} & \text{if } d < \sigma_{share} \\
+  0 & \text{otherwise}
+\end{cases}
+\]
+
+- Note that $d_{ab}$ denotes the distance between individuals $\mathbf{x}_a$ and
+  $\mathbf{x}_b$.
+
+(Slide notation: the sum runs over $j$ but the summand is written $d_{ab}$; it means
+$d_{ij}$, the distance from $\mathbf{x}_i$ to each $\mathbf{x}_j$ in the population,
+including $\mathbf{x}_i$ itself, so $\mathrm{sh}(0) = 1$ and the denominator is at least 1.)
+
+(Explanation, not on the slides:) $\sigma_{share}$ is the niche radius: individuals
+further apart than $\sigma_{share}$ do not share. $\alpha$ shapes the sharing function
+($\alpha = 1$ gives the common triangular sharing function, decreasing linearly from 1
+at $d=0$ to 0 at $d=\sigma_{share}$). The denominator is the /niche count/: how crowded
+the neighborhood of $\mathbf{x}_i$ is.
+
+Worked example (not on the slides): with $\sigma_{share} = 1$, $\alpha = 1$, raw fitness
+$f(\mathbf{x}_i) = 10$, and two neighbors at distances 0.5 and 0.8 (all others further
+than 1), the niche count is $1 + (1 - 0.5) + (1 - 0.8) = 1.7$, so
+$f_s = 10 / 1.7 \approx 5.88$.
+
+#+CAPTION: Fitness sharing on a multimodal function: individuals clustered on a peak share (divide) its fitness
+#+ATTR_HTML: :width 550px
+[[file:fitness-sharing-multimodal.png]]
+
+- Fitness ends up being a {{{hl(blue,local penalty for similar points)}}} in the space.
+- This has the effect of pushing individuals apart to find additional peaks.
+
+(Explanation, not on the slides:) at equilibrium, the number of individuals on each
+peak is roughly proportional to the peak's height, since a crowded peak's shared
+fitness drops until moving to another peak pays off.
+
+** Crowding
+
+{{{hl(red,Possible short answer conceptual question on the final (professor's hint: "the slide before the pseudocode").)}}}
+
+- {{{hl(blue,Crowding inserts new elements into the population by replacing similar elements)}}}
+- Strive to maintain individuals in the vicinity of desired peaks $\Leftrightarrow$
+  {{{hl(blue,reduce stochastic replacement error)}}}
+- Comparison to sharing
+  - Tend to spread individuals among the most prominent peaks of the search space
+  - {{{hl(red,Do not allocate elements proportional to peak fitness)}}}
+  - {{{hl(red,# individuals around a peak is determined by the size of that peak's basin of attraction under crossover)}}}
+
+(Explanation, not on the slides:) fitness sharing changes the /fitness/ (it divides it
+by a niche count), so selection pressure itself spreads the population and peaks get
+individuals in proportion to their height. Crowding leaves fitness alone and changes
+/replacement/: a child can only replace an individual that looks like it, so a
+subpopulation on one peak cannot be wiped out by children from another peak.
+"Stochastic replacement error" is the loss of a niche because a random replacement
+happened to remove its members; replacing similar individuals keeps each niche's
+members replaced by its own descendants. Since crowding never compares peak heights,
+how many individuals sit on a peak depends on how large its basin of attraction is
+(how many offspring land near it), not on how good it is.
+
+** Deterministic Crowding
+
+Mahfoud's deterministic crowding (S. W. Mahfoud, /Niching Methods for Genetic
+Algorithms/, PhD Dissertation, Univ. Illinois Urbana-Champaign, 1995):
+
+#+begin_example
+Input:  g -- number of generations to run, mu -- population size
+Output: P(g) -- the final population
+
+P(0) <- initialize()
+for t <- 1 to g do
+    P(t) <- shuffle(P(t - 1))
+    for i <- 0 to mu/2 - 1 do
+        p1 <- a_{2i+1}(t)
+        p2 <- a_{2i+2}(t)
+        {c1, c2} <- recombine(p1, p2)
+        c1' <- mutate(c1)
+        c2' <- mutate(c2)
+        if [d(p1, c1') + d(p2, c2')] <= [d(p1, c2') + d(p2, c1')] then
+            if F(c1') > F(p1) then a_{2i+1}(t) <- c1' fi
+            if F(c2') > F(p2) then a_{2i+2}(t) <- c2' fi
+        else
+            if F(c2') > F(p1) then a_{2i+1}(t) <- c2' fi
+            if F(c1') > F(p2) then a_{2i+2}(t) <- c1' fi
+        fi
+    od
+od
+#+end_example
+
+Here $a_k(t)$ is the $k$-th individual of $P(t)$, $d$ is a distance and $F$ the fitness.
+(Explanation, not on the slides:) each pair of parents produces two children; the
+children are matched to the parents in the pairing with the smaller total distance, and
+each child replaces the parent it is matched with only if it is fitter. Every
+individual competes only with its most similar parent, so niches persist. There is no
+separate selection step and no niche radius to tune.
+
+** Speciation Methods
+
+- Reproductive process causes individuals to resemble their parents, leading to
+  maintaining a phenotypic similarity among individuals of the community or the
+  /species/.
+- In a GA, speciation methods {{{hl(blue,restrict mating)}}}, in keeping with the biological
+  definition of a species.
+- Just mate similar individuals, forming and maintaining multiple species in a
+  population.
+- Through restricted mating, the idea is to focus subpopulation evolution in a
+  particular area.
+
+** Island Model
+
+- Motivated by natural evolution and the interaction between species that are spatially
+  and biologically similar but somewhat isolated.
+- Predefined communication topology.
+- Define migration frequency.
+- Define migration strategy.
+
+#+CAPTION: Islands (subpopulations) on a fitness landscape, with migration between neighbors (Floreano and Mattiussi, 2008)
+#+ATTR_HTML: :width 300px
+[[file:island-model-landscape.png]]
+
+#+begin_example
+IslandModel(N) {
+    concurrently for each subpopulation P_i {
+        initialize(P_i)
+        for each epoch {
+            runSeqEA(P_i)
+            for each subpopulation P_j in N(P_i)
+                migrate(P_i, P_j)
+            assimilate(P_i)
+        }
+    }
+    return best individual in each P_i
+}
+#+end_example
+
+$\mathcal{N}$ is the communication topology and $\mathcal{N}(\mathcal{P}_i)$ the
+neighbors of island $\mathcal{P}_i$. (Explanation, not on the slides: =runSeqEA= runs an
+ordinary sequential EA on the island for one epoch; =assimilate= merges the received
+migrants into the island's population.)
+
+** Island Model Design Decisions
+
+- {{{hl(blue,Communication Topology)}}}: Determines which islands are adjacent to which other
+  islands. Sets up the the flow of individuals migrating between islands. (Slide typo:
+  "the the".)
+- {{{hl(blue,Migration Rate)}}}: Determines how often migration occurs between islands. It is
+  common to wait until some level of convergence occurs in a subpopulation before
+  migrating.
+- {{{hl(blue,Selection Mechanism)}}}: Determines which individuals will migrate. Common
+  strategies include elitist, fitness proportionate, and rank based.
+- {{{hl(blue,Replacement Strategy)}}}: Determines which individual(s) in the destination
+  island will be replaced. Common strategies include worst and inverse fitness
+  proportionate.
+
+(Explanation, not on the slides:) these trade exploration for exploitation. Sparse
+topologies and rare migration keep islands diverse (more niches survive); dense
+topologies, frequent migration and elitist selection spread good solutions quickly but
+risk every island converging on the same peak.
+
+** Relationship to Niching
+
+- {{{hl(blue,Niching methods)}}}
+  - Capture a number of peaks (optima) simultaneously and maintain them for many
+    generations
+  - Cannot focus search on each peak and find exact optimal solutions
+  - May produce some {{{hl(red,lethal solutions)}}} representing none of the peaks
+- {{{hl(blue,Speciation methods)}}}
+  - Restrict mating to those among similar solutions, thus discouraging mating among
+    solutions of different peaks
+  - May reduce the creation of lethal solutions
+  - May concentrate on each peak and help to find optima efficiently
+  - Depend on niching to identify the regions of interest
+
+(Explanation, not on the slides:) a "lethal" is a child of parents from two different
+peaks, which lands in the valley between them and is poor. Niching keeps the peaks;
+speciation keeps them from interbreeding.
+
+* Cooperative Co-Evolution
+
+** Cooperative Co-Evolution
+
+#+begin_quote
+"The basic hypothesis underlying [cooperative co-evolution] is that to apply
+evolutionary algorithms (EAs) effectively to increasingly complex problems, explicit
+notions of modularity must be introduced to provide reasonable opportunities for
+solutions to evolve in the form of interacting coadapted subcomponents."
+
+-- M. A. Potter & K. A. DeJong, "Cooperative Coevolution: An Architecture for Evolving
+Coadapted Subcomponents," /Evolutionary Computation/, 8(1):1-29, 2000.
+#+end_quote
+
+** Cooperative Co-Evolution (algorithm)
+
+Algorithm 1, Cooperative Co-evolution (Y. Sun, X. Li, A. Ernst & M. Omidvar,
+"Decomposition for Large-Scale Optimization Problems with Overlapping Components,"
+/Proceedings IEEE CEC 2019/, pp. 318-325):
+
+#+begin_example
+1:  Divide decision variables X into components X_i, 1 <= i <= m
+2:  Initialize a context vector x* (a complete candidate solution)
+3:  for j from 1 to max_cycles do
+4:      for i from 1 to m do
+5:          Sample sub-solutions x_i's for X_i using an optimizer
+6:          Evaluate the fitness of each x_i, combined with x*
+7:          Update x* if a better sub-solution x_i is found
+8:      end for
+9:  end for
+10: return the best solution found x*
+#+end_example
+
+(Explanation, not on the slides:) a sub-solution only covers some of the variables, so
+it cannot be evaluated alone. The {{{hl(blue,context vector)}}} $\mathbf{x}^*$ fills in
+the other variables: plug $\mathbf{x}_i$ into its slot in $\mathbf{x}^*$ and evaluate
+the full vector.
+
+** A Model for Cooperative Co-Evolution
+
+#+CAPTION: Potter and DeJong's model: each species (its own EA and population) takes turns sending individuals to the domain model, which evaluates them together with representatives from the other species
+#+ATTR_HTML: :width 650px
+[[file:cooperative-coevolution-model.png]]
+
+In each of the three panels a different species is active: it sends an individual to
+the domain model, the other species send their representatives, and the fitness comes
+back to the active species.
+
+** CCGA
+
+Potter and DeJong (2000) compare a traditional GA with CCGA-1 (Cooperative Coevolutionary
+Genetic Algorithm):
+
+#+begin_example
+Fig. 1. Traditional GA
+gen = 0
+Pop(gen) = randomly initialized population
+evaluate fitness of each individual in Pop(gen)
+while termination condition = false do begin
+    gen = gen + 1
+    select Pop(gen) from Pop(gen - 1) based on fitness
+    apply genetic operators to Pop(gen)
+    evaluate fitness of each individual in Pop(gen)
+end
+#+end_example
+
+#+begin_example
+Fig. 2. CCGA-1
+gen = 0
+for each species s do begin
+    Pop_s(gen) = randomly initialized population
+    evaluate fitness of each individual in Pop_s(gen)
+end
+while termination condition = false do begin
+    gen = gen + 1
+    for each species s do begin
+        select Pop_s(gen) from Pop_s(gen - 1) based on fitness
+        apply genetic operators to Pop_s(gen)
+        evaluate fitness of each individual in Pop_s(gen)
+    end
+end
+#+end_example
+
+(Explanation, not on the slides:) the only change is one population (species) per
+subcomponent, typically one per variable, and the loop over species. In CCGA-1, an
+individual's fitness is found by combining it with the current best individual of every
+other species and evaluating the full solution.
+
+** CPSO-S_k
+
+F. van den Bergh & A. Engelbrecht, "A Cooperative Approach to Particle Swarm
+Optimization," /IEEE Transactions on Evolutionary Computation/, Vol. 8, No. 3, June
+2004, 225-239:
+
+#+begin_example
+define
+b(j, z) = (P_1.ŷ, ..., P_{j-1}.ŷ, z, P_{j+1}.ŷ, ..., P_K.ŷ)
+K_1 = n mod K
+K_2 = K - (n mod K)
+Initialise K_1 ceil(n/K)-dimensional PSOs:  P_j, j in [1..K_1]
+Initialise K_2 floor(n/K)-dimensional PSOs: P_j, j in [(K_1 + 1)..K]
+repeat:
+    for each swarm j in [1..K] :
+        for each particle i in [1..s] :
+            if f(b(j, P_j.x_i)) < f(b(j, P_j.y_i))
+                then P_j.y_i = P_j.x_i
+            if f(b(j, P_j.y_i)) < f(b(j, P_j.ŷ))
+                then P_j.ŷ = P_j.y_i
+        endfor
+        Perform PSO updates on P_j using (1-2)
+    endfor
+until stopping condition is true
+#+end_example
+
+- The $n$-dimensional problem is split into $K$ swarms ($K_1$ of size $\lceil n/K \rceil$,
+  $K_2$ of size $\lfloor n/K \rfloor$).
+- $P_j.\mathbf{x}_i$ is particle $i$'s position, $P_j.\mathbf{y}_i$ its personal best,
+  and $P_j.\hat{\mathbf{y}}$ swarm $j$'s global best.
+- $\mathbf{b}(j, \mathbf{z})$ is the context vector: the global bests of all other
+  swarms with $\mathbf{z}$ swapped into swarm $j$'s slot. This is minimization ($<$).
+- "(1-2)" refers to the paper's PSO velocity and position update equations (see
+  [[file:../12-swarm-based-algorithms/index.org][12 Swarm-based Algorithms]]).
+
+* Problem Decomposition
+
+** Issue in Population-Based Algorithm
+
+- We wish to optimize some function, $f(X_1, X_2, X_3, X_4)$. Note we use four
+  variables for example purposes only.
+- Traditional population-based algorithms attempt to optimize the function all at once.
+- Issues
+  - {{{hl(red,Hitchhiking)}}} (for evolutionary algorithms)
+  - {{{hl(red,Two-steps forward\, one step back)}}} (for swarm-based algorithms)
+
+(Explanation, not on the slides:) hitchhiking is when poor values of some variables
+survive because they sit in the same individual as very good values of other variables
+and get selected along with them. Two steps forward, one step back is the PSO version:
+a particle's move improves some dimensions and worsens others, and the update is
+accepted (or rejected) as a whole based on the total fitness.
+
+** Royal Roads Functions
+
+- Functions designed to test the {{{hl(blue,Building Block Hypothesis)}}}
+- We will consider the "most famous" and most basic: R1
+
+\[
+R_1(\mathbf{x}) = \sum_{i=1}^{8} \delta_i(\mathbf{x})\, o(\mathbf{s}_i),
+\quad \text{where } \delta_i(\mathbf{x}) = \begin{cases} 0 & \text{if } \mathbf{x} \in \mathbf{s}_i \\ 1 & \text{otherwise} \end{cases}
+\]
+
+- {{{hl(red,Slide error)}}}: the cases of $\delta_i$ are swapped. It should be
+  $\delta_i(\mathbf{x}) = 1$ if $\mathbf{x} \in \mathbf{s}_i$ (the string is an
+  instance of schema $\mathbf{s}_i$) and 0 otherwise, so that $R_1$ rewards each
+  completed block.
+- Here, $o(\mathbf{s}_i)$ is the "order" of schema $\mathbf{s}_i$.
+
+The eight schemata over 64-bit strings (each is a block of eight 1s in one of eight
+positions, =*= = don't care):
+
+#+begin_example
+s1 = 11111111 ******** ******** ******** ******** ******** ******** ********
+s2 = ******** 11111111 ******** ******** ******** ******** ******** ********
+s3 = ******** ******** 11111111 ******** ******** ******** ******** ********
+s4 = ******** ******** ******** 11111111 ******** ******** ******** ********
+s5 = ******** ******** ******** ******** 11111111 ******** ******** ********
+s6 = ******** ******** ******** ******** ******** 11111111 ******** ********
+s7 = ******** ******** ******** ******** ******** ******** 11111111 ********
+s8 = ******** ******** ******** ******** ******** ******** ******** 11111111
+#+end_example
+
+(Explanation, not on the slides:) each completed block adds 8, so the optimum (all 1s)
+scores 64. The function was meant to show GAs assembling building blocks, but GAs
+struggle on it because of hitchhiking: once one block is complete, the zeros sitting
+next to it in that individual ride along and spread, which slows the discovery of the
+other blocks. That is the motivation for decomposing the problem.
+
+** Differential Grouping
+
+- {{{hl(blue,Theorem)}}}: Let $f(\mathbf{x})$ be an additively separable function.
+  $\forall a, b_1 \neq b_2, \delta \in \mathbb{R}, \delta \neq 0$, if
+
+\[
+\Delta_{\delta, x_p}[f](\mathbf{x})\big|_{x_p = a, x_q = b_1} \neq
+\Delta_{\delta, x_p}[f](\mathbf{x})\big|_{x_p = a, x_q = b_2},
+\]
+
+  then $x_p$ and $x_q$ are non-separable, where
+
+\[
+\Delta_{\delta, x_p}[f](\mathbf{x}) = f(\ldots, x_p + \delta, \ldots) - f(\ldots, x_q + \delta, \ldots)
+\]
+
+  refers to the forward difference of $f$ with respect to variable $x_p$ with interval
+  $\delta$.
+- {{{hl(red,Slide error)}}}: the forward difference with respect to $x_p$ should be
+  $f(\ldots, x_p + \delta, \ldots) - f(\ldots, x_p, \ldots)$ (the second term is $f$
+  at the unperturbed point, not with $x_q$ perturbed).
+- Effectively, we are {{{hl(blue,perturbing values of variables in the function to detect "interaction")}}} between those variables.
+- If interaction is detected, variables are put into the same "group".
+
+(Explanation, not on the slides:) if changing $x_q$ changes how much a step in $x_p$
+changes $f$, then the effect of $x_p$ depends on $x_q$, so they interact and must be
+optimized together.
+
+** Mitigating the Issues
+
+- To combat hitchhiking/two steps forward and one step back, it was proposed to
+  {{{hl(blue,decompose the problem into independent "factors.")}}}
+
+\[
+f(g_1(X_1), g_2(X_2), g_3(X_3), g_4(X_4))
+\]
+
+- Sub-populations are assigned to each of the $g(X_i)$ factors.
+- Variable interaction is either assumed away, or factors are enlarged to encompass.
+
+\[
+f(g_{1,2}(X_1, X_2), g_{3,4}(X_3, X_4))
+\]
+
+- What happens if there are no partially separable factors but there could be
+  conditional separability?
+
+** Factor Architectures
+
+- Generalize the definition of factors to permit {{{hl(blue,"overlap.")}}}
+
+\[
+f(g_{1,2}(X_1, X_2), g_{2,3}(X_2, X_3), g_{3,4}(X_3, X_4))
+\]
+
+- Factors identify groups of direct interaction.
+- Points of overlap identify indirect interactions.
+- Mathematically, can be represented as a {{{hl(blue,"factor graph.")}}}
+
+\[
+f(X_1, \ldots, X_n) = \prod_{j=1}^{m} g_j(S_j)
+\]
+
+  where $S_j \subseteq \{X_1, \ldots, X_n\}$ with no restrictions on the makeup of each
+  $S_j$.
+
+#+CAPTION: Factor graph for $f(g_{1,2}, g_{2,3}, g_{3,4})$ over $X_1, \ldots, X_4$
+#+ATTR_HTML: :width 350px
+[[file:factor-graph.png]]
+
+** Factored Evolutionary Algorithm
+
+Algorithm 2.6, Factored Evolutionary Algorithms (S. Butcher, /Information Exchange and
+Conflict Resolution in Particle Swarm Optimization Variants/, PhD Thesis, Johns Hopkins
+University, 2018):
+
+#+begin_example
+Input:  Function f, Evolutionary Algorithm ea
+Output: Context c as candidate solution x
+
+1:  𝒳 <- factorize(X)
+2:  S <- ea.initialize(f, 𝒳)
+3:  c <- initialize-context(S)
+4:  𝒪 <- identify-optimizers(𝒳)
+5:  repeat
+6:      repeat
+7:          for S in S do
+8:              S <- ea.update(S)
+9:          end for
+10:     until stopping criteria
+11:     c <- compete(f, S, 𝒪, c)
+12:     share(f, S, ea, c)
+13: until stopping criteria
+14: return c
+#+end_example
+
+- $\mathcal{X}$ is the set of (possibly overlapping) factors, $\mathbf{S}$ the set of
+  subpopulations (one per factor), $\mathbf{c}$ the context (full solution), and
+  $\mathcal{O}$ records, for each variable, which subpopulations optimize it.
+- (Explanation, not on the slides:) FEA is cooperative co-evolution with overlapping
+  factors. Because several subpopulations can optimize the same variable, they can
+  disagree; {{{hl(blue,compete)}}} resolves the disagreement and
+  {{{hl(blue,share)}}} spreads the result back.
+
+** FEA Compete
+
+#+CAPTION: FEA Compete: the factors that cover each variable compete to set its value in the global solution G (S. Strasser, /Factored Evolutionary Algorithms: Cooperative Coevolutionary Optimization with Overlap/, PhD Thesis, Montana State University, 2016)
+#+ATTR_HTML: :width 450px
+[[file:fea-compete.png]]
+
+Factor 1 $\{X_1, X_2\}$ and Factor 2 $\{X_2, X_3\}$ both cover $X_2$; Factor 2 and
+Factor 3 $\{X_3, X_4\}$ both cover $X_3$. (Explanation, not on the slides:) for each
+variable, the candidate values from the overlapping factors are tried in the global
+solution $\mathbf{G} = \langle X_1, X_2, X_3, X_4 \rangle$, and the one giving the best
+full-solution fitness is kept. (The thesis title is misspelled "Coperative" on the
+slides.)
+
+** FEA Share
+
+#+CAPTION: FEA Share: the global solution G is sent back to the factors (Strasser, 2016)
+#+ATTR_HTML: :width 450px
+[[file:fea-share.png]]
+
+(Explanation, not on the slides:) after compete, each subpopulation gets the global
+solution's values for the variables it does not optimize (its context), and typically
+its worst individual is overwritten with the global solution's values for its own
+variables, so every subpopulation is evaluated against the same, current best context.
+
+** Applications of FEA
+
+- Energy-aware routing in sensor networks
+- Training deep neural networks
+- Abductive inference in Bayesian networks
+- Benchmark evaluations
+  - CEC 2010 Benchmarks
+  - NK-Landscapes
+- Multiple fault diagnosis in avionics systems
+- Multi-objective optimization
+- Knot selection in B-spline approximations
+
+* Bayesian Networks
+
+** Bayesian Networks
+
+- Modern decision-support systems often employ probabilistic methods.
+- Much of the way they reason is based on processing a representation of a joint
+  probability distribution.
+
+\[
+P(X_1, \ldots, X_n)
+\]
+
+- Bayesian networks provide a representation of a joint probability distribution by
+  {{{hl(blue,factorizing the distribution)}}}.
+
+\[
+P(X_1, \ldots, X_n) = P(X_1) P(X_2 | X_1) \cdots P(X_n | X_1, \ldots, X_{n-1})
+\]
+
+** Bayesian Networks: Conditional Independence
+
+- Key to the factorization process is exploiting a property known as
+  {{{hl(blue,"conditional independence.")}}}
+- Two random variables $X_i$ and $X_j$ are said to be /independent/ if any of the
+  following hold:
+
+\[
+P(X_i | X_j) = P(X_i), \qquad P(X_j | X_i) = P(X_j), \qquad P(X_i, X_j) = P(X_i) P(X_j)
+\]
+
+- Two random variables $X_i$ and $X_j$ are said to be /conditionally independent/ given
+  a third random variable $X_k$ if any of the following hold:
+
+\[
+P(X_i | X_j, X_k) = P(X_i | X_k), \qquad P(X_j | X_i, X_k) = P(X_j | X_k), \qquad
+P(X_i, X_j | X_k) = P(X_i | X_k) P(X_j | X_k)
+\]
+
+** Bayesian Networks: Parents
+
+- Using conditional independence, individual factors in the factored distribution can
+  be reduced by eliminating variables that are conditionally independent.
+- Denote the remaining conditioned variables as $\mathrm{Pa}(X_i)$. For example, suppose
+  we have $P(X_i | X_1, X_j, X_n)$. Then $\mathrm{Pa}(X_i) = \{X_1, X_j, X_n\}$.
+- Thus we can rewrite the factors as $P(X_i | \mathrm{Pa}(X_i))$, yielding
+
+\[
+P(X_1, \ldots, X_n) = \sum_{i=1}^{n} P(X_i | \mathrm{Pa}(X_i)).
+\]
+
+- {{{hl(red,Slide error)}}}: this should be a {{{hl(red,product)}}}, not a sum:
+
+\[
+P(X_1, \ldots, X_n) = \prod_{i=1}^{n} P(X_i | \mathrm{Pa}(X_i)).
+\]
+
+** Bayesian Networks: Graph Structure
+
+- This factorization induces a graph structure.
+
+#+CAPTION: Each factor $P(X_i | \mathrm{Pa}(X_i))$ becomes a node $X_i$ with an edge from each parent, here $\mathrm{Pa}(X_i) = \{X_1, X_j, X_n\}$
+#+ATTR_HTML: :width 550px
+[[file:bayes-net-parents.png]]
+
+** Example Bayesian Network
+
+#+CAPTION: Example Bayesian network over S, F, H, M, C with each node's conditional probability
+#+ATTR_HTML: :width 500px
+[[file:example-bayes-net.png]]
+
+Edges: $S \to F$, $S \to H$, $F \to M$, $F \to C$, $H \to C$.
+
+\[
+P(S, F, H, M, C) = P(S)\, P(F | S)\, P(H | S)\, P(M | F)\, P(C | F, H)
+\]
+
+(Explanation, not on the slides:) without the network, the full joint over five binary
+variables needs $2^5 - 1 = 31$ numbers; the factored form needs $1 + 2 + 2 + 2 + 4 = 11$.
+
+** Abductive Inference
+
+- Inference in Bayesian networks involves answering questions about variables within
+  the network, often conditioned on having some observations/evidence about a subset of
+  the variables.
+
+\[
+?: P(X_k | \mathbf{E}) = \sum_{X_i \in \mathbf{X} \setminus \mathbf{E} \cup \{X_k\}} P(\mathbf{X} \setminus \mathbf{E} | \mathbf{E})
+\]
+
+  (The sum is over the unobserved variables other than the query $X_k$, i.e.
+  $\mathbf{X} \setminus (\mathbf{E} \cup \{X_k\})$: marginalize them out.)
+- {{{hl(blue,Abductive inference)}}} in Bayesian networks seeks to find values of unknown
+  variables in the Bayesian network that {{{hl(blue,maximize the posterior probability)}}},
+  given some amount of evidence.
+
+\[
+?: \operatorname{argmax}_{Val(X_k)} P(X_k | \mathbf{E})
+\]
+
+- This is also sometimes referred to as finding the {{{hl(blue,"most probable explanation")}}}
+  or the "maximum /a posteriori/" value assignment.
+
+** Full vs. Partial Abductive Inference
+
+- {{{hl(blue,Full abductive inference)}}} attempts to find the joint assignment of
+  {{{hl(blue,all unobserved variables)}}} that maximizes the posterior, given the evidence.
+- {{{hl(blue,Partial abductive inference)}}} attempts to find the joint assignments of a
+  {{{hl(blue,subset of unobserved variables)}}} that maximizes the posterior, given the
+  evidence.
+- The $k$-MPE problem attempts to find the $k$ most probable joint assignments (either
+  full or partial).
+- {{{hl(red,Full abductive inference is NP-hard. Partial abductive inference is NP^{PP}-Complete.)}}}
+- Constant factor approximations are also intractable.
+- Factored Evolutionary Algorithms have been applied successfully to this problem.
+
+(Explanation, not on the slides:) partial is harder because the variables that are not
+being explained have to be summed out (a sum inside the max), while full abduction is a
+pure maximization.
+
+** Markov Blankets
+
+- Recall that key to the success of FEA is finding an appropriate "factor architecture."
+- Bayesian networks offer a logical factor architecture based on the factorization of
+  the network.
+- The factor architecture corresponds to the set of {{{hl(blue,"Markov blankets")}}} in the
+  network:
+
+\[
+MB(X_i) = \mathrm{Pa}(X_i) \cup \mathrm{Ch}(X_i) \cup \mathrm{Pa}(\mathrm{Ch}(X_i))
+\]
+
+- Note $X_i \perp \mathbf{X} \setminus (MB(X_i) \cup \{X_i\}) \mid MB(X_i)$
+
+#+CAPTION: The Markov blanket of $X_i$: its parents (Pa), children (Ch), and its children's other parents ($\mathrm{P_{Ch}}$)
+#+ATTR_HTML: :width 350px
+[[file:markov-blanket.png]]
+
+(Explanation, not on the slides:) given its Markov blanket, $X_i$ is independent of
+every other variable in the network, so a factor of $X_i$ plus its blanket contains
+everything that directly affects $X_i$'s best value. Neighboring blankets overlap,
+which is exactly the overlap FEA's compete and share handle.
+
+** FEA Implementation (OSI)
+
+Algorithm 4.1, Overlapping Swarm Intelligence:
+
+#+begin_example
+Procedure OSI-Infer(
+    G   // A Bayesian network
+    E   // Evidence variables
+)
+1:  Initialize global set of state assignments A using forward sampling
+2:  Initialize particles in each swarm
+3:  repeat
+4:      for each swarm s do
+5:          for each particle, p in s do
+6:              Construct personal set of state assignments B_p
+7:              Add B_p to A
+8:              Calculate particle fitness f(p)
+9:              if f(p) > p's personal best fitness then
+10:                 Update p's personal best position and fitness
+11:             end if
+12:             if f(p) > the global best fitness then
+13:                 Update global best position and fitness for s
+14:             end if
+15:             Update p's velocity and position
+16:         end for
+17:     end for
+18:     A <- k most probable assignments in A
+19:     for each state assignment α in A do
+20:         for each node n in the network do
+21:             Let S be all swarms s where n in MB(X_s)
+22:             Let v_n be the state of n in α
+23:             v_n <- Compete(S, n, α)
+24:             SeedSwarms(S, v_n)
+25:         end for
+26:     end for
+27: until termination criterion is met
+#+end_example
+
+(Explanation, not on the slides:) OSI is FEA with PSO as the optimizer: one swarm per
+node's Markov blanket ($X_s$ is the node swarm $s$ is built around). It keeps a set
+$A$ of the $k$ best full assignments for the $k$-MPE problem; compete picks each node's
+state among the swarms covering it, and SeedSwarms is the share step.
+
+** Test Networks
+
+- Three simple networks
+- Four real-world networks
+  - Insurance
+  - Hailfinder
+  - Hepar2
+  - Win95Pts
+- Leaf nodes selection with 50% probability for evidence
+- Set $k$ explanations to 2, 4, 6, 8
+- Compared to Niching GA (NGA), full GA, discrete PSO (DMVPSO), stochastic local search
+  (SLS), and mini-bucket elimination (MBE).
+
+#+CAPTION: The three simple test networks A, B, C (layers of $d$ nodes feeding $s$ nodes)
+#+ATTR_HTML: :width 350px
+[[file:test-networks.png]]
+
+** Real-World Networks
+
+#+CAPTION: The Insurance, Hailfinder, Hepar2 and Win95PTS networks (https://www.bnlearn.com/bnrepository/)
+#+ATTR_HTML: :width 700px
+[[file:real-world-networks.png]]
+
+** Full Abductive Inference
+
+#+CAPTION: Full abductive inference results (mean ± std, higher is better) for OSI vs. NGA, GA-Full, DMVPSO (left) and vs. SLS, MBE (right), for each network and $k = 2, 4, 6, 8$
+#+ATTR_HTML: :width 750px
+[[file:full-abductive-inference-results.png]]
+
+Bold marks the best result (or results not significantly different from it). OSI is
+bold in every row against NGA, GA-Full and DMVPSO, by orders of magnitude on Win95pts
+and Hailfinder, with much smaller standard deviations. Against SLS and MBE, OSI wins
+every real-world row; on the simple networks MBE (an exact-style method) ties or edges
+it out, and on Network B MBE alone is best. (Not on the slides: the scores are
+presumably log probabilities of the explanations, so closer to zero is better.)
+
+- {{{hl(red,Slide error)}}}: in the right-hand table, Network C, $k = 8$, the OSI entry
+  reads $64.28 \pm 0.19$; it should be $-64.28 \pm 0.19$, matching the left table.
+
+** Partial Abductive Inference
+
+- Evidence nodes selected as in the full abduction case.
+- 75% of remaining nodes held out as unexplained.
+- Compared to a GA tailored for partial abductive inference, discrete PSO, simulated
+  annealing, and mini-bucket elimination.
+
+#+CAPTION: Partial abductive inference results for OSI vs. GA-Part, DMVPSO, SA and MBE
+#+ATTR_HTML: :width 500px
+[[file:partial-abductive-inference-results.png]]
+
+OSI is bold in every row. On the three simple networks it ties DMVPSO and MBE (MBE is
+slightly better on Network A, $k=2$); on the real-world networks it beats every
+competitor except on Hailfinder, where it is statistically tied with DMVPSO.

@@ -1,0 +1,539 @@
+#+TITLE: Projects
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final
+#+STARTUP: noindent
+#+QUIZ: t
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+The two final-exam pseudocode questions check that you really implemented the
+algorithms, so these questions are built from your own code (=project3.py= and
+=main.py=) and contrast it with the lecture versions (Lectures 8, 9, 10, 11 and 12, plus
+the backpropagation worked example). Unit =proj3= covers backprop, the linear networks
+and the autoencoder; unit =proj4= covers the weight-vector encoding, GA, DE, PSO and the
+backprop baseline. Where your design choices differ from the lecture algorithm, the answer gives
+both. In the pseudocode answers,
+leading dots mark indentation depth.
+
+* Project 3: forward pass and network structure
+
+** Write pseudocode for the forward pass of your Project 3 network (input, two sigmoid hidden layers, one linear output), including how the bias is handled.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Every non-output layer starts with a bias node fixed at value 1. Each non-bias node takes the weighted sum of all its parents' values. Hidden nodes apply the logistic sigmoid to that sum, and the single regression output node keeps the raw sum.
+:Q_STEPS: load inputs: z_0 = [1, x_1, ..., x_d]   (node 0 is the bias, value 1) | for each layer k = 1, ..., L (L = output layer): | . for each node h in layer k that is not a bias node: | . . net_h = sum over parents j of w_hj * z_{k-1, j}   (bias parent contributes w_h0 * 1) | . . if k < L: z_kh = sigmoid(net_h) = 1 / (1 + exp(-net_h)) | . . else: y = net_h   (linear output for regression) | . hidden bias nodes keep value 1 and are never computed | return y
+:Q_UNIT: proj3
+:END:
+
+** In your Project 3 backprop network, which activations did the hidden layers and the output node use?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: logistic sigmoid hidden, linear output | hyperbolic tangent hidden, linear output | logistic sigmoid hidden, softmax output | logistic sigmoid hidden, sigmoid output
+:Q_ANSWER: logistic sigmoid hidden, linear output
+:Q_EXPLAIN: The spec allowed logistic or tanh for the hidden layers, with linear output for regression and softmax for classification. Only regression was run, so the output stayed linear; =softmax()= exists in the file but its call is commented out.
+:Q_UNIT: proj3
+:END:
+
+** Your Project 3 =create_network= draws each initial weight uniformly from the interval ____.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: [-0.01, 0.01]
+:Q_ACCEPT: -0.01 to 0.01 | (-0.01, 0.01) | -0.01, 0.01 | plus or minus 0.01
+:Q_EXPLAIN: This matches the lecture pseudocode =w_ij <- rand(-0.01, 0.01)=. Project 4's population methods used U(-1, 1) instead.
+:Q_UNIT: proj3
+:END:
+
+** Why initialize backprop weights to small random values like U(-0.01, 0.01) instead of all zeros or large values?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Random values break symmetry: if all weights were equal, every hidden node in a layer would get the same delta and stay identical forever. Small values keep each net input near 0, where the sigmoid is roughly linear and its slope z(1 - z) is largest (0.25), so the gradients are not choked off by saturation at the start.
+:Q_UNIT: proj3
+:END:
+
+** How does your code size the hidden layers, and what is the catch with how it counts nodes?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each hidden layer gets int(frac * d) nodes, where d is the number of input features and frac comes from {0.5, 1.5, 2.5}. The catch is that node 0 of that layer is the bias, so there are only int(frac * d) - 1 trainable hidden units. For example, abalone (d = 7) with frac 0.5 gives 3 nodes but only 2 real units.
+:Q_UNIT: proj3
+:END:
+
+* Project 3: backpropagation
+
+** (Backprop WARNING from lecture) Write full pseudocode for how your code trains the two-hidden-layer regression network with backpropagation. Show the deltas and the weight update explicitly.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: This is online (stochastic) gradient descent on squared error, run for a fixed 200 epochs, shuffling the training data each epoch. For each example: do the forward pass, compute the output delta r - y, then compute hidden deltas layer by layer going backward using the sigmoid slope z(1 - z), and only then update every weight by eta * delta(child) * value(parent). No momentum, no minibatches.
+:Q_STEPS: initialize every weight w ~ U(-0.01, 0.01) | for epoch = 1, ..., E   (E = 200): | . err = 0; shuffle the training set | . for each example (x^t, r^t): | . . FORWARD: z_0 = [1, x^t] | . . . for hidden layers k = 1, 2: for each non-bias h: z_kh = 1 / (1 + exp(-sum_j w_khj z_{k-1,j})) | . . . y = sum_l v_l z_2l   (linear output, v_0 multiplies the bias 1) | . . BACKWARD (deltas, output first): | . . . delta_out = r^t - y;  err += (r^t - y)^2 | . . . for each non-bias node l in hidden layer 2: delta_2l = z_2l (1 - z_2l) * delta_out * v_l | . . . for each non-bias node h in hidden layer 1: delta_1h = z_1h (1 - z_1h) * sum_l delta_2l * w_2lh | . . UPDATE (only after every delta is computed): | . . . v_l <- v_l + eta * delta_out * z_2l | . . . w_2lh <- w_2lh + eta * delta_2l * z_1h | . . . w_1hj <- w_1hj + eta * delta_1h * x_j^t   (x_0 = 1 gives the bias weights) | . record training MSE = err / N | return network
+:Q_EXPLAIN: In your code the same loop is written generically: reverse the layer list, set the output delta, then for each hidden node set blame = sum over its children of child.delta * weight and delta = blame * z(1 - z). The update is weight += learning_rate * node.delta * parent.value, written into both the parent's children dict and the child's parents dict.
+:Q_UNIT: proj3
+:END:
+
+** Write the backpropagation delta for an output unit (linear output, squared error) and for a hidden unit (logistic sigmoid), and the resulting weight update. Define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Output: \( \delta_i = r_i^t - y_i^t \). Hidden unit h in layer k: \( \delta_{kh} = z_{kh}(1 - z_{kh}) \sum_{l} \delta_{k+1,l}\, w_{k+1,lh} \). Update: \( \Delta w_{khj} = \eta\, \delta_{kh}\, z_{k-1,j} \), then \( w \leftarrow w + \Delta w \). Here r is the target, y the network output, z a node's sigmoid output, the sum runs over the units l in the next layer that h feeds (downstream(h)), w_{k+1,lh} is the weight from h to l, eta the learning rate, and z_{k-1,j} the j-th input to the unit (z_{k-1,0} = 1 for the bias).
+:Q_EXPLAIN: This is gradient descent on \( Err = \tfrac{1}{2}\sum_k (d_k - o_k)^2 \), i.e. \( \Delta w_{ji} = -\eta\, \partial Err / \partial w_{ji} \). The 1/2 cancels the 2 from the derivative, which is why the output delta is just the error.
+:Q_UNIT: proj3
+:END:
+
+** The derivative of the logistic sigmoid, written in terms of its own output z, is ____.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: z(1 - z)
+:Q_ACCEPT: z(1-z) | z*(1-z) | z * (1 - z) | o(1-o)
+:Q_EXPLAIN: Your code computes it as =node.get_value()*(1-node.get_value())=, reusing the forward-pass output instead of recomputing the sigmoid. Its maximum is 0.25, at z = 0.5.
+:Q_UNIT: proj3
+:END:
+
+** Your Project 3 =backpropagation= function updates the weights:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: after every single training example | after each minibatch of examples | once per epoch, from summed gradients | after each layer's deltas are computed
+:Q_ANSWER: after every single training example
+:Q_EXPLAIN: That is online (stochastic) gradient descent. The shuffled data is visited one row at a time, and the code has a comment marking where minibatching would go but never adds it. The lecture's multi-class pseudocode is the batch version: it sums the changes over all N examples and then updates once.
+:Q_UNIT: proj3
+:END:
+
+** Your Project 3 backpropagation used a momentum term.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: The spec left momentum optional and the code has none: the update is just weight += eta * delta * parent_value. Adding it means storing each edge's previous change and adding alpha times it: \( \Delta w^{(t)} = \eta\,\delta\,z + \alpha\,\Delta w^{(t-1)} \).
+:Q_UNIT: proj3
+:END:
+
+** Why must backprop compute every delta before it changes any weight? What would go wrong in your code if it updated a layer's weights as soon as that layer's deltas were known?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A hidden delta is the sum of downstream deltas times the outgoing weights. Those must be the weights that produced this forward pass. If the output weights v were updated first, delta_h would be computed through the new v, which is no longer the gradient of the error you measured. Your code computes all deltas in one backward sweep and then runs a separate update loop, so it is correct.
+:Q_UNIT: proj3
+:END:
+
+** (Potential test question from lecture) What do you get out of the hidden layers, and what must the hidden nodes have for them to be effective?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Hidden layers let the network learn a nonlinear re-representation of the inputs, so it can fit nonlinear functions. To do that the hidden nodes must use a nonlinear activation (sigmoid in your code). A network of all-linear nodes collapses to a single linear map, which is no more powerful than a perceptron/Adaline, i.e. your zero-hidden-layer linear network.
+:Q_UNIT: proj3
+:END:
+
+** Your two-hidden-layer network uses sigmoid hidden units and weights initialized in U(-0.01, 0.01). Explain why the first hidden layer learns slowly (vanishing gradient), and give two fixes.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each hidden delta is the sigmoid slope z(1 - z) <= 0.25 times the sum of downstream deltas times weights. Going back two layers multiplies by at most 0.25 twice, and also by weights of about 0.01, so delta_1h is many orders of magnitude smaller than the output error. Fixes: layerwise pretraining (your autoencoder), larger or scaled initial weights, tanh instead of the logistic function, a larger learning rate or momentum for the early layers, or more epochs.
+:Q_UNIT: proj3
+:END:
+
+** When your output delta is coded as =difference = target - output=, which loss and output pairing is it the exact negative gradient of?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: squared error with a linear output | cross-entropy with a linear output | squared error with a sigmoid output | hinge loss with a linear output
+:Q_ANSWER: squared error with a linear output
+:Q_EXPLAIN: With a linear output, dy/dnet = 1, so the delta is just r - y. A sigmoid output under squared error would need an extra factor y(1 - y). Softmax with cross-entropy also gives exactly r_i - y_i, which is why the classification version of your code would change only the output activation and the targets.
+:Q_UNIT: proj3
+:END:
+
+* Project 3: linear and logistic networks
+
+** Write pseudocode for your zero-hidden-layer linear regression network (=create_network(features, [], 1)=) trained by gradient descent on squared error.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The inputs feed straight into one linear output node, so the model is \( y = \sum_j w_j x_j \) with x_0 = 1. Training is the delta (LMS) rule applied online, one shuffled example at a time.
+:Q_STEPS: for j = 0, ..., d: w_j ~ U(-0.01, 0.01) | for epoch = 1, ..., 200: | . shuffle training set | . for each (x^t, r^t): | . . y = sum_{j=0..d} w_j x_j^t   (x_0^t = 1) | . . delta = r^t - y | . . for j = 0, ..., d: w_j <- w_j + eta * delta * x_j^t | return w
+:Q_EXPLAIN: This is ordinary least squares fit by gradient descent, which is what the spec says the linear network is equivalent to. In your code it is the same =backpropagation= function with an empty hidden-layer list, so the hidden-delta loop simply never runs.
+:Q_UNIT: proj3
+:END:
+
+** The spec asked for logistic regression with a softmax output and cross-entropy on the classification sets, but your runs only used regression data. Write the multi-class logistic regression training pseudocode from lecture, with the gradient shown.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: K output nodes, each a linear combination of the inputs, passed through softmax. Cross-entropy with one-hot targets gives the gradient (r_i - y_i) x_j. The lecture version accumulates over all N examples, then updates (batch).
+:Q_STEPS: for i = 1..K, j = 0..d: w_ij <- rand(-0.01, 0.01) | repeat: | . for i = 1..K, j = 0..d: dw_ij <- 0 | . for t = 1..N: | . . for i = 1..K: o_i <- sum_{j=0..d} w_ij x_j^t   (x_0^t = 1) | . . for i = 1..K: y_i <- exp(o_i) / sum_k exp(o_k) | . . for i = 1..K, j = 0..d: dw_ij <- dw_ij + (r_i^t - y_i) x_j^t   (r^t one-hot) | . for i = 1..K, j = 0..d: w_ij <- w_ij + eta * dw_ij | until convergence
+:Q_EXPLAIN: Your file has a =softmax()= that subtracts max(o) before exponentiating to avoid overflow. That is worth mentioning in the pseudocode, and it does not change the result. The classification datasets were preprocessed (one-hot) but never trained on, because =run_all= takes =datasets[3:]=.
+:Q_UNIT: proj3
+:END:
+
+** Write the softmax function and the cross-entropy loss, then give the gradient-descent weight update they produce. Define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( y_i = \frac{\exp(\mathbf{w}_i^\top \mathbf{x} + w_{i0})}{\sum_{j=1}^{K} \exp(\mathbf{w}_j^\top \mathbf{x} + w_{j0})} \); \( \ell = -\sum_t \sum_i r_i^t \log y_i^t \); \( \Delta \mathbf{w}_j = \eta \sum_t (r_j^t - y_j^t)\,\mathbf{x}^t \), \( \Delta w_{j0} = \eta \sum_t (r_j^t - y_j^t) \). y_i is the predicted probability of class i, K the number of classes, r_i^t the one-hot target (1 for the true class of example t), and eta the learning rate.
+:Q_EXPLAIN: The derivation uses \( \partial y_i / \partial a_j = y_i(\delta_{ij} - y_j) \). Since the target is one-hot, \( \sum_i r_i^t = 1 \), and everything collapses to "target minus prediction, times input".
+:Q_UNIT: proj3
+:END:
+
+** To make your Project 3 backprop network handle a classification set, what exactly would have to change in the code, and what can stay the same?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Change: one output node per class; one-hot targets instead of a single target value; softmax applied to the output net values after the forward pass; cross-entropy as the reported loss; prediction = argmax. Unchanged: the output delta stays r_i - y_i (softmax + cross-entropy gives the same form), so the hidden-delta and weight-update loops carry over exactly.
+:Q_UNIT: proj3
+:END:
+
+** With K = 2 classes, softmax reduces to ____.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: the logistic sigmoid
+:Q_ACCEPT: sigmoid | logistic | the sigmoid | logistic function | the logistic function
+:Q_EXPLAIN: So binary logistic regression is the two-class case of the softmax network.
+:Q_UNIT: proj3
+:END:
+
+* Project 3: autoencoder
+
+** Write pseudocode for your autoencoder pipeline: pretrain the autoencoder, remove the decoder, attach the prediction layers, and train. Show the deltas in both phases and say what is frozen.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Phase 1 trains input -> sigmoid encoder -> linear decoder to reproduce x, using squared reconstruction error. Phase 2 discards the decoder, connects the encoder to a new sigmoid hidden layer and a linear output, randomly initializes only the new edges, and trains the whole network on the real target. Nothing is frozen: the encoder weights are fine-tuned.
+:Q_STEPS: d = number of features; m = int(ae_frac * d) encoder nodes incl. bias (if m == 1, set m = 2); require m - 1 < d | build input(1 + d) -> encoder(m, sigmoid) -> decoder(d, linear); weights ~ U(-0.01, 0.01) | PHASE 1 (autoencoder), for epoch = 1..200, over shuffled x^t: | . z_h = sigmoid(sum_j w_hj x_j^t) for non-bias h;  z_0 = 1 | . xhat_i = sum_h v_ih z_h   for i = 1..d | . delta_i = x_i^t - xhat_i;  recon_err += delta_i^2 | . delta_h = z_h (1 - z_h) * sum_i delta_i v_ih | . v_ih <- v_ih + eta * delta_i * z_h;   w_hj <- w_hj + eta * delta_h * x_j^t | SWAP: pop the decoder layer; clear the encoder nodes' outgoing edges | . append hidden layer 2 (int(h2_frac * d) nodes incl. bias, sigmoid) and 1 linear output node | . randomize only edges that do not exist yet: encoder weights W are kept | PHASE 2 (fine-tune), for epoch = 1..200, over shuffled (x^t, r^t): | . ordinary backprop through input -> encoder -> hidden 2 -> output | . delta_out = r^t - y;  delta_2l = z_2l(1 - z_2l) delta_out u_l;  delta_h = z_h(1 - z_h) sum_l delta_2l w_2lh | . update u, w_2, and W (encoder is NOT frozen) | evaluate test MSE with a forward pass
+:Q_EXPLAIN: The spec allowed either locking the encoder or fine-tuning the whole network, as long as the report explained the choice. Your =ae_backpropagation= fine-tunes, because the phase-2 update loop covers every layer.
+:Q_UNIT: proj3
+:END:
+
+** Write the autoencoder's reconstruction loss and state the condition for it to be under-complete. Why is that condition needed?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \min \mathcal{L}(\mathbf{x}, \hat{\mathbf{x}}) = \lVert \mathbf{x} - g(f(\mathbf{x})) \rVert^2 = \sum_i (x_i - \hat{x}_i)^2 \), where f is the encoder (hidden layer, y = f(x)) and g the decoder (output layer, with as many nodes as inputs). It is under-complete when the encoding layer has strictly fewer nodes than the input. Otherwise the network can learn the identity function and reconstruct perfectly without extracting any useful features.
+:Q_UNIT: proj3
+:END:
+
+** After the decoder is removed and the prediction layers are attached, your =ae_backpropagation=:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: keeps the pretrained encoder weights and fine-tunes them with everything else | locks the encoder weights and trains only the new layers | re-randomizes the encoder weights before training | trains only the output layer's weights
+:Q_ANSWER: keeps the pretrained encoder weights and fine-tunes them with everything else
+:Q_EXPLAIN: =randomize_weights= only fills edges that do not exist yet, so the input-to-encoder weights survive the swap. Phase 2's update loop then walks every layer, including those weights.
+:Q_UNIT: proj3
+:END:
+
+** Freezing versus fine-tuning the encoder after pretraining: give one advantage of each, and justify the choice your code made.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Freezing keeps the unsupervised features intact, has fewer parameters to fit (less overfitting on small data such as machine, with 209 rows), and is cheaper. Fine-tuning lets the encoder adapt toward features that predict the target, not just reconstruct x, and usually gives lower error. Your code fine-tunes; with a single shallow encoder there is little risk of wrecking the features, and the target-relevant signal is worth more.
+:Q_UNIT: proj3
+:END:
+
+** (From lecture) Why does layerwise pretraining, such as your autoencoder phase, help with training deeper networks?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each layer is trained on its own, so its gradient never has to survive the trip back through the whole stack: no vanishing gradient during pretraining. The pretrained weights then start the full network in a useful region (features that already capture structure in x) rather than at tiny random weights, so fine-tuning backprop has much less work to do in the early layers.
+:Q_UNIT: proj3
+:END:
+
+** An autoencoder whose hidden layer has fewer nodes than its input layer is called ____.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: under-complete
+:Q_ACCEPT: undercomplete | an under-complete autoencoder | under complete
+:Q_EXPLAIN: Your code returns early if int(ae_frac * d) equals d, and it uses fractions 0.3, 0.5 and 0.8. Because the bias node is counted in that size, the real bottleneck is one unit smaller still.
+:Q_UNIT: proj3
+:END:
+
+** An under-complete autoencoder with a linear decoder learns the same subspace as PCA.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: From the Lecture 9 notes. With nonlinear encoders and decoders it is closer to kernel PCA. Your encoder is sigmoid and your decoder is linear.
+:Q_UNIT: proj3
+:END:
+
+** Which encoding-layer size fractions (of the number of input features) did your Project 3 autoencoder runs sweep?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: 0.3, 0.5 and 0.8 | 0.5, 1.5 and 2.5 | 0.25, 0.5 and 0.75 | 0.1, 0.5 and 0.9
+:Q_ANSWER: 0.3, 0.5 and 0.8
+:Q_EXPLAIN: 0.5, 1.5 and 2.5 are the hidden-layer fractions used for the ordinary hidden layers (and for the second hidden layer of the autoencoder network). Encoder fractions had to be below 1 to keep the encoder under-complete.
+:Q_UNIT: proj3
+:END:
+
+* Project 3: data and experiment
+
+** Write pseudocode for your Project 3 experiment loop, from preprocessing through recording results.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The regression sets are preprocessed and min-max normalized, then split by 5x2 cross-validation. On every fold, each network configuration is trained for 200 epochs on one half and scored on the other half by MSE. The per-epoch training MSE is logged too, for convergence plots.
+:Q_STEPS: preprocess: abalone (drop sex), fires (month/day to sin/cos, target log(area + 1)), machine (drop vendor, model, ERP) | min-max normalize each whole dataset, target included: x' = (x - min) / (max - min) | for each dataset: | . folds = []; repeat 5 times: shuffle, split into halves A, B; folds += (A, B), (B, A) | . for eta in learning-rate grid (0.01; other runs 0.05, 0.1): | . . for each (train, test) in folds: | . . . linear net (no hidden layer): backprop 200 epochs on train; MSE on test | . . . for h1 in {0.5, 1.5, 2.5}: for h2 in {0.5, 1.5, 2.5}: | . . . . net = [int(h1 d), int(h2 d)] hidden nodes; backprop 200 epochs; MSE on test | . . . (autoencoder file: for ae_frac in {0.3, 0.5, 0.8}, for h2: pretrain + fine-tune, MSE on test) | . . . write epoch, training MSE, test MSE, seconds to CSV | compare configurations by test MSE (ANOVA in analysis.py)
+:Q_UNIT: proj3
+:END:
+
+** For Project 3 your nominal features (car attributes, congressional votes) were converted with ____ encoding.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: one-hot
+:Q_ACCEPT: one hot | onehot | dummy | get_dummies
+:Q_EXPLAIN: =pd.get_dummies=. For the votes, '?' was first replaced with 'a' (abstain), which then became its own one-hot category. Breast-cancer rows with '?' were dropped instead.
+:Q_UNIT: proj3
+:END:
+
+** Your Project 3 runs trained and evaluated networks on the classification datasets as well as the regression ones.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: =run_all= keeps only =datasets[3:]= (abalone, fires, machine). The classification sets were preprocessed and saved but never used, so softmax and cross-entropy exist only in the lecture version you must be able to write.
+:Q_UNIT: proj3
+:END:
+
+** For the forest fires day and month features, your code used:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: sine and cosine of the cyclic position | one-hot encoding | integer codes 1 to 12 and 0 to 6 | dropping both columns
+:Q_ANSWER: sine and cosine of the cyclic position
+:Q_EXPLAIN: For example, month_sin = sin(2 pi m / 12). December and January then end up close together, which integer codes would not give, and the encoding adds 4 columns rather than 19. The burned-area target was log(area + 1) transformed because it is heavily skewed toward 0.
+:Q_UNIT: proj3
+:END:
+
+* Project 4: networks as vectors and fitness
+
+** Write pseudocode for =get_weight_vector(network)= and =set_weight_vector(network, vector)=, which flatten a network into one chromosome/particle and back.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Walk the layers in order (skipping the output layer), walk each layer's nodes in order, and for each node append its outgoing weights sorted by child label. Setting walks the same order and writes each value into both copies of the edge.
+:Q_STEPS: get_weight_vector(network): | . vec = [] | . for each layer except the output layer, in order: | . . for each node in the layer (bias first): | . . . for child in sorted(node.children, key = child.label): vec.append(node.children[child]) | . return vec | set_weight_vector(network, vec): | . if len(get_weight_vector(network)) != len(vec): create every edge with weight 0 (randomize_weights(network, 0, 0)) | . i = 0 | . for each layer, for each node, for child in sorted(node.children, key = label): | . . node.children[child] = vec[i];  child.parents[node] = vec[i];  i += 1 | . return network
+:Q_EXPLAIN: The vector length is the total number of edges, bias edges included. For example, (d + 1)(H1 - 1) + H1(H2 - 1) + H2 for your layer sizes, where H counts the bias node.
+:Q_UNIT: proj4
+:END:
+
+** Why must the flatten order in =get_weight_vector= be identical for every individual and be exactly inverted by =set_weight_vector=?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Crossover, DE difference vectors and PSO velocities all combine genes position by position. Gene i must mean the same edge in every individual, or crossover would mix unrelated weights and (x2 - x3) would subtract apples from oranges. Sorting children by label makes the order deterministic. (Labels sort as strings, so "10" comes before "2", but the order is the same in both directions, which is all that matters.)
+:Q_UNIT: proj4
+:END:
+
+** In your Project 4 GA, DE and PSO, the fitness of an individual is:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: its mean squared error on the training fold, minimized | its mean squared error on the test fold, minimized | the reciprocal of its training error, maximized | its classification accuracy on the training fold, maximized
+:Q_ANSWER: its mean squared error on the training fold, minimized
+:Q_EXPLAIN: =calculate_mse(network, train_ds)= does a full forward pass over every training row. So one fitness evaluation costs as much as one epoch of forward passes, and each generation costs population_size times that. The test fold is touched only once, at the end.
+:Q_UNIT: proj4
+:END:
+
+** Your population-based methods initialize each individual's weights uniformly in ____, unlike the U(-0.01, 0.01) used for backprop.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: [-1, 1]
+:Q_ACCEPT: -1 to 1 | (-1, 1) | -1, 1 | U(-1,1) | plus or minus 1
+:Q_EXPLAIN: Population methods get their search spread from the initial diversity (and, for DE, from differences between members). Starting everyone in a tiny ball around 0 would make DE steps and PSO pulls tiny and leave the GA nothing to recombine.
+:Q_UNIT: proj4
+:END:
+
+* Project 4: genetic algorithm
+
+** Write full pseudocode for your real-valued GA that trains the network weights. Include selection, crossover, mutation and replacement.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Population of 10 weight vectors. Each generation keeps the best half by training MSE (truncation selection with elitism), then refills the population with children. Each child comes from two distinct random survivors by uniform crossover, then per-gene mutation adds uniform noise. The best network ever seen is scored on the test fold.
+:Q_STEPS: for i = 1..N (N = 10): w_i ~ U(-1, 1) per gene; f_i = MSE(decode(w_i), train); track best | for gen = 0..G (G = 50): | . sort population by f ascending (lower MSE is fitter) | . survivors = first int(0.5 * N) individuals | . population' = survivors | . while size(population') < N: | . . p1, p2 = two different individuals drawn uniformly from survivors | . . for each gene j: c_j = p1_j if rand() < 0.5 else p2_j   (uniform crossover) | . . for each gene j: if rand() < p_m: c_j = c_j + U(-a, a)   (mutation, p_m in {0.05, 0.1}, a in {0.05, 0.1}) | . . f_c = MSE(decode(c), train); if f_c < best: best = c | . . add (c, f_c) to population' | . population = population' | return best; report MSE(best, test)
+:Q_UNIT: proj4
+:END:
+
+** How does your GA's selection differ from the lecture's fitness proportionate, tournament and rank selection, and where does it sit on selection pressure?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Yours is truncation selection: sort by MSE, discard the worst 50%, then pick parents uniformly from the survivors. The lecture methods are probabilistic: roulette in proportion to fitness, best of k random individuals, or probability by rank. Truncation is high pressure, because the bottom half never reproduces at all. Roulette would also need MSE turned into a maximized fitness (such as 1/MSE) before use.
+:Q_UNIT: proj4
+:END:
+
+** Your GA's selection keeps the top fraction of the population (elitist_threshold = 0.5) and breeds only from those. Compared with fitness proportionate selection, this scheme has:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: higher selection pressure, since the worst half can never be a parent | lower selection pressure, since parents are chosen uniformly | the same selection pressure, since both use fitness | no selection pressure, since survivors are copied unchanged
+:Q_ANSWER: higher selection pressure, since the worst half can never be a parent
+:Q_EXPLAIN: Under roulette every individual keeps a nonzero chance, in proportion to its fitness. The lecture's tournament rule shows the same idea: a larger k means more pressure. High pressure speeds convergence but risks premature convergence, which is worse in your GA because mutation is not actually happening.
+:Q_UNIT: proj4
+:END:
+
+** Which replacement scheme from lecture does your GA use when it forms the next generation from the survivors plus their children?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: elitism | generational | steady-state | endogenous
+:Q_ANSWER: elitism
+:Q_EXPLAIN: The best half is carried over unchanged, so the best MSE can never get worse from one generation to the next. Generational would replace everyone with children. Steady-state replaces only a couple of individuals per step.
+:Q_UNIT: proj4
+:END:
+
+** Write the lecture's real-valued mutation and uniform crossover, then say how your GA's mutation differs.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Mutation: with probability p_m per gene, \( x_i' = x_i + \mathcal{N}(0, \sigma_i) \). Uniform crossover: each gene is copied independently from parent 1 or parent 2 (your code: from p1 if rand() < 0.5). Your mutation adds \( U(-a, a) \) noise with a = 0.05 or 0.1 instead of Gaussian noise, so steps are bounded and never large.
+:Q_UNIT: proj4
+:END:
+
+** Your GA's elitist_threshold controls the share of the population kept as parents. What happens if it is set very small (e.g. 0.1), and what if it is set close to 1?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Very small: only one or two parents breed, so diversity collapses almost immediately. Close to 1: almost no selection pressure, so the GA is close to random recombination and converges slowly. 0.5 is a middle ground.
+:Q_UNIT: proj4
+:END:
+
+* Project 4: differential evolution
+
+** Write full pseudocode for differential evolution (DE/rand/1/bin) training the network weights, showing the donor vector, binomial crossover and selection.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For every parent, build a donor from three other distinct random members as x1 + beta (x2 - x3), mix it with the parent gene by gene, and keep the offspring only if its training MSE is no worse than the parent's. Repeat for G generations and return the best.
+:Q_STEPS: for i = 1..N (N = 10): x_i ~ U(-1, 1) per gene; f_i = MSE(decode(x_i), train) | for t = 1..G: | . for each parent x_i in the population: | . . pick x1, x2, x3 at random: all distinct, and none equal to x_i | . . v = x1 + beta * (x2 - x3)   (donor, beta in [0, 2]) | . . for each gene j: u_j = x_ij if rand(0,1) <= alpha else v_j   (lecture convention) | . . f_u = MSE(decode(u), train) | . . if f_u <= f_i: x_i = u; f_i = f_u   (greedy, parent vs its own offspring) | return the x_i with the lowest f_i; report MSE on test
+:Q_EXPLAIN: In the standard Storn-Price form, CR is the probability of taking the donor gene, and one random index j_rand always takes the donor so that u differs from x. Your code and the lecture slide both use alpha as the probability of keeping the parent gene, with no j_rand. Say which convention you are using on the exam.
+:Q_UNIT: proj4
+:END:
+
+** Write the DE donor (mutant) vector and the binomial crossover rule. Define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \mathbf{v} = \mathbf{x}^1 + \beta(\mathbf{x}^2 - \mathbf{x}^3) \), and \( u_j = x_j \) if \( \operatorname{rand}(0,1) \le \alpha \), otherwise \( u_j = v_j \). x^1, x^2, x^3 are distinct population members (distinct from the parent x), beta in [0, 2] is the scale factor, v is the donor, alpha is the crossover probability, and u is the offspring that competes with x.
+:Q_EXPLAIN: Standard form with CR: \( u_j = v_j \) if \( \operatorname{rand} \le CR \) or \( j = j_{rand} \), else \( x_j \).
+:Q_UNIT: proj4
+:END:
+
+** In the DE/x/y/z naming, your DE (random base vector, one difference vector, binomial crossover) is:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: DE/rand/1/bin | DE/best/1/bin | DE/rand/2/bin | DE/current-to-best/1/bin
+:Q_ANSWER: DE/rand/1/bin
+:Q_EXPLAIN: x = how the base vector is chosen (random), y = number of difference vectors (1), z = crossover (binomial). DE/best/1 would use the best member as x^1, which converges faster but explores less.
+:Q_UNIT: proj4
+:END:
+
+** What does the DE scale factor beta control, and what goes wrong if it is too small or too large? You swept 0.5, 1, 1.5 and 2.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Beta scales the difference vector, so it sets the step length of the donor. Too small: donors sit very close to x^1, the population contracts quickly, and it can converge prematurely. Too large (1.5 to 2): donors overshoot past good regions and fewer offspring beat their parents, so progress is erratic. Your best settings were beta 0.5 to 1.5 with alpha = 0.75.
+:Q_UNIT: proj4
+:END:
+
+** In your DE (and on the lecture slide) alpha is the probability of keeping the parent's gene. What happens as alpha approaches 1, and what does a guaranteed j_rand index fix?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: As alpha approaches 1, offspring copy almost every gene from the parent, so moves are small and axis-aligned, and many offspring are exact copies of the parent: a full training-set evaluation wasted. j_rand forces at least one gene to come from the donor, so the offspring always differs from the parent. In the standard convention, high CR means more donor genes, which suits correlated (non-separable) problems such as network weights.
+:Q_UNIT: proj4
+:END:
+
+** In DE, each offspring competes for survival only against its own parent.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: That one-to-one greedy replacement is DE's selection step. Your code does it with =if child_mse < parent_mse: population[pop_index] = (crossovered, child_mse)=.
+:Q_UNIT: proj4
+:END:
+
+** Why is DE's step size said to adapt itself as the run goes on?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Steps are built from differences between current members (x2 - x3). Early on the population is spread out, so differences and steps are large (exploration). As it converges, the members get close together, so differences and steps shrink automatically (exploitation), with no schedule needed.
+:Q_UNIT: proj4
+:END:
+
+* Project 4: particle swarm optimization
+
+** Write full pseudocode for your PSO that trains the network weights, including initialization, velocity update, clamping, position update and the pbest/gbest updates.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: gbest (star) PSO with 10 particles, inertia weight, separate random draws per dimension, and per-dimension velocity clamping to plus or minus v_max. Each particle's personal best and the swarm best are updated right after it moves (asynchronously). The swarm best is decoded and scored on the test fold.
+:Q_STEPS: for each particle i = 1..N (N = 10): | . x_i ~ U(-1, 1) per gene;  v_i ~ U(-v_max, v_max) per gene | . f_i = MSE(decode(x_i), train);  pbest_i = (x_i, f_i);  if f_i < f_gbest: gbest = x_i | for iter = 0..T (T = 50): | . for each particle i: | . . for each dimension j: | . . . r1, r2 ~ U(0, 1) | . . . v_ij = w * v_ij + c1 * r1 * (pbest_ij - x_ij) + c2 * r2 * (gbest_j - x_ij) | . . . if v_ij > v_max: v_ij = v_max;  if v_ij < -v_max: v_ij = -v_max | . . x_i = x_i + v_i   (no bound on position) | . . f = MSE(decode(x_i), train) | . . if f < f(pbest_i): pbest_i = (x_i, f) | . . if f < f_gbest: gbest = x_i;  f_gbest = f   (asynchronous update) | return gbest; report MSE(decode(gbest), test)
+:Q_EXPLAIN: The tuned grid was w in {0.25, 0.75}, c1 (cur) in {1, 3}, c2 (sur) in {1, 3}, v_max in {0.25, 0.5}. main_pso1 ran w = 0.25 and main_pso2 ran w = 0.75.
+:Q_UNIT: proj4
+:END:
+
+** Write the PSO velocity and position updates. Define every symbol and name each term.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \mathbf{v}(\mathbf{x}_t) = \omega\,\mathbf{v}(\mathbf{x}_{t-1}) + c_1 r_1 (\mathbf{pbest}(\mathbf{x}_{t-1}) - \mathbf{x}_{t-1}) + c_2 r_2 (\mathbf{gbest} - \mathbf{x}_{t-1}) \) and \( \mathbf{x}_t = \mathbf{x}_{t-1} + \mathbf{v}(\mathbf{x}_t) \). omega is the inertia weight (inertia term); c1 the cognitive acceleration constant pulling toward the particle's own best (your cur); c2 the social constant pulling toward the swarm best (your sur); r1, r2 ~ U(0,1) are redrawn each update, per dimension.
+:Q_UNIT: proj4
+:END:
+
+** Which PSO neighborhood topology does your implementation use?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: star (gbest), where every particle sees the swarm's best | ring (lbest), where each particle sees its two neighbors | von Neumann grid neighborhoods | wheel, with one focal particle
+:Q_ANSWER: star (gbest), where every particle sees the swarm's best
+:Q_EXPLAIN: There is one =swarm_best_vector= shared by everyone. Lecture notes that gbest is the most used topology but is regarded as the worst by its creators: information spreads instantly, so the swarm can collapse onto a local optimum. A ring would keep it exploring longer.
+:Q_UNIT: proj4
+:END:
+
+** What does the inertia weight do, and what happens when it is too high or too low? You tried 0.25 and 0.75.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It scales how much of the previous velocity carries over, trading exploration (large omega) against exploitation (small omega). With omega >= 1, velocities grow and the swarm diverges (your clamp hides that by pinning speeds at v_max). With omega near 0, particles lose momentum and just jump toward pbest and gbest, converging fast, possibly prematurely. Lecture recommends starting large and decreasing over the run; yours was constant.
+:Q_UNIT: proj4
+:END:
+
+** How does your velocity clamp compare with the lecture definition, and why is a clamp needed at all?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Lecture: if the velocity magnitude is at least v_max, set it to v_max. Yours clamps each dimension separately to [-v_max, v_max] and keeps the sign, which is the practical form. Basic PSO velocities tend to blow up, sending particles far outside the useful weight range. The clamp limits velocity but not position, and your code does not bound the weights either.
+:Q_UNIT: proj4
+:END:
+
+** Write the PSO constriction coefficient and state when it guarantees convergence. What does it replace?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \mathbf{v} \leftarrow \chi[\mathbf{v} + \phi_1(\mathbf{pbest} - \mathbf{x}) + \phi_2(\mathbf{nbest} - \mathbf{x})] \), with \( \chi = \frac{2\kappa}{\lvert 2 - \phi - \sqrt{\phi(\phi - 4)} \rvert} \), \( \phi = \phi_1 + \phi_2 \), \( \phi_1 = c_1 r_1 \), \( \phi_2 = c_2 r_2 \). It converges to a stable point when phi >= 4 and kappa in [0, 1] (e.g. c1 = c2 = 2.05 gives chi of about 0.7298). It removes the need for velocity clamping and plays the role of an inertia weight.
+:Q_UNIT: proj4
+:END:
+
+** In one of your PSO settings, c1 = 1 and c2 = 3. What behavior does that favor?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: fast convergence toward the swarm best, risking premature convergence | independent exploration around each particle's own best | divergence of the swarm, since velocities grow without bound | slower convergence with more diverse particles
+:Q_ANSWER: fast convergence toward the swarm best, risking premature convergence
+:Q_EXPLAIN: c2 is the social pull. Making it larger than c1 means particles chase gbest more than their own memories, so the swarm clusters quickly. Divergence is controlled by omega and v_max, not by the ratio of c1 to c2. Your best abalone and fires settings both had c1 = 1, c2 = 3.
+:Q_UNIT: proj4
+:END:
+
+** In standard PSO (and in your code), the random numbers r1 and r2 are drawn fresh from U(0, 1) for every particle, every iteration and every ____.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: dimension
+:Q_ACCEPT: weight | gene | component | coordinate | dimension of the vector
+:Q_EXPLAIN: In your code, =r1 = random.random()= and =r2 = random.random()= sit inside the loop over weights. A single scalar r per particle would move it only along fixed directions.
+:Q_UNIT: proj4
+:END:
+
+** Your PSO waits until every particle has moved before it updates gbest.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: gbest is updated immediately after each particle is evaluated (asynchronous), so later particles in the same iteration are already pulled toward the new best. A synchronous version would collect the best only after the whole swarm moved.
+:Q_UNIT: proj4
+:END:
+
+* Project 4: backprop baseline and experiment
+
+** Describe how you tuned the population-based hyperparameters, and why tuning should use data separate from the test folds.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Full grid search with itertools.product. GA: crossover {0.3, 0.5, 0.7} x mutation rate {0.05, 0.1} x interval {0.05, 0.1}. DE: alpha {0.25, 0.5, 0.75} x beta {0.5, 1, 1.5, 2}. PSO: omega x c1 x c2 x v_max, each with 2 values. Every configuration ran the 10 folds and reported test MSE. In general, choosing a winner by test MSE tunes on the test data and biases the reported score optimistically; the Project 2 procedure holds out a separate tuning split (or uses an inner split of the training half) to choose hyperparameters, then reports test error once.
+:Q_UNIT: proj4
+:END:
+
+** Give a testable hypothesis comparing convergence rate and final error for backprop versus GA, DE and PSO on your networks, and explain the reasoning behind it.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For example: backprop reaches a given training MSE in fewer full passes over the data than any population method, and PSO and DE match or beat the GA on final error. Reasoning: backprop gets an exact gradient direction from every example. The population methods are derivative-free and spend population_size full-data evaluations per generation just to rank candidates, but they search globally and do not stall on vanishing gradients. The GA's discrete recombination (and, in your code, its missing mutation) gives it the least fine-grained control over real-valued weights.
+:Q_UNIT: proj4
+:END:
+
+** Your Project 4 networks reused the best Project 3 architectures. Which hidden-layer fractions (of the number of features) did =get_best_networks= use for abalone?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: 0.5 and 2.5 | 1.5 and 1.5 | 2.5 and 2.5 | 0.5 and 0.5
+:Q_ANSWER: 0.5 and 2.5
+:Q_EXPLAIN: Fires used 1.5 and 1.5, and machine used 2.5 and 2.5. The comment records the Project 3 best learning rates too (0.1, 0.05, 0.1), but the population methods had no learning rate, and the backprop baseline swept 0.01 to 0.2.
+:Q_UNIT: proj4
+:END:
+
+** Your GA, DE and PSO all ran with a population size of ____.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: 10
+:Q_ACCEPT: ten
+:Q_EXPLAIN: Small populations keep each generation cheap (each member costs a full pass over the training fold) but give little diversity, so mutation and the DE difference vectors have less material to work with.
+:Q_UNIT: proj4
+:END:

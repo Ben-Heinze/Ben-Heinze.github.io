@@ -215,8 +215,80 @@
             ]
           },
           {
-            "label": "final",
-            "href": "/ai/ml/final/index.html"
+            "label": "Final",
+            "href": "/ai/ml/final/index.html",
+            "children": [
+              {
+                "label": "Question Bank",
+                "href": "/ai/ml/final/question-bank/index.html",
+                "children": [
+                  {
+                    "label": "Inductive Bias and Linear Models",
+                    "href": "/ai/ml/final/question-bank/linear-models/index.html"
+                  },
+                  {
+                    "label": "Multilayer Networks and Backpropagation",
+                    "href": "/ai/ml/final/question-bank/neural-networks/index.html"
+                  },
+                  {
+                    "label": "Deep Learning and Unsupervised Networks",
+                    "href": "/ai/ml/final/question-bank/deep-learning/index.html"
+                  },
+                  {
+                    "label": "Evolutionary Algorithms",
+                    "href": "/ai/ml/final/question-bank/evolutionary/index.html"
+                  },
+                  {
+                    "label": "Swarm Algorithms",
+                    "href": "/ai/ml/final/question-bank/swarm/index.html"
+                  },
+                  {
+                    "label": "Advanced Topics",
+                    "href": "/ai/ml/final/question-bank/advanced-topics/index.html"
+                  },
+                  {
+                    "label": "Projects",
+                    "href": "/ai/ml/final/question-bank/projects/index.html"
+                  }
+                ]
+              },
+              {
+                "label": "Practice Test",
+                "href": "/ai/ml/final/practice-test/index.html"
+              },
+              {
+                "label": "Inductive Bias and Linear Models",
+                "href": "/ai/ml/final/linear-models/index.html"
+              },
+              {
+                "label": "Multilayer Networks and Backpropagation",
+                "href": "/ai/ml/final/neural-networks/index.html"
+              },
+              {
+                "label": "Deep Learning and Unsupervised Networks",
+                "href": "/ai/ml/final/deep-learning/index.html"
+              },
+              {
+                "label": "Evolutionary Algorithms",
+                "href": "/ai/ml/final/evolutionary/index.html"
+              },
+              {
+                "label": "Swarm Algorithms",
+                "href": "/ai/ml/final/swarm/index.html"
+              },
+              {
+                "label": "Advanced Topics",
+                "href": "/ai/ml/final/advanced-topics/index.html"
+              },
+              {
+                "label": "Project Walkthroughs",
+                "href": "/ai/ml/final/project-walkthroughs/index.html"
+              },
+              {
+                "label": "Equations from Memory",
+                "href": "/ai/ml/final/equations/index.html"
+              }
+            ]
           }
         ]
       }

@@ -1,0 +1,520 @@
+#+TITLE: Advanced Topics
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final
+#+STARTUP: noindent
+#+QUIZ: t
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Neuro-evolution and NEAT, competitive and cooperative co-evolution, niching and
+speciation (fitness sharing, {{{hl(red,crowding)}}}, deterministic crowding, the island
+model), problem decomposition (Royal Roads, differential grouping, the Factored
+Evolutionary Algorithm), and Bayesian networks with abductive inference. Units =adv=
+(concepts and pseudocode) and =adveq= (equations to write from memory, plus the
+calculation drills). Sourced from the Week 14 notes in
+[[file:../../../lectures/13-advanced-topics/index.org][13 Advanced Topics]]. The professor
+said these questions will be conceptual and flagged a possible short answer on
+crowding, so the crowding questions come first in their section. In the pseudocode
+answers, leading dots mark indentation depth.
+
+* Neuro-Evolution and NEAT
+
+** What are the two ways evolution can be applied to a neural network, and what does the genome encode in each?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: (1) Evolve the weights of a fixed topology: the genome is a direct encoding of the weights, optimized against a loss/fitness function. (2) Evolve the structure/topology too: the network is encoded as a graph, mutation inserts or deletes nodes and edges, and crossover is nodewise (weights carried with nodes) or layerwise.
+:Q_UNIT: adv
+:END:
+
+** Explain the competing conventions problem and why it breaks crossover for neural networks.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The hidden nodes can be listed in any order without changing what the network computes, so one network has many genomes (3 hidden nodes gives 3! = 6). If two parents use different orderings, position-by-position crossover lines up unrelated nodes, so the child duplicates some hidden units and loses others and is usually much worse than both parents.
+:Q_UNIT: adv
+:END:
+
+** How do NEAT's innovation numbers solve the competing conventions problem?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Every new link or neuron is checked against a global innovation database, so the same structural change gets the same innovation number wherever it arises. Crossover arranges genes by innovation number, which lines up genes by historical origin instead of by position, so matching genes really are the same gene in both parents.
+:Q_UNIT: adv
+:END:
+
+** A network has three hidden nodes. How many equivalent genomes encode it under the competing conventions problem?
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: 6
+:Q_ACCEPT: 3! | six | 3! = 6
+:Q_EXPLAIN: Each ordering of the hidden nodes A, B, C is a different genome for the same function: 3! = 6.
+:Q_UNIT: adv
+:END:
+
+** In NEAT crossover, which parent contributes the disjoint and excess genes?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the fittest parent | either parent, chosen at random per gene | both parents, always | neither parent; they are dropped
+:Q_ANSWER: the fittest parent
+:Q_EXPLAIN: Matching genes (same innovation number) are inherited randomly from either parent; disjoint and excess genes come from the fitter parent.
+:Q_UNIT: adv
+:END:
+
+** In NEAT, what are the genes past the end of the shorter parent's genome called?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: excess genes | disjoint genes | matching genes | disabled genes
+:Q_ANSWER: excess genes
+:Q_EXPLAIN: Non-matching genes in the middle of the genome are disjoint; non-matching genes at the end are excess.
+:Q_UNIT: adv
+:END:
+
+** Which of NEAT's four mutations is NOT an innovation?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: alter activation response | add a link gene | add a neuron gene | add a recurrent link
+:Q_ANSWER: alter activation response
+:Q_EXPLAIN: Only adding a link gene or a neuron gene is an innovation (it changes structure and gets an innovation number). Perturbing weights and altering the activation response change parameters only. A recurrent link is just one kind of added link.
+:Q_UNIT: adv
+:END:
+
+** Describe NEAT's add-neuron mutation and the implication of how it sets the new weights.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A link is chosen and disabled, and a new neuron is joined by two new links: one with the weight of the disabled link and the other with weight 1. The new structure starts out computing roughly what the old link did, so the mutation does not immediately wreck the network. Its known problem is the chaining effect (new neurons keep getting inserted on new links, building long chains).
+:Q_UNIT: adv
+:END:
+
+** Why does NEAT need speciation, and how does it decide species membership?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A new topology usually performs poorly at first (its weights are untuned), so in open competition it would very likely die out. NEAT separates the population into species by compatibility distance (excess genes, disjoint genes and average weight difference of matching genes), and individuals only compete within their species, which protects innovation and prevents premature extinction.
+:Q_UNIT: adv
+:END:
+
+** In NEAT, an individual competes with the entire population for the right to reproduce.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: Similar individuals only compete among themselves (within their species), and fitness is shared within the species.
+:Q_UNIT: adv
+:END:
+
+** Why does NEAT divide each individual's fitness by its species size, and when is a species killed off?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Fitness sharing stops one large species from taking over the population: a big species' members each get less, so small species (new topologies) survive. A species is killed off if it shows no improvement over a set number of generations, unless it contains the fittest individual.
+:Q_UNIT: adv
+:END:
+
+* Co-Evolution
+
+** What is competitive co-evolution, and how does fitness evaluation differ from a standard EA?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Two or more populations evolve so that the progress of one affects the progress of the other(s); being competitive, the influence tends to be negative (they are opponents in a multi-population game, e.g., predator-prey, host-parasite). Fitness is relative: an individual is scored against individuals of the other population (e.g., the top five over the past five generations), not against a fixed function.
+:Q_UNIT: adv
+:END:
+
+** Give three advantages of competitive co-evolution.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Any three: increased adaptivity through an evolutionary arms race; more complex solutions emerge as each population tries to defeat the other; a potential solution to the bootstrap problem; the human-designed fitness function matters less; stagnation is prevented by a continuously changing fitness landscape.
+:Q_UNIT: adv
+:END:
+
+** In competitive co-evolution, which complication is the Red Queen effect, where performance becomes a moving target and progress is hard to assess?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: dynamic fitness landscape | strategy recycling | mediocre stable states | the bootstrap problem
+:Q_ANSWER: dynamic fitness landscape
+:Q_EXPLAIN: Strategy recycling is rediscovering the same solutions (population cycling); mediocre stable states are a loss of improvement from a lack of pressure to keep the arms race going.
+:Q_UNIT: adv
+:END:
+
+** In cooperative co-evolution, the influence between populations tends to be negative.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: That describes competitive co-evolution. In cooperative co-evolution the populations evolve interacting, coadapted subcomponents of one solution, so they help each other.
+:Q_UNIT: adv
+:END:
+
+* Niching and Speciation
+
+** Explain crowding and how it compares to fitness sharing.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Crowding inserts new individuals into the population by replacing similar individuals, which keeps individuals near the desired peaks (equivalently, reduces stochastic replacement error, the random loss of a niche's members). Compared to sharing, it spreads individuals among the most prominent peaks but does not allocate them in proportion to peak fitness; the number around a peak is set by the size of that peak's basin of attraction under crossover. Sharing changes fitness; crowding changes replacement.
+:Q_UNIT: adv
+:END:
+
+** Why doesn't crowding allocate individuals to peaks in proportion to their fitness, and what does decide the allocation?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Crowding never compares peaks: a child only competes with (replaces) a similar individual, so there is no pressure that moves individuals from a low peak to a high one. How many individuals end up around a peak is set by the size of that peak's basin of attraction under crossover (how many offspring land near it), not by its height.
+:Q_UNIT: adv
+:END:
+
+** In crowding, the number of individuals around a peak is determined by:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the size of the peak's basin of attraction under crossover | the height (fitness) of the peak | the niche radius sigma_share | the migration rate between islands
+:Q_ANSWER: the size of the peak's basin of attraction under crossover
+:Q_EXPLAIN: Fitness sharing is the method whose allocation follows peak fitness; crowding's does not.
+:Q_UNIT: adv
+:END:
+
+** Crowding strives to maintain individuals in the vicinity of desired peaks, which is equivalent to reducing:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: stochastic replacement error | premature extinction | hitchhiking | the chaining effect
+:Q_ANSWER: stochastic replacement error
+:Q_EXPLAIN: Replacing a similar individual means a niche's members are replaced by their own offspring rather than lost to random replacement.
+:Q_UNIT: adv
+:END:
+
+** Write the pseudocode for deterministic crowding.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Shuffle the population, pair it up, make two mutated children per pair, match each child to the closer parent (the pairing with smaller total distance), and replace that parent only if the child is fitter.
+:Q_STEPS: DETERMINISTIC-CROWDING(g, mu): | P(0) <- initialize() | for t <- 1 to g: | .  P(t) <- shuffle(P(t-1)) | .  for i <- 0 to mu/2 - 1: | .  .  p1 <- a_{2i+1}(t); p2 <- a_{2i+2}(t) | .  .  {c1, c2} <- recombine(p1, p2) | .  .  c1' <- mutate(c1); c2' <- mutate(c2) | .  .  if d(p1,c1') + d(p2,c2') <= d(p1,c2') + d(p2,c1'): | .  .  .  if F(c1') > F(p1): a_{2i+1}(t) <- c1' | .  .  .  if F(c2') > F(p2): a_{2i+2}(t) <- c2' | .  .  else: | .  .  .  if F(c2') > F(p1): a_{2i+1}(t) <- c2' | .  .  .  if F(c1') > F(p2): a_{2i+2}(t) <- c1' | return P(g)
+:Q_UNIT: adv
+:END:
+
+** In deterministic crowding, a child always replaces the parent it is matched with.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: It replaces the matched (closer) parent only if it is fitter: F(c') > F(p).
+:Q_UNIT: adv
+:END:
+
+** Why does deterministic crowding match each child to a parent by distance before the replacement test?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: So each child competes only with the parent it most resembles, i.e., the individual in the same niche. A child from one peak then cannot replace an individual on another peak, so every niche survives. The pairing with the smaller total distance d(p1,c1') + d(p2,c2') vs. d(p1,c2') + d(p2,c1') decides the matching.
+:Q_UNIT: adv
+:END:
+
+** Explain how fitness sharing works and the effect it has on the population.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each individual's fitness is divided by a niche count: the sum of a sharing function over its distances to every individual, where only individuals closer than sigma_share contribute. Fitness becomes a local penalty for similar points, so a crowded peak's individuals lose fitness, which pushes individuals apart to find additional peaks; peaks end up holding numbers roughly proportional to their fitness.
+:Q_UNIT: adv
+:END:
+
+** Write the pseudocode to compute shared fitness for every individual in a population.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For each individual, sum the sharing function over its distances to all individuals (itself included), then divide its raw fitness by that niche count.
+:Q_STEPS: SHARED-FITNESS(P, f, d, sigma_share, alpha): | for each x_i in P: | .  m_i <- 0    # niche count | .  for each x_j in P:    # includes x_i itself, sh(0) = 1 | .  .  d_ij <- d(x_i, x_j) | .  .  if d_ij < sigma_share: | .  .  .  m_i <- m_i + 1 - (d_ij / sigma_share)^alpha | .  f_s(x_i) <- f(x_i) / m_i | return f_s
+:Q_UNIT: adv
+:END:
+
+** Which niching method allocates individuals to peaks roughly in proportion to peak fitness?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: fitness sharing | crowding | deterministic crowding | sequential niching
+:Q_ANSWER: fitness sharing
+:Q_EXPLAIN: Crowding (and deterministic crowding) explicitly do not allocate proportional to peak fitness; their allocation follows basin size.
+:Q_UNIT: adv
+:END:
+
+** What is the implication of setting sigma_share too small or too large in fitness sharing?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: sigma_share is the niche radius. Too small and almost no one shares, so it acts like a plain EA and the population collapses onto one peak. Too large and individuals on different peaks share with each other, merging niches so nearby peaks are not kept separately. It must roughly match the distance between peaks, which you usually do not know in advance.
+:Q_UNIT: adv
+:END:
+
+** Which type of niching locates niches one at a time but does not remove them, instead searching for new niches and refining existing ones in parallel?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: quasi-sequential niching | sequential niching | parallel niching | parapatric speciation
+:Q_ANSWER: quasi-sequential niching
+:Q_EXPLAIN: Sequential niching removes each niche from the search space once found; parallel niching self-organizes the population over different regions at once.
+:Q_UNIT: adv
+:END:
+
+** Which type of speciation isolates individuals spatially and prohibits inter-species communication?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: allopatric speciation | sympatric speciation | parapatric speciation | parallel niching
+:Q_ANSWER: allopatric speciation
+:Q_EXPLAIN: Sympatric: same search space, different resources. Parapatric: minimal localized communication across a shared border.
+:Q_UNIT: adv
+:END:
+
+** Compare niching methods and speciation methods, and explain why speciation depends on niching.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Niching captures several peaks at once and keeps them for many generations, but cannot focus search on each peak to find the exact optimum and may produce lethal solutions (children of parents on different peaks that represent none of them). Speciation restricts mating to similar solutions, which reduces lethals and can concentrate on each peak to find optima efficiently, but it depends on niching to identify the regions of interest in the first place.
+:Q_UNIT: adv
+:END:
+
+** Offspring of parents from two different peaks, which represent none of the peaks, are called ____ solutions.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: lethal
+:Q_ACCEPT: lethals | lethal solutions
+:Q_EXPLAIN: Niching may produce them; speciation's restricted mating reduces them.
+:Q_UNIT: adv
+:END:
+
+* The Island Model
+
+** Write the pseudocode for the island model.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each subpopulation (island) runs a sequential EA concurrently; after each epoch it exchanges migrants with its neighbors in the topology and assimilates them; the best of each island is returned.
+:Q_STEPS: ISLAND-MODEL(N):    # N = communication topology | concurrently for each subpopulation P_i: | .  initialize(P_i) | .  for each epoch: | .  .  runSeqEA(P_i) | .  .  for each subpopulation P_j in N(P_i): | .  .  .  migrate(P_i, P_j) | .  .  assimilate(P_i) | return best individual in each P_i
+:Q_UNIT: adv
+:END:
+
+** Name and explain the four design decisions of an island model.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Communication topology: which islands are adjacent, setting the flow of migrants. Migration rate: how often migration happens (commonly after a subpopulation has partly converged). Selection mechanism: which individuals migrate (elitist, fitness proportionate, rank based). Replacement strategy: which individuals in the destination island are replaced (worst, inverse fitness proportionate).
+:Q_UNIT: adv
+:END:
+
+** What are the implications of migrating very often with elitist selection versus migrating rarely over a sparse topology?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Frequent, elitist migration over a dense topology spreads the best solutions fast (exploitation) but makes the islands converge onto the same peak, losing the diversity that is the point of the model. Rare migration over a sparse topology keeps islands exploring different regions (more niches survive) but shares good building blocks slowly. Waiting until an island has partly converged before migrating is a common compromise.
+:Q_UNIT: adv
+:END:
+
+** Which is a common island-model replacement strategy for choosing who is overwritten in the destination island?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: replace the worst | elitist | rank based | fitness proportionate
+:Q_ANSWER: replace the worst
+:Q_EXPLAIN: Elitist, rank based and fitness proportionate are selection mechanisms (who leaves). Replacement strategies are worst and inverse fitness proportionate.
+:Q_UNIT: adv
+:END:
+
+* Cooperative Co-Evolution and Problem Decomposition
+
+** Contrast cooperative and competitive co-evolution.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: In competitive co-evolution, populations are opponents (predator-prey) and an individual's fitness comes from beating the other population. In cooperative co-evolution, each population (species) evolves one subcomponent of a single solution, and an individual's fitness comes from how well it works when combined with representatives of the other species. Potter and DeJong's hypothesis: complex problems need explicit modularity so solutions can evolve as interacting coadapted subcomponents.
+:Q_UNIT: adv
+:END:
+
+** What is the context vector in cooperative co-evolution, and why is it needed?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A complete candidate solution \(\mathbf{x}^*\). A sub-solution \(\mathbf{x}_i\) only covers its component \(X_i\), so it cannot be evaluated alone; it is plugged into \(\mathbf{x}^*\) and the full vector is evaluated. \(\mathbf{x}^*\) is updated whenever a better sub-solution is found and is the returned answer.
+:Q_UNIT: adv
+:END:
+
+** Write the pseudocode for CCGA-1.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A traditional GA with one population per species (subcomponent): each species is initialized and evaluated, then every generation each species does its own selection, genetic operators and evaluation. Evaluation combines the individual with the other species' representatives.
+:Q_STEPS: CCGA-1: | gen <- 0 | for each species s: | .  Pop_s(gen) <- randomly initialized population | .  evaluate fitness of each individual in Pop_s(gen)    # combined with the other species' representatives | while termination condition = false: | .  gen <- gen + 1 | .  for each species s: | .  .  select Pop_s(gen) from Pop_s(gen - 1) based on fitness | .  .  apply genetic operators to Pop_s(gen) | .  .  evaluate fitness of each individual in Pop_s(gen)
+:Q_UNIT: adv
+:END:
+
+** How does CPSO-S_k split an n-dimensional problem, and how is a particle evaluated?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Into K swarms: \(K_1 = n \bmod K\) swarms of \(\lceil n/K \rceil\) dimensions and \(K_2 = K - (n \bmod K)\) of \(\lfloor n/K \rfloor\). A particle in swarm j is evaluated through the context vector \(\mathbf{b}(j, \mathbf{z})\): the global bests of all other swarms with the particle's position \(\mathbf{z}\) in swarm j's slot. Personal and swarm bests are updated from that, then ordinary PSO updates are applied to each swarm.
+:Q_UNIT: adv
+:END:
+
+** Explain hitchhiking and "two steps forward, one step back," and why they motivate decomposition.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Both come from optimizing all variables at once. Hitchhiking (EAs): poor values of some variables survive because they sit in an individual with very good values of others. Two steps forward, one step back (swarms): a move improves some dimensions and worsens others and is judged only as a whole. Decomposing the problem into factors, each with its own subpopulation, lets each part be improved on its own.
+:Q_UNIT: adv
+:END:
+
+** What were the Royal Roads functions designed to test, and what does R1 reward?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The Building Block Hypothesis. R1 splits a 64-bit string into eight blocks; each block that is all 1s (the string matches schema \(\mathbf{s}_i\)) adds the schema's order, 8. GAs struggle on it because once one block is complete, the zeros elsewhere in that individual hitchhike along with it.
+:Q_UNIT: adv
+:END:
+
+** What does differential grouping do, and what does it conclude when it detects interaction?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It perturbs variables to detect interaction: it measures the forward difference of f with respect to \(x_p\) (change in f from adding \(\delta\) to \(x_p\)) at two different values of \(x_q\). If the differences differ, \(x_p\)'s effect depends on \(x_q\), so they are non-separable and are put in the same group (factor).
+:Q_UNIT: adv
+:END:
+
+** Differential grouping finds that the change in f from perturbing \(x_p\) is different at \(x_q = b_1\) than at \(x_q = b_2\). What follows?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: x_p and x_q are non-separable and go in the same group | x_p and x_q are separable and go in different groups | f is additively separable in x_p | x_q should be held out as unexplained
+:Q_ANSWER: x_p and x_q are non-separable and go in the same group
+:Q_UNIT: adv
+:END:
+
+** What does a factor architecture with overlap add over plain decomposition into independent factors?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Plain decomposition either assumes variable interaction away or enlarges factors to cover it, e.g. \(f(g_{1,2}(X_1,X_2), g_{3,4}(X_3,X_4))\). Overlapping factors such as \(g_{1,2}, g_{2,3}, g_{3,4}\) let factors capture groups of direct interaction while the overlaps capture indirect interaction, so problems with no separable parts (only conditional separability) can still be decomposed. It is represented as a factor graph \(f = \prod_j g_j(S_j)\).
+:Q_UNIT: adv
+:END:
+
+** Write the pseudocode for the Factored Evolutionary Algorithm (FEA).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Factorize the variables into overlapping factors, give each factor a subpopulation, and alternate: run the EA on every subpopulation for a while, then compete to build the global context, then share the context back.
+:Q_STEPS: FEA(f, ea): | 𝒳 <- factorize(X) | S <- ea.initialize(f, 𝒳)    # one subpopulation per factor | c <- initialize-context(S) | 𝒪 <- identify-optimizers(𝒳)    # which subpopulations optimize each variable | repeat: | .  repeat: | .  .  for S in S: | .  .  .  S <- ea.update(S) | .  until stopping criteria | .  c <- compete(f, S, 𝒪, c) | .  share(f, S, ea, c) | until stopping criteria | return c
+:Q_UNIT: adv
+:END:
+
+** Explain FEA's compete and share steps and why FEA needs them.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Factors overlap, so several subpopulations optimize the same variable and can disagree. Compete: for each variable, the values proposed by the factors that cover it are tried in the global solution G and the best is kept. Share: G is sent back to every factor, giving each subpopulation the current best values for the variables outside its factor (its context) so all are evaluated against the same solution.
+:Q_UNIT: adv
+:END:
+
+** In FEA, which step resolves disagreement when overlapping factors propose different values for the same variable?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: compete | share | factorize | identify-optimizers
+:Q_ANSWER: compete
+:Q_EXPLAIN: Compete builds the global context from the factors; share then pushes that context back to the factors.
+:Q_UNIT: adv
+:END:
+
+* Bayesian Networks and Abductive Inference
+
+** How does a Bayesian network represent a joint distribution, and what makes it compact?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It factorizes the joint with the chain rule and then uses conditional independence to drop variables from each factor, leaving \(P(X_i \mid \mathrm{Pa}(X_i))\); the joint is the product of these. Each factor becomes a node with edges from its parents. Each table conditions on only a few parents, so far fewer numbers are needed than for the full joint.
+:Q_UNIT: adv
+:END:
+
+** Which equation states that \(X_i\) and \(X_j\) are conditionally independent given \(X_k\)?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: P(X_i, X_j given X_k) = P(X_i given X_k) P(X_j given X_k) | P(X_i, X_j) = P(X_i) P(X_j) | P(X_i given X_j) = P(X_i) | P(X_i given X_j, X_k) = P(X_i given X_j)
+:Q_ANSWER: P(X_i, X_j given X_k) = P(X_i given X_k) P(X_j given X_k)
+:Q_EXPLAIN: The second and third options are plain (unconditional) independence. Equivalent conditional forms: \(P(X_i \mid X_j, X_k) = P(X_i \mid X_k)\).
+:Q_UNIT: adv
+:END:
+
+** In the example network with edges S to F, S to H, F to M, F to C and H to C, what is the Markov blanket of F?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: {S, M, C, H} | {S, M, C} | {S} | {M, C}
+:Q_ANSWER: {S, M, C, H}
+:Q_EXPLAIN: Parents {S}, children {M, C}, and the children's other parents: C's other parent is H.
+:Q_UNIT: adv
+:END:
+
+** What is abductive inference, and how do full and partial abductive inference differ?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Finding values of the unknown variables that maximize the posterior probability given the evidence (the most probable explanation, or MAP assignment). Full abduction assigns all unobserved variables; partial abduction assigns only a subset, so the rest must be summed out. Full is NP-hard, partial is NP^PP-complete, and constant-factor approximations are also intractable.
+:Q_UNIT: adv
+:END:
+
+** Partial abductive inference is easier than full abductive inference because fewer variables must be assigned.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: Partial is harder: NP^PP-complete vs. NP-hard for full, because the unexplained variables must be summed out inside the maximization.
+:Q_UNIT: adv
+:END:
+
+** The problem of finding the k most probable joint assignments (full or partial) is called the ____ problem.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: k-MPE
+:Q_ACCEPT: k MPE | k-most probable explanation | k most probable explanations
+:Q_UNIT: adv
+:END:
+
+** Why are Markov blankets a natural factor architecture for applying FEA to abductive inference?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: FEA's success depends on a good factor architecture, and a Bayesian network supplies one from its factorization. Given its Markov blanket (parents, children, children's other parents), a variable is independent of everything else, so a factor of a node plus its blanket contains everything that directly affects that node's best value; neighboring blankets overlap, which FEA's compete and share handle. OSI uses one swarm per Markov blanket.
+:Q_UNIT: adv
+:END:
+
+* Equations to Write from Memory
+
+** Write NEAT's compatibility distance and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\delta = \frac{c_1 E}{N} + \frac{c_2 D}{N} + c_3 \overline{W}\), where \(E\) is the number of excess genes, \(D\) the number of disjoint genes, \(\overline{W}\) the weight difference of matching genes, \(N\) the number of genes in the larger genome, and \(c_1, c_2, c_3\) weighting coefficients.
+:Q_UNIT: adveq
+:END:
+
+** Write NEAT's shared fitness, with its sharing function, and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(f_i' = \frac{f_i}{\sum_{j=1}^{n} \mathrm{sh}(\delta(i,j))}\) with \(\mathrm{sh}(\delta) = 0\) if \(\delta > \theta\) and \(1\) if \(\delta \le \theta\). \(f_i\) is raw fitness, \(\delta(i,j)\) the compatibility distance, \(\theta\) the compatibility threshold, so the denominator is the size of \(i\)'s species.
+:Q_UNIT: adveq
+:END:
+
+** Write the shared fitness and the sharing function used for niching, and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(f_s(\mathbf{x}_i(t)) = \frac{f(\mathbf{x}_i(t))}{\sum_j \mathrm{sh}(d_{ij})}\), with \(\mathrm{sh}(d) = 1 - (d/\sigma_{share})^{\alpha}\) if \(d < \sigma_{share}\) and 0 otherwise. \(f\) is raw fitness, \(d_{ij}\) the distance between \(\mathbf{x}_i\) and \(\mathbf{x}_j\) (the slide writes \(d_{ab}\)), \(\sigma_{share}\) the niche radius, and \(\alpha\) shapes the sharing function.
+:Q_UNIT: adveq
+:END:
+
+** In the niching sharing function, individuals at distance \(d \ge\) ____ do not share fitness at all.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: sigma_share
+:Q_ACCEPT: \(\sigma_{share}\) | σ_share | sigma share | the niche radius
+:Q_EXPLAIN: \(\mathrm{sh}(d) = 0\) for \(d \ge \sigma_{share}\); \(\mathrm{sh}(0) = 1\), so an individual always counts itself.
+:Q_UNIT: adveq
+:END:
+
+** Write the Bayesian network factorization of the joint distribution, both the general chain rule and the reduced form.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Chain rule: \(P(X_1, \ldots, X_n) = P(X_1) P(X_2 \mid X_1) \cdots P(X_n \mid X_1, \ldots, X_{n-1})\). With conditional independence: \(P(X_1, \ldots, X_n) = \prod_{i=1}^{n} P(X_i \mid \mathrm{Pa}(X_i))\), where \(\mathrm{Pa}(X_i)\) are \(X_i\)'s parents. (The slide prints a sum; it must be a product.)
+:Q_UNIT: adveq
+:END:
+
+** Write the joint distribution for the example network with edges S to F, S to H, F to M, F to C and H to C.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(P(S, F, H, M, C) = P(S)\, P(F \mid S)\, P(H \mid S)\, P(M \mid F)\, P(C \mid F, H)\)
+:Q_UNIT: adveq
+:END:
+
+** Write the Markov blanket of \(X_i\) and the independence it gives.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(MB(X_i) = \mathrm{Pa}(X_i) \cup \mathrm{Ch}(X_i) \cup \mathrm{Pa}(\mathrm{Ch}(X_i))\): parents, children, and children's other parents. \(X_i \perp \mathbf{X} \setminus (MB(X_i) \cup \{X_i\}) \mid MB(X_i)\): given its blanket, \(X_i\) is independent of every other variable.
+:Q_UNIT: adveq
+:END:
+
+* Calculation Drills
+
+** Fitness sharing: shared fitness of one individual
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: fitshare
+:Q_UNIT: adveq
+:END:
+
+** Bayes net: joint probability by the chain rule
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: bnjoint
+:Q_UNIT: adveq
+:END:

@@ -1,0 +1,25 @@
+#+TITLE: Equations from Memory
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final, practice-test
+#+QUIZ_TEST: lineq,nneq,deepeq,evoeq,swarmeq,adveq
+#+STARTUP: noindent
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+The exam gives {{{hl(red,no equations)}}}, so every formula has to come from memory. This test pulls only the equation-recall questions and the randomized calculation drills from every bank. Write each equation out on paper before you reveal it, then work the drills with a calculator the way you will in the exam. The drills cover the sigmoid, gradient-descent and logistic-regression steps, softmax and cross-entropy, a Naive Bayes posterior, the SVM margin, the RBF kernel, a forward pass, output and hidden deltas, Hopfield energy, convolution output size, roulette-wheel probability, the DE donor and crossover, the schema theorem, the PSO update, fitness sharing and a Bayes-net joint.
+
+Choose a unit and a length, press *Start timer*, and use *Reveal answer* to check yourself question by question. *New test* gives a different shuffled set with new numbers on the calculations. Everything is self-assessed: the engine shows the answer, and you mark it yourself.
+
+Drawn from the equation units of every [[file:../question-bank/][Question Bank]] page (=#+QUIZ_TEST: lineq,nneq,deepeq,evoeq,swarmeq,adveq=).
+
+# The interactive test UI is injected here (a <div data-quiz-test="...">) by
+# publish.el and rendered by static/quiz.js from /quiz-index.json.

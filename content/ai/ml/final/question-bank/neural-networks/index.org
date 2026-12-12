@@ -1,0 +1,590 @@
+#+TITLE: Multilayer Networks and Backpropagation
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final
+#+STARTUP: noindent
+#+QUIZ: t
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+The perceptron and Adaline, hidden layers, activation functions, backpropagation in its regression,
+classification and multi-layer forms, the training details that make it work,
+and autoencoders with their relationship to PCA. Units =nn= (concepts and
+pseudocode) and =nneq= (equations to write from memory, plus calculation
+drills). Sourced from the Week 9 lecture (which warns that a backpropagation
+question will be on the final), the softmax and cross-entropy part of Week 8,
+the perceptron, Adaline and convergence material of Week 8, the Alpaydin chapter 11 and 12 notes, the worked regression example, and the
+autoencoder slides of Weeks 9 and 10. In the pseudocode answers, leading dots
+mark indentation depth.
+
+* What Hidden Layers Buy You
+
+** Potential test question: what do you get out of hidden layers, and what do the hidden nodes need in order to be effective?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Representation power: one hidden layer can approximate any smooth continuous function (Kolmogorov, in the limit of infinitely many hidden nodes) and two hidden layers can approximate any function, with hidden units learning intermediate features of the input. To get this the hidden nodes must implement a nonlinear activation function; that nonlinearity is also what makes the learning (credit assignment) problem hard.
+:Q_UNIT: nn
+:END:
+
+** What must hidden units implement for a hidden layer to add any representational power?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: a nonlinear activation function | a weighted linear sum of the inputs with no activation | more units than the input layer | symmetric weights with a zero diagonal
+:Q_ANSWER: a nonlinear activation function
+:Q_EXPLAIN: Lecture: credit assignment is needed for networks with nonlinear hidden nodes; a network of all linear nodes is equivalent to a simple perceptron/adaline network.
+:Q_UNIT: nn
+:END:
+
+** A network made entirely of linear nodes, however many layers deep, is equivalent to a simple perceptron/adaline network.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: A composition of linear maps is linear: \(\mathbf{V}(\mathbf{W}\mathbf{x}) = (\mathbf{V}\mathbf{W})\mathbf{x}\), so the extra layers collapse into one weight matrix.
+:Q_UNIT: nn
+:END:
+
+** Explain why stacking extra linear hidden layers cannot fix a problem a single linear layer fails on, and what design decision fixes it.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each linear layer multiplies by a matrix, and the product of matrices is one matrix, so the deep linear net still draws only a linear boundary (it still cannot do XOR). Putting a nonlinear activation such as sigmoid, tanh or ReLU on the hidden units breaks the collapse and lets the layers compose new features.
+:Q_UNIT: nn
+:END:
+
+** According to the Kolmogorov (feedforward) network theorem as stated in lecture, what does a single hidden layer guarantee?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: it can approximate any smooth continuous function, assuming an unlimited number of hidden nodes | it can approximate any function with a fixed small number of hidden nodes | it makes any training set linearly separable at the output | it guarantees backpropagation reaches the global minimum
+:Q_ANSWER: it can approximate any smooth continuous function, assuming an unlimited number of hidden nodes
+:Q_EXPLAIN: The proof is in the limit of infinitely many hidden nodes. With two hidden layers the lecture says you can approximate any function.
+:Q_UNIT: nn
+:END:
+
+** Per lecture, a feedforward network with __________ hidden layers can approximate any function, not just smooth continuous ones.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: two
+:Q_ACCEPT: 2 | two hidden layers
+:Q_EXPLAIN: One hidden layer suffices for smooth continuous functions (in the limit); two for any function.
+:Q_UNIT: nn
+:END:
+
+** What is the credit assignment problem, and why is it hardest for the weights entering hidden nodes?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Assigning credit or blame to each weight according to its impact on performance, then adjusting it to reinforce credit or mitigate blame. Output units have a target, so their error is direct; hidden units have no target, so their share of the blame has to be inferred by passing output errors back through the weights they feed (downstream(j)).
+:Q_UNIT: nn
+:END:
+
+** The lecture writes the Hebbian form \(w_{ji} \approx f(x_i \cdot x_j)\). What does it say, and why is it not enough to train hidden weights in a multilayer network?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It strengthens a weight when the two units it connects are active together, using only local activity. It has no error signal, so it cannot tell a hidden weight whether its effect on the output was good or bad; backpropagation supplies that error-driven credit.
+:Q_UNIT: nn
+:END:
+
+** Describe the two phases in which a feedforward network is typically trained.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Forward phase: propagate the input signal forward with the weights held fixed to get the outputs. Backward phase: compute an error signal at the output, propagate it back toward the input, and update the weights as the error is propagated.
+:Q_UNIT: nn
+:END:
+
+** Which architecture does the Alpaydin chapter favor for generalization with fewer parameters?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: long and thin: many layers with a handful of nodes each | short and fat: few layers with many nodes each | a single hidden layer with infinitely many nodes | an all-linear network with many layers
+:Q_ANSWER: long and thin: many layers with a handful of nodes each
+:Q_EXPLAIN: Long and thin has fewer parameters than short and fat and generalizes better, which is the idea behind deep networks learning increasingly abstract features.
+:Q_UNIT: nn
+:END:
+
+* The Perceptron and Adaline
+
+** Write the perceptron training algorithm for a training set \(\mathbf{F} = \mathbf{F}^+ \cup \mathbf{F}^-\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Start from a random \(\mathbf{w}\); pick examples and change the weights only on a mistake: add \(\mathbf{x}\) for a misclassified positive, subtract it for a misclassified negative. Repeat until a full pass makes no mistakes. This is \(\mathbf{w} \leftarrow \mathbf{w} + \eta(d - y)\mathbf{x}\) with \(y = \text{sgn}(\mathbf{w}^\top\mathbf{x})\) and \(\eta = \frac{1}{2}\).
+:Q_STEPS: w <- random initial weight vector        // threshold folded in as x_0 = -1, w_0 = theta | repeat: | .  mistakes <- 0 | .  for each x in F: | .  .  z <- sgn(w^T x)            // +1 if w^T x > 0, else -1 | .  .  if x in F+ and z <= 0:  w <- w + x;  mistakes <- mistakes + 1 | .  .  else if x in F- and z > 0:  w <- w - x;  mistakes <- mistakes + 1 | .  .  else: do nothing         // correctly classified | until mistakes = 0          // only guaranteed if F is linearly separable
+:Q_UNIT: nn
+:END:
+
+** Contrast the perceptron rule with the Adaline (delta / Widrow-Hoff) rule. What is the error computed from in each, and what follows from that?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Both update \(\mathbf{w} \leftarrow \mathbf{w} + \eta(d - y)\mathbf{x}\), but the perceptron's \(y\) is the thresholded output \(\text{sgn}(\mathbf{w}^\top\mathbf{x})\), so it changes weights only on mistakes and stops once the data is separated. Adaline's \(y\) is the raw linear output \(\mathbf{w}^\top\mathbf{x}\), so it descends the MSE gradient and keeps nudging weights even for correct points near the boundary, converging toward the least-squares solution even when the data is not separable. Plugging \(\pm 1\) outputs and \(\eta = \frac{1}{2}\) into Adaline recovers the perceptron's \(\mathbf{w} \pm \mathbf{x}\).
+:Q_UNIT: nn
+:END:
+
+** What is the Adaline rule's error computed from?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the raw linear output \(\mathbf{w}^\top\mathbf{x}\), before thresholding | the thresholded output \(\text{sgn}(\mathbf{w}^\top\mathbf{x})\) | the sigmoid of the weighted sum | only the misclassified examples
+:Q_ANSWER: the raw linear output \(\mathbf{w}^\top\mathbf{x}\), before thresholding
+:Q_EXPLAIN: That is what makes it gradient descent on MSE (the delta or LMS rule). The perceptron uses the thresholded output and so only learns from mistakes.
+:Q_UNIT: nn
+:END:
+
+** The perceptron changes its weights only when it misclassifies an example.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: With a thresholded output, \(d - y = 0\) on every correct example. Adding \(\mathbf{x}\) raises \(\mathbf{w}^\top\mathbf{x}\) by \(\lVert\mathbf{x}\rVert^2\), rotating the boundary toward classifying that example correctly.
+:Q_UNIT: nn
+:END:
+
+** State the perceptron convergence theorem and the bound on the number of updates.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: If the (unit-length, sign-flipped) training vectors are linearly separable with margin, i.e. some unit vector \(\mathbf{w}'\) and \(\delta > 0\) have \(\mathbf{w}'^\top\mathbf{x} > \delta\) for all \(\mathbf{x} \in \mathbf{F}\), then the perceptron rule updates only finitely many times, at most \(n \le 1/\delta^2\). It finds a separator, not necessarily \(\mathbf{w}'\) or the maximum-margin one.
+:Q_UNIT: nn
+:END:
+
+** Sketch the proof of the perceptron convergence theorem.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Track \(g(\mathbf{w}) = \mathbf{w}'^\top\mathbf{w} / \lVert\mathbf{w}\rVert \le 1\). Each update adds \(\mathbf{x}\), raising the numerator by more than \(\delta\), so after \(n\) updates it exceeds \(n\delta\); since updates happen only when \(\mathbf{w}^\top\mathbf{x} \le 0\) and \(\lVert\mathbf{x}\rVert \le 1\), \(\lVert\mathbf{w}\rVert^2\) grows by at most 1, so \(\lVert\mathbf{w}_n\rVert \le \sqrt{n}\). Then \(g > \delta\sqrt{n}\), and \(g \le 1\) forces \(n \le 1/\delta^2\).
+:Q_UNIT: nn
+:END:
+
+** In the perceptron convergence theorem, a larger margin \(\delta\) between the classes means:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: fewer updates are needed, since the bound is \(1/\delta^2\) | more updates are needed, since the bound is \(\delta^2\) | the perceptron finds the maximum-margin separator | the number of updates no longer depends on the data
+:Q_ANSWER: fewer updates are needed, since the bound is \(1/\delta^2\)
+:Q_EXPLAIN: Bigger margin, easier learning, the same idea as in the SVM section. The perceptron finds some separator, not the maximum-margin one.
+:Q_UNIT: nn
+:END:
+
+** Why does the convergence proof negate every negative example (\(\mathbf{x} \leftarrow -\mathbf{x}\) for \(\mathbf{x} \in \mathbf{F}^-\))?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: so that "correct" means \(\mathbf{w}^\top\mathbf{x} > 0\) for every example, leaving a single update case | so that the data becomes linearly separable | so that every example has unit length | so that the weights stay positive
+:Q_ANSWER: so that "correct" means \(\mathbf{w}^\top\mathbf{x} > 0\) for every example, leaving a single update case
+:Q_EXPLAIN: A negative example is correct when \(\mathbf{w}^\top\mathbf{x} \le 0\), the same as \(\mathbf{w}^\top(-\mathbf{x}) \ge 0\). It is bookkeeping; it does not change separability.
+:Q_UNIT: nn
+:END:
+
+* Activation Functions
+
+** In terms of its output \(z\), the derivative of the logistic sigmoid is:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \(z(1-z)\) | \(1-z^2\) | \(z(1+z)\) | \(4/(e^x+e^{-x})^2\)
+:Q_ANSWER: \(z(1-z)\)
+:Q_EXPLAIN: \(1-z^2\) and \(4/(e^x+e^{-x})^2 = \text{sech}^2 x\) are both the tanh derivative.
+:Q_UNIT: nn
+:END:
+
+** The derivative of \(z = \tanh x\) is \(\text{sech}^2 x\), which in terms of the output \(z\) is __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: 1 - z^2
+:Q_ACCEPT: 1-z^2 | 1 - tanh^2 x | (1-z)(1+z)
+:Q_EXPLAIN: Lecture writes it as \(\text{sech}^2 x = 4/(e^x+e^{-x})^2\); since \(\text{sech}^2 = 1 - \tanh^2\), that is \(1-z^2\).
+:Q_UNIT: nn
+:END:
+
+** The output range of the hyperbolic tangent is \((0, 1)\).
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: tanh ranges over \((-1, 1)\) and is zero-centered; the logistic sigmoid ranges over \((0, 1)\).
+:Q_UNIT: nn
+:END:
+
+** The sigmoid derivative \(z(1-z)\) peaks at 0.25 when \(z = 0.5\). What are the implications for training, and for how weights are initialized?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: When a unit saturates near 0 or 1 the slope is near zero, so its weight updates nearly stop; and since each layer multiplies by at most 0.25, error shrinks as it is passed back through many sigmoid layers. That is why weights start small, so every net input sits near zero where the slope is largest.
+:Q_UNIT: nn
+:END:
+
+** Which hidden-unit activation from the course does not saturate for large positive inputs?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: ReLU | logistic sigmoid | hyperbolic tangent | Gaussian basis function
+:Q_ANSWER: ReLU
+:Q_EXPLAIN: ReLU has slope 1 for any positive input, so updates continue; sigmoid and tanh flatten out, and a Gaussian basis function goes to zero away from its center.
+:Q_UNIT: nn
+:END:
+
+** What is the main drawback of ReLU hidden units, and how does leaky ReLU address it?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The derivative is zero for \(a \le 0\), so a unit whose weighted sum goes negative stops training (it "dies"). Leaky ReLU outputs \(\alpha a\) (e.g. \(\alpha = 0.01\)) for negative \(a\), so there is always a small slope and updates still happen.
+:Q_UNIT: nn
+:END:
+
+* Forward Pass and Backpropagation
+
+** WARNING: a backpropagation question will be on the final. Write online backpropagation for a one-hidden-layer MLP for regression (sigmoid hidden units, linear outputs).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Forward: \(z_h = \text{sigmoid}(\mathbf{w}_h^T \mathbf{x}^t)\), \(y_i = \mathbf{v}_i^T \mathbf{z}\). Backward: \(\Delta \mathbf{v}_i = \eta (r_i^t - y_i^t)\mathbf{z}\) and \(\Delta \mathbf{w}_h = \eta \left(\sum_i (r_i^t - y_i^t) v_{ih}\right) z_h(1-z_h)\mathbf{x}^t\), all computed before any weight changes.
+:Q_STEPS: initialize all v_ih and w_hj to rand(-0.01, 0.01) | repeat: | .  for all (x^t, r^t) in X, in random order: | .  .  x_0 <- 1;  z_0 <- 1                          // bias units | .  .  for h = 1..H:  z_h <- 1 / (1 + exp(-sum_{j=0..d} w_hj x_j^t)) | .  .  for i = 1..K:  y_i <- sum_{h=0..H} v_ih z_h          // linear output | .  .  for i = 1..K:  dv_i <- eta (r_i^t - y_i) z            // vector over h = 0..H | .  .  for h = 1..H:  dw_h <- eta (sum_{i=1..K} (r_i^t - y_i) v_ih) z_h (1 - z_h) x^t | .  .  for i = 1..K:  v_i <- v_i + dv_i | .  .  for h = 1..H:  w_h <- w_h + dw_h | until convergence
+:Q_UNIT: nn
+:END:
+
+** Write stochastic-gradient backpropagation in the lecture's notation (\(net_j\), \(o_j\), \(d_k\), downstream(j)) for a network of sigmoid units trained on \(Err_x = \frac{1}{2}\sum_k (d_k - o_k)^2\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Propagate forward to get every \(o_j\); compute \(\delta_k = o_k(1-o_k)(d_k - o_k)\) for each output, then \(\delta_j = o_j(1-o_j)\sum_{k \in downstream(j)} w_{kj}\delta_k\) for each hidden unit working backward; then \(w_{ji} \leftarrow w_{ji} + \eta \delta_j x_{ji}\), which is \(-\eta\, \partial Err_x / \partial w_{ji}\).
+:Q_STEPS: initialize every w_ji to a small random number | until termination: | .  for each training example (x, d): | .  .  // forward | .  .  for each unit j in layer order: net_j <- sum_i w_ji x_ji;  o_j <- 1 / (1 + exp(-net_j)) | .  .  // output deltas | .  .  for each k in outputs: delta_k <- o_k (1 - o_k)(d_k - o_k) | .  .  // hidden deltas, last hidden layer first | .  .  for each hidden unit j: delta_j <- o_j (1 - o_j) sum_{k in downstream(j)} w_kj delta_k | .  .  // updates, after all deltas exist | .  .  for each weight w_ji: w_ji <- w_ji + eta delta_j x_ji
+:Q_UNIT: nn
+:END:
+
+** Write batch backpropagation for K-class classification with a one-hidden-layer MLP: sigmoid hidden units, softmax outputs, cross-entropy loss.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Outputs are \(y_i = \exp o_i / \sum_k \exp o_k\) with \(o_i = \mathbf{v}_i^T\mathbf{z}\). Because softmax and cross-entropy cancel, the output error is \(r_i^t - y_i^t\), exactly the regression form; batch mode sums the changes over all \(t\) and updates once per epoch.
+:Q_STEPS: initialize all v_ih and w_hj to rand(-0.01, 0.01) | repeat: | .  set every dv_ih <- 0 and dw_hj <- 0 | .  for t = 1..N: | .  .  for h = 1..H:  z_h <- sigmoid(sum_{j=0..d} w_hj x_j^t);   z_0 <- 1 | .  .  for i = 1..K:  o_i <- sum_{h=0..H} v_ih z_h | .  .  for i = 1..K:  y_i <- exp(o_i) / sum_{k=1..K} exp(o_k) | .  .  for i = 1..K, h = 0..H:  dv_ih <- dv_ih + (r_i^t - y_i) z_h | .  .  for h = 1..H, j = 0..d:  dw_hj <- dw_hj + (sum_i (r_i^t - y_i) v_ih) z_h (1 - z_h) x_j^t | .  for all i, h:  v_ih <- v_ih + eta dv_ih | .  for all h, j:  w_hj <- w_hj + eta dw_hj | until convergence    // loss: -sum_t sum_i r_i^t log y_i^t
+:Q_UNIT: nn
+:END:
+
+** Write backpropagation for an MLP with two hidden layers (as in Project 3), storing an error term on every non-input, non-bias node.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Forward layer by layer with \(z_{kh} = f(\sum_j w_{khj} z_{k-1,j})\); then fill deltas backward: \(\delta_i = r_i - y_i\) at the linear output, \(\delta_{kh} = f'(z_{kh})\sum_l \delta_{k+1,l} w_{k+1,lh}\) at each hidden layer, and \(\Delta w_{khj} = \eta \delta_{kh} z_{k-1,j}\), applied only after every delta is computed.
+:Q_STEPS: z_0j <- x_j^t;  every layer also has a bias unit with value 1 | // forward | for k = 1, 2:  for each h in layer k:  z_kh <- f(sum_j w_khj z_{k-1,j}) | for i = 1..K:  y_i <- sum_l v_il z_2l | // backward | for i = 1..K:  delta_i <- r_i^t - y_i              // linear output, no f' | for l in layer 2:  delta_2l <- z_2l (1 - z_2l) sum_i delta_i v_il | for h in layer 1:  delta_1h <- z_1h (1 - z_1h) sum_l delta_2l w_2lh     // bias units get no delta | // weight changes, using old weights | dv_il <- eta delta_i z_2l;   dw_2lh <- eta delta_2l z_1h;   dw_1hj <- eta delta_1h x_j^t | apply every change: w <- w + dw
+:Q_UNIT: nn
+:END:
+
+** In the backprop pseudocode, why are both \(\Delta \mathbf{v}_i\) and \(\Delta \mathbf{w}_h\) computed before any weight is updated?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The hidden update passes output error back through \(v_{ih}\), and the gradient is defined at the current weights. Updating \(\mathbf{v}\) first would make \(\Delta\mathbf{w}_h\) use new \(v_{ih}\) values, mixing two different points on the error surface.
+:Q_UNIT: nn
+:END:
+
+** Compare online and batch backpropagation. When would you choose each?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Online (stochastic) updates after each example, drawn in random order; it is cheap per step, needs no stored training set, can track a changing task, and its noise can shake it out of shallow minima. Batch sums \(\Delta\) over all \(t\) and updates once per epoch, giving the true gradient and smoother steps but slower progress per pass; mini-batches sit in between and are where momentum and batch normalization are used.
+:Q_UNIT: nn
+:END:
+
+** For a regression MLP with a linear output unit and squared error, the error term at output \(i\) is:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \(r_i^t - y_i^t\) | \((r_i^t - y_i^t)\, y_i^t(1-y_i^t)\) | \(-r_i^t \log y_i^t\) | \((r_i^t - y_i^t)\, z_h(1-z_h)\)
+:Q_ANSWER: \(r_i^t - y_i^t\)
+:Q_EXPLAIN: A linear output has derivative 1, so no \(f'\) factor appears. The \(y(1-y)\) version is for a sigmoid output; \(z_h(1-z_h)\) belongs to the hidden-unit update.
+:Q_UNIT: nn
+:END:
+
+** In the hidden-unit update \(\Delta \mathbf{w}_h\), the backpropagated output error is scaled by:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \(z_h(1-z_h)\), the sigmoid slope at hidden unit \(h\) | \(y_i(1-y_i)\), the slope at the output | \(v_{ih}\) alone, with no slope factor | \(\eta\) squared
+:Q_ANSWER: \(z_h(1-z_h)\), the sigmoid slope at hidden unit \(h\)
+:Q_EXPLAIN: \(\Delta \mathbf{w}_h = \eta (\sum_i (r_i^t - y_i^t)v_{ih}) z_h(1-z_h)\mathbf{x}^t\): error weighted by \(v_{ih}\), summed, times the slope, times the input.
+:Q_UNIT: nn
+:END:
+
+** With softmax outputs trained on cross-entropy, the output error term reduces to \(r_i^t - y_i^t\), the same shape as linear-output regression.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: Using \(\partial y_i / \partial a_j = y_i(\delta_{ij} - y_j)\) and the one-hot facts \(\sum_i r_i^t\delta_{ij} = r_j^t\), \(\sum_i r_i^t = 1\), the update becomes \(\eta\sum_t (r_j^t - y_j^t)\mathbf{x}^t\).
+:Q_UNIT: nn
+:END:
+
+** In the hidden-unit delta \(\delta_j = o_j(1-o_j)\sum_k w_{kj}\delta_k\), the sum runs over:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: downstream(j), the units whose inputs are the outputs of unit j | the units whose outputs feed into unit j | every unit in the network | only the output unit with the largest error
+:Q_ANSWER: downstream(j), the units whose inputs are the outputs of unit j
+:Q_EXPLAIN: Blame flows back along the fan-out of j; the forward pass sums over the fan-in.
+:Q_UNIT: nn
+:END:
+
+** In the course's weight-subscript convention, \(w_{hj}\) is the weight into unit \(h\) from unit \(j\), i.e. \(w_{\text{destination}, \text{source}}\). So in \(v_{ih}\), the first subscript names the __________ unit.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: destination
+:Q_ACCEPT: output | receiving | destination (output)
+:Q_EXPLAIN: \(v_{ih}\) is the weight into output node \(i\) from hidden node \(h\).
+:Q_UNIT: nn
+:END:
+
+** Why does the weight update \(\Delta w_{ji} = -\eta\, \partial Err_x / \partial w_{ji}\) carry a minus sign?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the gradient points uphill, so stepping against it decreases the error | it keeps the weights negative to avoid saturation | it compensates for the 1/2 in the squared-error loss | it reverses the direction of the forward pass
+:Q_ANSWER: the gradient points uphill, so stepping against it decreases the error
+:Q_EXPLAIN: This is gradient descent. The 1/2 is there only to cancel the 2 from differentiating the square.
+:Q_UNIT: nn
+:END:
+
+** Explain, factor by factor, where the hidden-unit weight change \(\Delta w_{hj} = \eta \left(\sum_i (r_i - y_i) v_{ih}\right) z_h(1-z_h) x_j\) comes from.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It is the chain rule for \(-\partial E / \partial w_{hj}\): \((r_i - y_i)\) is how the error changes with output \(i\), \(v_{ih}\) is how output \(i\) changes with \(z_h\) (summed over every output \(h\) feeds), \(z_h(1-z_h)\) is how \(z_h\) changes with its net input, and \(x_j\) is how that net input changes with \(w_{hj}\).
+:Q_UNIT: nn
+:END:
+
+** Why would you pick softmax with cross-entropy rather than sigmoid outputs with squared error for a multiclass classification net?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Softmax gives outputs that are nonnegative and sum to 1, a proper multinomial posterior \(P(C_i \mid \mathbf{x})\), and cross-entropy is its negative log-likelihood. The pair also gives the clean error \(r - y\) with no output slope factor, so a confidently wrong output still gets a large correction instead of stalling in a flat sigmoid region.
+:Q_UNIT: nn
+:END:
+
+* Initialization, Momentum, and Vanishing Gradients
+
+** Why are the weights initialized to small random values such as rand(-0.01, 0.01), rather than to zero or to large values?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Random, because equal weights would not update properly: identical hidden units get identical updates and stay copies of each other. Small, to avoid saturation, keeping net inputs near zero where the sigmoid slope is largest. With thousands of inputs the range should be scaled down correspondingly.
+:Q_UNIT: nn
+:END:
+
+** If every weight in an MLP starts at the same value, what happens during backpropagation?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: every hidden unit computes the same output and receives the same update, so they never differentiate | the network trains normally but more slowly | the outputs saturate immediately and gradients vanish | the hidden units become linear
+:Q_ANSWER: every hidden unit computes the same output and receives the same update, so they never differentiate
+:Q_EXPLAIN: Random initialization breaks this symmetry; small magnitudes separately guard against saturation.
+:Q_UNIT: nn
+:END:
+
+** Starting a sigmoid network with large initial weights speeds training, because larger weights give larger gradients.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: Large weights push net inputs into the flat tails of the sigmoid, where \(z(1-z) \approx 0\), so training stalls.
+:Q_UNIT: nn
+:END:
+
+** Explain the vanishing gradient problem and why it hits deep sigmoid networks.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Backprop applies the chain rule, multiplying by every later layer's derivative, so the gradient reaching early layers is a long product. With sigmoid slopes of at most 0.25 (and small weights) that product shrinks toward zero, so early layers learn extremely slowly or stop; if the factors are large it can instead explode.
+:Q_UNIT: nn
+:END:
+
+** A deep sigmoid network trains well in its last layers but its first layers barely change. Name ways to improve it, and say why each helps.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Use ReLU hidden units (slope 1 for positive inputs, no saturation); initialize carefully so activations start where derivatives are nonzero; add batch normalization to keep pre-activations in a good range; or pre-train layerwise (stacked autoencoders or RBMs) so each layer starts with useful weights and backprop only fine-tunes.
+:Q_UNIT: nn
+:END:
+
+** What does momentum add to gradient descent?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: a running average of past gradients, which damps oscillation and speeds progress along consistent directions | a per-weight learning rate that shrinks with the sum of squared gradients | a penalty that shrinks weights toward zero | random deactivation of hidden units each step
+:Q_ANSWER: a running average of past gradients, which damps oscillation and speeds progress along consistent directions
+:Q_EXPLAIN: The second option is AdaGrad, the third weight decay, the fourth dropout. Momentum's cost is storing an extra value \(s_i\) per weight.
+:Q_UNIT: nn
+:END:
+
+** In the momentum update \(s_i^t = \alpha s_i^{t-1} + (1-\alpha)\,\partial E^t/\partial w_i\), the decay parameter \(\alpha\) is generally set to __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: 0.9
+:Q_ACCEPT: .9 | 0.90
+:Q_EXPLAIN: \(0 < \alpha < 1\) is the decay or forgetting parameter; momentum is especially useful with online or mini-batch learning.
+:Q_UNIT: nn
+:END:
+
+* Autoencoders and Their Relationship to PCA
+
+** Explain the relationship between an autoencoder and PCA.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: An under-complete autoencoder with a linear decoder trained on squared reconstruction error learns the same subspace as PCA: its bottleneck spans the top principal subspace. With nonlinear encoders and decoders it generalizes PCA to a curved (nonlinear) manifold, similar to kernel PCA.
+:Q_UNIT: nn
+:END:
+
+** An under-complete autoencoder with a linear decoder, trained to minimize squared reconstruction error, learns:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the same subspace as PCA | the same projection as Fisher's linear discriminant | the same mapping as kernel PCA | the identity function
+:Q_ANSWER: the same subspace as PCA
+:Q_EXPLAIN: Lecture: if the decoder is linear it learns the same subspace as PCA; nonlinear encoders and decoders are similar to kernel PCA. The bottleneck is what prevents the identity function.
+:Q_UNIT: nn
+:END:
+
+** A linear autoencoder's hidden weight vectors come out as the orthonormal principal components, ordered by variance, exactly as PCA returns them.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: It spans the same subspace, but any invertible mixing of the components gives the same reconstruction, so the learned vectors need not be orthogonal, unit length, or ordered. PCA's eigendecomposition pins down that particular basis.
+:Q_UNIT: nn
+:END:
+
+** With nonlinear encoders and decoders, an autoencoder behaves most like:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: kernel PCA | ordinary PCA | k-means | Fisher's linear discriminant
+:Q_ANSWER: kernel PCA
+:Q_EXPLAIN: The nonlinearity lets it represent a curved low-dimensional manifold rather than a flat subspace.
+:Q_UNIT: nn
+:END:
+
+** An autoencoder whose hidden (encoding) layer is smaller than its input is called __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: under-complete
+:Q_ACCEPT: undercomplete | under complete | an under-complete autoencoder
+:Q_EXPLAIN: The bottleneck forces a compressed representation and prevents the network from just learning the identity function.
+:Q_UNIT: nn
+:END:
+
+** Why must a basic autoencoder be under-complete, and what is it learning when it is?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: If the hidden layer is as large as the input, the network can copy the input through and learn the identity function, which reconstructs perfectly but learns nothing. Forcing the data through a narrower code makes it keep only the directions of variation that matter for reconstruction, a learned dimensionality reduction.
+:Q_UNIT: nn
+:END:
+
+** When would you reduce dimensionality with an autoencoder rather than PCA, and what does that choice cost you?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Choose an autoencoder when the data lies on a nonlinear manifold that a flat PCA subspace fits poorly (images, audio). The cost: training is iterative and nonconvex with local minima and hyperparameters, there is no closed-form eigen-solution, and the code dimensions are not ordered by variance or orthogonal as PCA's are.
+:Q_UNIT: nn
+:END:
+
+** Write pseudocode for the Project 3 pipeline: train an autoencoder, then use its encoder as a feature extractor under a feedforward prediction head.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Train encoder \(g\) and decoder \(f\) by backprop to minimize \(\lVert \mathbf{x} - f(g(\mathbf{x})) \rVert^2\) with the input as the target; discard the decoder, attach a new hidden/output layer on top of the code layer, train the head on the labels, then optionally fine-tune the whole network.
+:Q_STEPS: // stage 1: unsupervised pre-training | initialize encoder weights W_e and decoder weights W_d to rand(-0.01, 0.01) | repeat until reconstruction error converges: | .  for each x^t in random order: | .  .  c <- sigmoid(W_e x^t)                  // code, fewer units than x | .  .  xhat <- W_d c                            // linear decoder | .  .  delta_out <- x^t - xhat                  // target is the input itself | .  .  delta_c <- c (1 - c) * (W_d^T delta_out) | .  .  W_d <- W_d + eta delta_out c^T;   W_e <- W_e + eta delta_c (x^t)^T | // stage 2: swap the decoder for a prediction head | drop W_d;  add head weights V (and a hidden layer if wanted), init to rand(-0.01, 0.01) | repeat until validation error stops improving: | .  for each (x^t, r^t): | .  .  c <- sigmoid(W_e x^t);  y <- V c   (softmax for classification) | .  .  delta_y <- r^t - y;   V <- V + eta delta_y c^T | .  .  optionally fine-tune: delta_c <- c (1 - c) * (V^T delta_y);  W_e <- W_e + eta delta_c (x^t)^T
+:Q_UNIT: nn
+:END:
+
+** After training an autoencoder for feature extraction, which part is kept and fed into the downstream classifier?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the encoder, whose code layer becomes the input features | the decoder, whose output reconstructs the features | both, with the classifier attached to the reconstruction | neither; only the reconstruction error is kept
+:Q_ANSWER: the encoder, whose code layer becomes the input features
+:Q_EXPLAIN: The decoder exists only to give the encoder a training signal; it is swapped for the prediction head.
+:Q_UNIT: nn
+:END:
+
+** Why can autoencoder pre-training help the network you eventually train on labels?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The encoder's weights are learned from unlabeled data to capture the input's structure, so the labeled training starts from useful features instead of random weights. Training layer by layer also sidesteps the vanishing gradient, since each layer is trained shallowly; backprop then only has to fine-tune.
+:Q_UNIT: nn
+:END:
+
+* Equations to Write From Memory
+
+** Write the net input and output of unit \(j\) and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(net_j = \sum_i w_{ji} x_{ji}\), \(o_j = \sigma(net_j)\). \(x_{ji}\) is the \(i\)th input to unit \(j\), \(w_{ji}\) its weight, \(\sigma\) the logistic activation; with a bias input \(x_0 = 1\). In vector form \(z = \phi(\mathbf{w}^T\mathbf{x})\).
+:Q_UNIT: nneq
+:END:
+
+** Write the perceptron output and the perceptron and Adaline (Widrow-Hoff) update rules, defining every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Perceptron: \(y = \text{sgn}\left(\sum_{i=1}^{d} w_ix_i - \theta\right)\), update \(\mathbf{w} \leftarrow \mathbf{w} \pm \mathbf{x}\) on a mistake (equivalently \(\mathbf{w} \leftarrow \mathbf{w} + \eta(d - y)\mathbf{x}\) with \(\eta = \frac{1}{2}\)). Adaline: \(y = \mathbf{w}^\top\mathbf{x}\) (with \(x_0 = -1\), \(w_0 = \theta\)), \(\mathbf{w}_{t+1} \leftarrow \mathbf{w}_t + \eta(d - y)\mathbf{x}\), or in batch form \(\mathbf{w}_t + \eta\frac{1}{\lvert\mathcal{D}\rvert}\sum_i (f(\mathbf{x}_i) - \mathbf{w}_t^\top\mathbf{x}_i)\mathbf{x}_i\). \(d = f(\mathbf{x})\) is the desired output, \(\eta \in (0,1)\) the learning rate, \(\theta\) the threshold.
+:Q_UNIT: nneq
+:END:
+
+** Write the MSE that Adaline minimizes and its gradient.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathit{MSE}(\mathbf{w}) = \frac{1}{\lvert\mathcal{D}\rvert}\sum_i (d_i - \mathbf{w}^\top\mathbf{x}_i)^2\), \(\nabla_{\mathbf{w}}\mathit{MSE} = -\frac{2}{\lvert\mathcal{D}\rvert}\sum_i (d_i - \mathbf{w}^\top\mathbf{x}_i)\mathbf{x}_i\). Stepping against the gradient, with the 2 absorbed into \(\eta\), gives the delta (LMS) rule.
+:Q_UNIT: nneq
+:END:
+
+** Write the logistic sigmoid, the tanh function, and both derivatives in terms of their outputs.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(z = \frac{1}{1+e^{-x}}\), \(\frac{dz}{dx} = z(1-z)\). \(z = \tanh x = \frac{e^x - e^{-x}}{e^x + e^{-x}}\), \(\frac{dz}{dx} = \text{sech}^2 x = \frac{4}{(e^x+e^{-x})^2} = 1 - z^2\).
+:Q_UNIT: nneq
+:END:
+
+** The derivative of the logistic sigmoid, written in terms of its output \(z\), is __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: z(1-z)
+:Q_ACCEPT: z(1 - z) | z - z^2 | o(1-o) | sigma(1-sigma)
+:Q_EXPLAIN: Its maximum is 0.25 at \(z = 0.5\).
+:Q_UNIT: nneq
+:END:
+
+** Write the squared-error loss used in lecture for backpropagation and the gradient-descent weight update, defining every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(Err_x(\mathbf{w}) = \frac{1}{2}\sum_{k \in outputs}(d_k - o_k)^2\) and \(\Delta w_{ji} = -\eta \frac{\partial Err_x}{\partial w_{ji}}\). \(d_k\) is the target and \(o_k\) the output of unit \(k\), \(\eta\) the learning rate; the 1/2 cancels the 2 from differentiating.
+:Q_UNIT: nneq
+:END:
+
+** Write the cross-entropy loss for softmax outputs and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\ell = -\sum_t \sum_i r_i^t \log y_i^t\), with \(y_i^t = \frac{\exp o_i}{\sum_k \exp o_k}\) the softmax output for class \(i\) on example \(t\) and \(r_i^t\) the one-hot target. Only the true class's \(-\log y\) survives the inner sum.
+:Q_UNIT: nneq
+:END:
+
+** Write the output-unit delta for (a) a sigmoid output with squared error, (b) a linear output with squared error, and (c) a softmax output with cross-entropy.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: (a) \(\delta_k = o_k(1-o_k)(d_k - o_k)\). (b) \(\delta_i = r_i^t - y_i^t\). (c) \(\delta_i = r_i^t - y_i^t\). In each case the output weight change is \(\Delta w_{kj} = \eta\,\delta_k\, x_{kj}\) (for (b) and (c): \(\Delta \mathbf{v}_i = \eta(r_i^t - y_i^t)\mathbf{z}\)).
+:Q_UNIT: nneq
+:END:
+
+** Write the hidden-unit delta and its weight change, in both the lecture's notation and Alpaydin's one-hidden-layer form.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Lecture: \(\delta_j = o_j(1-o_j)\sum_{k \in downstream(j)} w_{kj}\delta_k\), \(\Delta w_{ji} = \eta\,\delta_j x_{ji}\). Alpaydin: \(\Delta \mathbf{w}_h = \eta\left(\sum_{i=1}^{K}(r_i^t - y_i^t)v_{ih}\right)z_h(1-z_h)\mathbf{x}^t\).
+:Q_UNIT: nneq
+:END:
+
+** Write the momentum update and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(s_i^t = \alpha s_i^{t-1} + (1-\alpha)\frac{\partial E^t}{\partial w_i}\), \(\Delta w_i^t = -\eta s_i^t\). \(s_i\) (starting at 0) is a running average of past gradients for weight \(w_i\), \(0 < \alpha < 1\) is the decay (generally 0.9), \(\eta\) the learning rate.
+:Q_UNIT: nneq
+:END:
+
+** Write the autoencoder objective and its usual reconstruction loss, defining the encoder and decoder.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\min \mathcal{L}(\mathbf{x}, f(g(\mathbf{x})))\) with \(\mathcal{L}(\mathbf{x}, f(g(\mathbf{x}))) = \lVert \mathbf{x} - f(g(\mathbf{x})) \rVert^2\), summed over the training set. \(g\) is the encoder (input to code), \(f\) the decoder (code back to input space).
+:Q_UNIT: nneq
+:END:
+
+** State the PCA objective briefly, in the course's notation.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Find an orthogonal basis that explains the variance: center \(x^{t\prime} = x^t - m\), form the covariance \(\text{Cov}\) with entries \(\sigma_{ij} = \frac{1}{N}\sum_t x'_{it}x'_{jt}\), and diagonalize \(D = W^T\,\text{Cov}\,W\). The principal components are the eigenvectors; keep the top \(k\) by eigenvalue (variance). Equivalently, the \(k\)-dimensional projection with the least squared reconstruction error, which is the link to a linear autoencoder.
+:Q_UNIT: nneq
+:END:
+
+* Calculation Drills
+
+** Forward pass through a 2-2-1 sigmoid network
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: fwdpass
+:Q_UNIT: nneq
+:END:
+
+** Output-unit delta and weight update
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: bpout
+:Q_UNIT: nneq
+:END:
+
+** Hidden-unit delta from downstream deltas
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: bphidden
+:Q_UNIT: nneq
+:END:

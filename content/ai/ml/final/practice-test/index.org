@@ -1,0 +1,56 @@
+#+TITLE: Practice Test
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final, practice-test
+#+STARTUP: noindent
+#+LEARN: nil
+#+QUIZ_TEST: bias,lin,svm,lineq,nn,nneq,deep,unsup,deepeq,evo,evoeq,swarm,swarmeq,adv,adveq,proj3,proj4
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+This test covers the whole final: every topic from Weeks 7 to 14, plus Projects
+3 and 4. Pick a unit and a length, press *Start timer*, and work down the page.
+*Reveal answer* checks you against the model answer one question at a time;
+pseudocode questions show a worked outline underneath it. *New test* reshuffles
+into a different set with new numbers on the calculations. Switch *Mode* to
+*Flashcards* to run the same pool one card at a time.
+
+* Simulating the real exam
+
+The final is {{{hl(red,1 hour 50 minutes)}}}, closed book, with no equations
+given and only a nonprogrammable calculator. Its point budget is:
+
+| Part                        | Count | Points each | Total | Time to budget |
+|-----------------------------+-------+-------------+-------+----------------|
+| Multiple choice             |    10 |           5 |    50 | ~20 min        |
+| Short answer                |     2 |          10 |    20 | ~25 min        |
+| Implementation (pseudocode) |     2 |          15 |    30 | ~50 min        |
+
+That leaves about 15 minutes to check your work. For a realistic sitting, take a
+30-question test with the timer running. Answer every multiple-choice question in
+your head before you look at the options. Write every short answer and
+pseudocode answer *on paper* before revealing. For the pseudocode answers, the
+professor's rule is to show the essential math (the gradient, the kernel, the
+update rule) and not abstract it away. For the two pseudocode questions, the
+[[file:../project-walkthroughs/][Project Walkthroughs]] test is the closest match.
+
+The pool is every unit in the [[file:../question-bank/][Question Bank]]. For a
+narrower session, use the topic tests:
+[[file:../linear-models/][Inductive Bias and Linear Models]],
+[[file:../neural-networks/][Multilayer Networks and Backpropagation]],
+[[file:../deep-learning/][Deep Learning and Unsupervised Networks]],
+[[file:../evolutionary/][Evolutionary Algorithms]],
+[[file:../swarm/][Swarm Algorithms]],
+[[file:../advanced-topics/][Advanced Topics]],
+[[file:../project-walkthroughs/][Project Walkthroughs]], and
+[[file:../equations/][Equations from Memory]].
+
+# The interactive test UI is injected here (a <div data-quiz-test="...">) by
+# publish.el and rendered by static/quiz.js from /quiz-index.json.

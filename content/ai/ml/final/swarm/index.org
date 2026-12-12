@@ -1,0 +1,25 @@
+#+TITLE: Swarm Algorithms
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final, practice-test
+#+QUIZ_TEST: swarm,swarmeq
+#+STARTUP: noindent
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Evolution versus swarming, particle swarm optimization (velocity and position updates, neighborhoods, velocity clamping, inertia weight, the constriction coefficient), and ant colony optimization, which is outside the lecture notes and marked as such. Weeks 11 and 12.
+
+Choose a unit and a length, press *Start timer*, and use *Reveal answer* to check yourself question by question. *New test* gives a different shuffled set with new numbers on the calculations. Everything is self-assessed: the engine shows the answer, and you mark it yourself.
+
+Drawn from [[file:../question-bank/swarm/][Question Bank: Swarm Algorithms]] (=#+QUIZ_TEST: swarm,swarmeq=).
+
+# The interactive test UI is injected here (a <div data-quiz-test="...">) by
+# publish.el and rendered by static/quiz.js from /quiz-index.json.

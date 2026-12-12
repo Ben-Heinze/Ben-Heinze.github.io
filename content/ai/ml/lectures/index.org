@@ -25,3 +25,4 @@
 | Week 10 (Oct 26) | 10 Deep Learning --- Hopfield, Boltzmann machines, RBMs, DBNs, autoencoders, CNNs, RNNs, transformers|
 | Week 11 (Nov 2)  | 11 Population-based Algorithms --- optimization, GAs, differential evolution, EP, genetic programming|
 | Week 12 (Nov 9)  | 12 Swarm-based Algorithms --- schema theorem, CM-GA, GAs as Markov chains, PSO|
+| Week 14 (Dec 2) | 13 Advanced Topics --- neuro-evolution, NEAT, co-evolution, niching (fitness sharing, crowding), island model, cooperative co-evolution, FEA, Bayesian networks, abductive inference|

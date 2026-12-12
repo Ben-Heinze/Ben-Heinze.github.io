@@ -1,6 +1,7 @@
-#+TITLE: final
+#+TITLE: Final
 #+AUTHOR: Ben Heinze
 #+DATE: 2026-11-04
+#+TAGS: machine-learning, final, practice-test
 #+STARTUP: noindent
 
 #+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
@@ -12,16 +13,90 @@
 #+LATEX_HEADER: \usepackage{enumitem}
 #+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
 
+This is the study hub for the *CSCI 447 final*. It covers Weeks 7 to 14 and
+Projects 3 and 4.
 
-Potential final question:
-- Fitness proportion selection.
-  - is fitness proportionate selection high-selection pressure or low selection pressure?
-  
- learn about high-selection pressure and low selection pressure
+* Exam format
 
-- Probably a question on the conceptual aspect of how a markov chain converge.
-  - "Is it possible for a genetic algorithm to converge to an global optimum?" or something like that
-  
-- Possible short answer conceptual question about Crowding. (slide before the pseudocode)
+| Part                         | Count | Points each | Total |
+|------------------------------+-------+-------------+-------|
+| Multiple choice              |    10 |           5 |    50 |
+| Short answer                 |     2 |          10 |    20 |
+| Implementation (pseudocode)  |     2 |          15 |    30 |
 
-It is stated that the advanced topics section will be on the test, but the questions will be conceptual since we don't have any literature on it
+- {{{hl(red,1 hour 50 minutes, strict.)}}} Time management is key.
+- No electronics except a nonprogrammable scientific calculator. No notes and no
+  cheat sheet. {{{hl(red,No equations are given)}}}, so every formula has to come
+  from memory.
+- *Multiple choice* questions are fact-based and conceptual and test the
+  implications of concepts. Give the /best/ answer when several look right. If
+  you don't know, rule out what can't be right first. Lean on what you learned
+  from your projects.
+- *Short answer*: be concise, but expect to think. They ask about the
+  characteristics of a problem or algorithm, the implications of design
+  decisions, how you would put something into practice, and how something could
+  be improved.
+- *Pseudocode*: focus on algorithmic detail and don't abstract the essential
+  parts away. A kernel-regression question needs the kernel written out. A
+  gradient-descent question needs the gradient calculation written out. The
+  point is to show you actually implemented it.
+
+* Where to start
+
+- [[file:practice-test/][Practice Test]]: the whole final, timed. Use a 30-question
+  test for a full sitting.
+- [[file:equations/][Equations from Memory]]: every write-the-equation question
+  and every randomized calculation drill, from all units. Do this one often.
+- [[file:project-walkthroughs/][Project Walkthroughs]]: pseudocode for Projects 3
+  and 4, matched to your own code. This is the closest match to the two
+  implementation questions.
+- Topic tests:
+  [[file:linear-models/][Inductive Bias and Linear Models]],
+  [[file:neural-networks/][Multilayer Networks and Backpropagation]],
+  [[file:deep-learning/][Deep Learning and Unsupervised Networks]],
+  [[file:evolutionary/][Evolutionary Algorithms]],
+  [[file:swarm/][Swarm Algorithms]],
+  [[file:advanced-topics/][Advanced Topics]].
+- [[file:question-bank/][Question Bank]]: the same questions as plain lists.
+
+Everything is self-assessed, and there is a *Flashcards* mode on every test.
+
+* What the professor said will be on it
+
+These are notes from class. Each item has its own questions, placed first in
+the relevant bank.
+
+- {{{hl(red,Backpropagation will be on the final. Study it.)}}} (Week 9.) Be able
+  to write it for a linear output with MSE and for softmax with cross-entropy,
+  with the output and hidden deltas written out.
+- /Potential test question:/ What do you get out of hidden layers? What do the
+  hidden layers need to be effective? (Week 9.) They need nonlinear activations;
+  an all-linear network collapses to a single linear model.
+- The Naive Bayes assumption was flagged as a test question (Week 7).
+- *Fitness-proportionate selection*: is it high or low selection pressure? Learn
+  about high and low selection pressure in general.
+- Probably a conceptual question on how a *Markov chain converges*, for example
+  "Is it possible for a genetic algorithm to converge to a global optimum?"
+- Possibly a short-answer conceptual question about *crowding* (the slide before
+  the pseudocode, Week 14).
+- The *advanced topics* section will be on the test, but the questions will be
+  conceptual since there's no literature on it.
+
+* Topic checklist
+
+These are the final review's topics, with where each is covered.
+
+| Review topic                                   | Notes                                                   | Practice                                     |
+|------------------------------------------------+---------------------------------------------------------+----------------------------------------------|
+| Inductive bias prevails: representation, preference | [[file:../lectures/1-intro-to-ml/][Week 1]]          | [[file:linear-models/][Linear Models]] (=bias=) |
+| Linear and logistic regression, SVMs           | [[file:../lectures/7-linear-models/][Week 7]], [[file:../lectures/8-multilayer-networks/][Week 8]] | [[file:linear-models/][Linear Models]]          |
+| Gradient descent: batch, stochastic            | [[file:../lectures/7-linear-models/][Week 7]]          | [[file:linear-models/][Linear Models]]          |
+| Regularization                                 | [[file:../lectures/8-multilayer-networks/][Week 8]]    | [[file:linear-models/][Linear Models]]          |
+| Multi-layer models and backpropagation         | [[file:../lectures/8-multilayer-networks/][Week 8]], [[file:../lectures/9-deep-learning/][Week 9]] | [[file:neural-networks/][Neural Networks]]      |
+| Autoencoders: relationship to PCA              | [[file:../lectures/9-deep-learning/][Week 9]]           | [[file:neural-networks/][Neural Networks]]      |
+| Bayesian models: classification, Bayes nets    | [[file:../lectures/7-linear-models/][Week 7]], [[file:../lectures/13-advanced-topics/][Week 14]] | [[file:linear-models/][Linear Models]], [[file:advanced-topics/][Advanced]] |
+| Competitive learning, self-organizing maps     | outside the notes                                       | [[file:deep-learning/][Deep Learning]] (=unsup=) |
+| Hopfield, Boltzmann, stacked pre-training, CNNs, RNNs, language models | [[file:../lectures/10-deep-learning/][Week 10]] | [[file:deep-learning/][Deep Learning]] |
+| GA, DE, evolution strategy                     | [[file:../lectures/11-population-based-algorithms/][Week 11]], [[file:../lectures/12-swarm-based-algorithms/][Week 12]] | [[file:evolutionary/][Evolutionary]] |
+| PSO, ant colony optimization                   | [[file:../lectures/12-swarm-based-algorithms/][Week 12]] | [[file:swarm/][Swarm]]                  |
+| Concepts from advanced discussion              | [[file:../lectures/13-advanced-topics/][Week 14]]       | [[file:advanced-topics/][Advanced Topics]]      |

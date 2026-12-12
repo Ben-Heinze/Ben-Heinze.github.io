@@ -1,0 +1,670 @@
+#+TITLE: Evolutionary Algorithms
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final
+#+STARTUP: noindent
+#+QUIZ: t
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Evolutionary computation as search, the genetic algorithm and its operators,
+differential evolution, and the GA theory: the Schema Theorem, the contraction
+mapping GA, and GAs as Markov chains. Units =evo= (concepts and pseudocode) and
+=evoeq= (equations to write from memory). Sourced from the Week 11 and Week 12
+lecture notes and slides; the two professor hints (selection pressure, Markov chain
+convergence) come first. Sections marked "outside the lecture notes" cover review
+topics the notes do not develop. In the pseudocode answers, leading dots mark
+indentation depth.
+
+* Selection Pressure (professor hint)
+
+** Is fitness-proportionate (roulette-wheel) selection a high or a low selection-pressure scheme? Explain.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It is usually classed as high selection pressure: each individual's share is \(f(x_i)/\sum_j f(x_j)\), so one individual far fitter than the rest grabs most of the wheel, floods the mating pool, and diversity collapses (premature convergence). The pressure is not controlled, though: it depends on the spread of raw fitness values, so late in a run, when fitnesses are similar, the slices become nearly equal and pressure drops toward random selection.
+:Q_UNIT: evo
+:END:
+
+** Define selection pressure and give the consequence of having too much and too little of it.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Selection pressure is how strongly selection favors the fitter individuals over the weaker ones. Too high: the best few take over quickly, diversity is lost, and the GA converges prematurely to a local optimum (exploitation). Too low: selection is close to random, so the search drifts and converges slowly, close to a random walk (exploration).
+:Q_UNIT: evo
+:END:
+
+** Which statement best describes the selection pressure of fitness-proportionate selection?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: High: an individual much fitter than average can dominate the mating pool and cause premature convergence | Low: every individual, however weak, has a nonzero chance of selection | Fixed: it is set directly by a tunable parameter like the tournament size | Zero: selection is with replacement, so it is equivalent to random selection
+:Q_ANSWER: High: an individual much fitter than average can dominate the mating pool and cause premature convergence
+:Q_EXPLAIN: Weak individuals do keep a nonzero chance, but that does not make the pressure low; the danger with roulette-wheel selection is a super-individual taking most of the wheel. Unlike tournament selection there is no parameter controlling it.
+:Q_UNIT: evo
+:END:
+
+** In tournament selection, which change increases selection pressure?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: increasing the tournament size k | decreasing the tournament size k | sampling the tournament with replacement | adding a constant to every fitness value
+:Q_ANSWER: increasing the tournament size k
+:Q_EXPLAIN: With a larger k a weak individual has to beat more opponents to win, so it rarely does. Adding a constant changes nothing, since only the comparison within the tournament matters.
+:Q_UNIT: evo
+:END:
+
+** Tournament selection with tournament size k = 1 is equivalent to selecting uniformly at random.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: The "best" of one random individual is just that random individual, so there is no selection pressure at all. Pressure grows with k, and k = population size always returns the best.
+:Q_UNIT: evo
+:END:
+
+** How does rank-order selection change selection pressure compared with fitness-proportionate selection, and why?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Rank-order selection uses only an individual's rank, not how far apart the fitness values are, so a super-individual gets at most \(\eta^+/\lvert\mathbf{P}\rvert\) of the probability and cannot dominate early on. It also keeps pressure steady late in the run when raw fitnesses are bunched together. The pressure is set by the gap between \(\eta^+\) and \(\eta^-\).
+:Q_UNIT: evo
+:END:
+
+** Under fitness-proportionate selection, what happens to selection pressure if a large constant is added to every fitness value, and what does that imply?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The shares \(f(x_i)/\sum_j f(x_j)\) all move toward \(1/\lvert\mathbf{P}\rvert\), so pressure drops toward random selection. FPS therefore depends on the scale and offset of the fitness function, while tournament and rank selection, which only compare fitnesses, are unaffected by any order-preserving change.
+:Q_UNIT: evo
+:END:
+
+** Which symptom points to too much selection pressure in a GA?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: premature convergence to a local optimum with diversity lost early | slow progress that looks like a random walk | code bloat in the evolved individuals | velocities growing without bound
+:Q_ANSWER: premature convergence to a local optimum with diversity lost early
+:Q_EXPLAIN: A random walk is the symptom of too little pressure. Code bloat is a GP problem and runaway velocities are a PSO problem.
+:Q_UNIT: evo
+:END:
+
+** How do elitism and truncation-style survivor selection affect selection pressure, and what is the trade-off?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Both raise pressure. Elitism retains the n best members, so the best fitness found never decreases. Keeping only the best individuals (truncation, or \((\mu+\lambda)\) selection) throws out every weaker one. The cost is diversity: the elite spread quickly and the population can converge prematurely, so elitism is usually limited to a small number of individuals.
+:Q_UNIT: evo
+:END:
+
+** Your Project 4 GA keeps converging within a few generations to a poor set of network weights. Give three changes that would help and say why.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The GA is converging prematurely, so lower the selection pressure and restore diversity. Use a smaller tournament size or switch from roulette-wheel to rank selection. Raise the mutation rate or the Gaussian \(\sigma_i\) so lost genetic material comes back. Use a larger population and keep fewer elites.
+:Q_UNIT: evo
+:END:
+
+** Fitness-proportionate selection can be applied directly to a minimization problem whose fitness values can be negative.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: The slices \(f(x_i)/\sum_j f(x_j)\) are only valid probabilities if every fitness is nonnegative, and a bigger value has to mean "better." Minimization or negative values need a transform first, or a rank or tournament scheme.
+:Q_UNIT: evo
+:END:
+
+** In tournament selection, the number of individuals k drawn into each tournament is called the __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: tournament size
+:Q_ACCEPT: tournament size k | size of the tournament
+:Q_EXPLAIN: Draw k individuals at random without replacement and keep the best; k is the knob for selection pressure.
+:Q_UNIT: evo
+:END:
+
+* GA Convergence and Markov Chains (professor hint)
+
+** Is it possible for a genetic algorithm to converge to a global optimum? Answer using the theory from the notes.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Only under extra conditions. The Schema Theorem guarantees nothing: its growth damps out in a fixed-size population. Michalewicz's contraction mapping GA does converge, by Banach's fixed point theorem, because it accepts only populations with strictly higher average fitness, but the number of rejected tries per step is unbounded. The Vose and Liepins Markov chain model shows only that as \(n \to \infty\) the trajectories converge to a fixed point with probability arbitrarily close to 1, and that fixed point need not be the global optimum.
+:Q_UNIT: evo
+:END:
+
+** Why does a standard GA satisfy the Markov property, and what is a state of the chain?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A state is one particular finite population of size n; all possible populations are enumerated and indexed by i. The next population is produced stochastically from the current population alone through selection, crossover and mutation, with no memory of older generations. That is exactly the Markov property.
+:Q_UNIT: evo
+:END:
+
+** In the Vose and Liepins Markov chain model of a GA, what is a single state?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: a particular finite population of n strings | a single chromosome | a schema with don't-care positions | the generation counter t
+:Q_ANSWER: a particular finite population of n strings
+:Q_EXPLAIN: Each state is a population, stored as a count vector \(\boldsymbol{\phi}_i\) of length \(2^L\), which is one column of \(\mathbf{Z}\).
+:Q_UNIT: evo
+:END:
+
+** The main Markov chain result in the notes says the trajectories converge to a fixed point with probability arbitrarily close to 1 under which condition?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: as the population size n goes to infinity | as the number of generations t goes to infinity | as the mutation rate goes to zero | as the string length L goes to infinity
+:Q_ANSWER: as the population size n goes to infinity
+:Q_EXPLAIN: The limit is on population size, not on run length, and it promises a fixed point, not the global optimum.
+:Q_UNIT: evo
+:END:
+
+** The Vose and Liepins theorem in the notes guarantees that a GA converges to the global optimum.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: It guarantees convergence to a fixed point, with probability arbitrarily close to 1 as \(n \to \infty\). A fixed point of the population dynamics can sit at a local optimum.
+:Q_UNIT: evo
+:END:
+
+** Explain how the contraction mapping GA works and why it is guaranteed to converge. What is the catch?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each generation it selects and recombines to get a candidate population, then keeps it only if its average fitness is strictly higher than the old population's. Otherwise it rolls back t and tries again from the old population. Accepted steps shrink the distance \(\delta\), which is built from \(1 + M - \bar{f}\), so the map is a contraction on a complete (finite) metric space and Banach's theorem gives a unique fixed point. The catch is that nothing bounds how many rejected attempts each step can take.
+:Q_STEPS: CM-GA: | t <- 0; initialize(P_0); evaluate(P_0) | while not terminatep(): | .  t <- t + 1 | .  P_t <- select(P_{t-1}) | .  P_t <- recombine(P_t) | .  evaluate(P_t) | .  if aveFit(P_{t-1}) >= aveFit(P_t): | .  .  t <- t - 1    # discard the generation and breed again from P_{t-1}
+:Q_UNIT: evo
+:END:
+
+** In the contraction mapping GA, a newly bred population is kept only when:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: its average fitness is strictly higher than the previous population's | its best individual beats the previous best | it differs from the previous population | its diversity is higher than the previous population's
+:Q_ANSWER: its average fitness is strictly higher than the previous population's
+:Q_EXPLAIN: The test is aveFit(P_{t-1}) >= aveFit(P_t), which rolls back t, so only a strict improvement in average fitness counts.
+:Q_UNIT: evo
+:END:
+
+** State the two conditions of Banach's fixed point theorem and why a GA's space of populations meets the first one.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\langle \mathbf{S}, \delta \rangle\) must be a complete metric space, and f must be contractive: there is an \(\epsilon \in [0, 1)\) with \(\delta(f(x), f(y)) \le \epsilon\,\delta(x, y)\) for all x and y. Then f has a unique fixed point that \(f^i(x_0)\) reaches from any start. A GA has finitely many populations, so every Cauchy sequence is eventually constant and the space is complete.
+:Q_UNIT: evo
+:END:
+
+** In the contraction mapping GA, nothing bounds the number of rejected generations each accepted step may take.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: Convergence is guaranteed, but the time it takes is not. Each step waits for a strict improvement in average fitness, however long that takes.
+:Q_UNIT: evo
+:END:
+
+* Convergence to the Global Optimum (outside the lecture notes)
+
+** Explain when a GA converges to the global optimum with probability 1, using the Markov chain view.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: with mutation rate \(p_m > 0\), any population can turn into any other in one step, so every state is reachable and the chain never gets permanently stuck. A canonical GA without elitism does not converge to the global optimum: it keeps visiting the optimum and then losing it. With elitism, which always keeps the best-so-far individual, the best fitness never decreases, and the GA finds and keeps the global optimum with probability 1 as \(t \to \infty\) (Rudolph, 1994).
+:Q_UNIT: evo
+:END:
+
+** A canonical GA without elitism, but with mutation, converges to the global optimum with probability 1 as the number of generations goes to infinity.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: Not in the lecture notes: mutation means it will visit the optimum eventually, but without elitism selection and mutation can throw it away again, so the chain does not settle there. Keeping the best-so-far is what gives probability-1 convergence.
+:Q_UNIT: evo
+:END:
+
+** Which change makes a GA with positive mutation rate converge to the global optimum with probability 1 as t goes to infinity?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: always retaining the best individual found so far (elitism) | increasing the tournament size | setting the mutation rate to zero | using one-point crossover instead of uniform crossover
+:Q_ANSWER: always retaining the best individual found so far (elitism)
+:Q_EXPLAIN: Not in the lecture notes: mutation makes every state reachable and elitism makes the best fitness found non-decreasing. With mutation off, unexplored strings can never be reached at all.
+:Q_UNIT: evo
+:END:
+
+* Search and Optimization
+
+** Non-convex optimization is, in general:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: at least NP-hard | solvable exactly by gradient descent | solvable in polynomial time by linear programming | easy because every local optimum is global
+:Q_ANSWER: at least NP-hard
+:Q_EXPLAIN: Convex is easy, since any local minimum is the global one. Non-convex has multiple local optima, saddle points, plateaus, ridges and widely varying curvature.
+:Q_UNIT: evo
+:END:
+
+** List the difficulties of non-convex optimization and say why they motivate population-based search.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Multiple local optima, saddle points (zero gradient without an optimum), plateaus and ridges, and widely varying curvature. A single local searcher such as hill climbing or gradient descent gets stuck at the first of these. A population samples many regions at once and shares information, so it is more likely to reach the global region.
+:Q_UNIT: evo
+:END:
+
+** Which of these is a stochastic search method?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: evolutionary algorithms | linear programming | dynamic programming | branch-and-bound search
+:Q_ANSWER: evolutionary algorithms
+:Q_EXPLAIN: The other three are deterministic: they use mathematical properties of the problem to guarantee or bound optimality. Stochastic methods can sometimes guarantee optimality only "in the limit."
+:Q_UNIT: evo
+:END:
+
+** Write stochastic hill climbing and explain how it relates to a population-based algorithm.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It is local search with one individual: mutate, and keep the change only if it improves the solution. It stops at the nearest peak. A population-based method is like running many hill climbers in parallel and letting them share information through selection and recombination.
+:Q_STEPS: HILL-CLIMB(f): | x <- random solution; fx <- f(x) | repeat: | .  x' <- mutate(x) | .  if f(x') better than fx: | .  .  x <- x'; fx <- f(x') | until terminating condition | return x
+:Q_UNIT: evo
+:END:
+
+** In EC terminology, a specific value a gene can take on is called:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: an allele | a locus | a genotype | a phenotype
+:Q_ANSWER: an allele
+:Q_EXPLAIN: The locus is the location on the chromosome, the genotype is the set of genes, and the phenotype is their functional expression.
+:Q_UNIT: evo
+:END:
+
+** Decode the 8-bit genotype 10100011 as an integer, and as a real number in [2.5, 20.5].
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Integer: 128 + 32 + 2 + 1 = 163. Real: \(x = 2.5 + \frac{163}{256}(20.5 - 2.5) = 13.9609\). The 8 bits give 256 levels, so the real encoding has a resolution of \(18/256 \approx 0.07\).
+:Q_UNIT: evo
+:END:
+
+* Genetic Algorithm
+
+** Write a simple generational GA with the selection, crossover and mutation operators spelled out.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Initialize and evaluate a population. Each generation, fill a mating pool by selection, pair the parents, apply crossover with probability p_cross and mutation with probability p_m per gene, evaluate the children, and replace the population (here generationally, with optional elitism).
+:Q_STEPS: GA(f, n, p_cross, p_m): | t <- 0; P(0) <- n random chromosomes; evaluate f for each | while not terminatep(): | .  t <- t + 1 | .  C <- empty mating pool | .  repeat n times: C.add(TOURNAMENT(P(t-1), k))    # or roulette wheel | .  C' <- empty | .  for each pair (a, b) taken from C: | .  .  if rand(0,1) < p_cross: | .  .  .  cut <- random integer in 1..l-1 | .  .  .  c1 <- a[1..cut] + b[cut+1..l]; c2 <- b[1..cut] + a[cut+1..l] | .  .  else: c1 <- copy(a); c2 <- copy(b) | .  .  for each child c in (c1, c2): | .  .  .  for each gene j: | .  .  .  .  if rand(0,1) < p_m: c[j] <- 1 - c[j]    # bit flip; real-valued: c[j] <- c[j] + N(0, sigma_j) | .  .  .  C'.add(c) | .  evaluate f for each child in C' | .  P(t) <- C'    # optionally copy in the best e members of P(t-1) (elitism) | return best individual seen
+:Q_UNIT: evo
+:END:
+
+** Write roulette-wheel (fitness-proportionate) selection.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Give each individual a slice of the wheel proportional to its fitness, \(P(sel = x_i) = f(x_i)/\sum_j f(x_j)\). Spin by drawing a uniform number in [0, total) and walking the cumulative sum. Repeat with replacement to fill the mating pool.
+:Q_STEPS: ROULETTE(P, f): | total <- sum over j of f(x_j)    # requires f >= 0, larger = better | r <- uniform(0, total) | running <- 0 | for i = 1 to size(P): | .  running <- running + f(x_i) | .  if running >= r: return x_i | return x_last    # guard against rounding | MATING-POOL: call ROULETTE n times (with replacement)
+:Q_UNIT: evo
+:END:
+
+** Write tournament selection with tournament size k.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Draw k individuals at random without replacement and return the fittest. Repeat for every slot in the mating pool. A larger k means higher selection pressure.
+:Q_STEPS: TOURNAMENT(P, f, k): | T <- k individuals drawn from P without replacement | best <- T[1] | for each x in T: | .  if f(x) better than f(best): best <- x | return best
+:Q_UNIT: evo
+:END:
+
+** Write one-point crossover and uniform crossover for two parents of length l.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: One-point picks a single cut and swaps the tails. Uniform crossover decides independently for each gene which parent it comes from. Both produce two complementary children.
+:Q_STEPS: ONE-POINT(a, b): | cut <- random integer in 1..l-1 | c1 <- a[1..cut] + b[cut+1..l] | c2 <- b[1..cut] + a[cut+1..l] | return c1, c2 | UNIFORM(a, b): | for j = 1 to l: | .  if rand(0,1) < 0.5: c1[j] <- a[j]; c2[j] <- b[j] | .  else: c1[j] <- b[j]; c2[j] <- a[j] | return c1, c2
+:Q_UNIT: evo
+:END:
+
+** Write real-valued (arithmetic) crossover and Gaussian mutation for a real-valued chromosome.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Intermediate (arithmetic) recombination averages the parents gene by gene, giving \((a_j + A_j)/2\). Gaussian mutation adds noise to each gene with probability p_m: \(x_j' = x_j + \mathcal{N}(0, \sigma_j)\).
+:Q_STEPS: ARITHMETIC-CROSSOVER(a, A): | for j = 1 to D: child[j] <- (a[j] + A[j]) / 2 | return child | GAUSSIAN-MUTATE(x, sigma, p_m): | for j = 1 to D: | .  if rand(0,1) < p_m: | .  .  x[j] <- x[j] + sigma[j] * randn()    # randn() ~ N(0,1), so the noise is N(0, sigma_j) | .  .  clip x[j] to [x_j^L, x_j^R] if the problem has bounds | return x
+:Q_UNIT: evo
+:END:
+
+** Why is arithmetic (averaging) crossover alone not enough to evolve a real-valued population?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Averaging always produces a child between its parents, so the population can only shrink toward the middle of its current hull and never explores beyond it, and it loses variance every generation. Gaussian mutation is needed to add new material and keep diversity.
+:Q_UNIT: evo
+:END:
+
+** When is swap (order-based) mutation used instead of bit-flip mutation, and why?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: When the chromosome is a permutation, such as an ordering of cities or jobs. Changing one value would duplicate one element and drop another, producing an invalid individual. Swapping two randomly chosen genes always gives another valid permutation.
+:Q_UNIT: evo
+:END:
+
+** Retaining the n best members of the population into the next generation is called:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: elitism | steady-state replacement | generational replacement | endogenous replacement
+:Q_ANSWER: elitism
+:Q_EXPLAIN: Generational replaces the whole population, steady-state replaces only a few individuals (e.g. 2) per generation, and endogenous lets resource availability decide survival.
+:Q_UNIT: evo
+:END:
+
+** For Project 4, why encode a network's weights as a real-valued chromosome rather than a binary string?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The solution is a list of real numbers, so the natural encoding is that list itself. It avoids picking a bit resolution and range, and avoids bit flips where a high-order bit jumps a weight far away. Arithmetic crossover and Gaussian mutation then act directly on the weights, at a step size you control through \(\sigma_i\).
+:Q_UNIT: evo
+:END:
+
+** Contrast the roles of crossover and mutation in a GA.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Crossover recombines material already in the population, joining good building blocks from different parents, and mostly exploits. Mutation introduces new alleles that no individual has, keeping diversity and making every point reachable, and mostly explores. Selection supplies the pressure toward better fitness.
+:Q_UNIT: evo
+:END:
+
+* Differential Evolution
+
+** Write DE/rand/1/bin in full, with the mutation, binomial crossover and selection steps written out.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: For each parent x, pick three distinct other individuals, build the donor \(\mathbf{v} = \mathbf{x}^1 + \beta(\mathbf{x}^2 - \mathbf{x}^3)\), mix donor and parent component-wise by binomial crossover with probability \(\alpha\), and keep the offspring only if it is at least as fit as the parent (greedy one-to-one selection).
+:Q_STEPS: DE/rand/1/bin(f, N, D, beta, alpha):    # beta in [0,2] is the scale factor (F), alpha the crossover probability (CR) | for i = 1 to N: for j = 1 to D: x_i[j] <- uniform(x_j^L, x_j^R) | evaluate f(x_i) for every i | while not terminatep(): | .  for i = 1 to N: | .  .  pick r1, r2, r3 at random from 1..N, all distinct and all different from i | .  .  for j = 1 to D: v[j] <- x_r1[j] + beta * (x_r2[j] - x_r3[j])    # donor (mutant) vector | .  .  j_rand <- random integer in 1..D    # standard safeguard, not on the slides | .  .  for j = 1 to D: | .  .  .  if rand(0,1) <= alpha and j != j_rand: u[j] <- x_i[j]    # notes' convention: keep the parent's component | .  .  .  else: u[j] <- v[j]    # take the donor's component | .  .  if f(u) <= f(x_i): next_i <- u    # minimization: offspring replaces parent if at least as good | .  .  else: next_i <- x_i | .  replace every x_i by next_i | return best x_i
+:Q_UNIT: evo
+:END:
+
+** Why does DE's difference vector give it a self-adapting step size?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The step is \(\beta(\mathbf{x}^2 - \mathbf{x}^3)\), the scaled difference of two population members. When the population is spread out these differences are large and DE explores. As it converges they shrink and DE fine-tunes, with no step-size schedule to tune.
+:Q_UNIT: evo
+:END:
+
+** In the strategy notation DE/x/y/z, what does y denote?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the number of difference vectors used | how the target vector is selected | the crossover method | the population size
+:Q_ANSWER: the number of difference vectors used
+:Q_EXPLAIN: x is how the target vector is chosen (rand, best, rand-to-best, current-to-best), y is the number of difference vectors, and z is the crossover (e.g. bin for binomial).
+:Q_UNIT: evo
+:END:
+
+** In DE/best/1/z, the target (base) vector of the mutation is:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the best individual in the current population | a random individual from the population | the current parent vector | a weighted mix of the best and a random individual
+:Q_ANSWER: the best individual in the current population
+:Q_EXPLAIN: Random is DE/rand, the current parent is the base of DE/current-to-best, and the \(\gamma\)-weighted mix is DE/rand-to-best.
+:Q_UNIT: evo
+:END:
+
+** How does DE's selection differ from a GA's, and what does it imply for selection pressure?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: DE selection is a greedy one-to-one contest: each offspring competes only with its own parent and replaces it only if \(f(\mathbf{u}) \le f(\mathbf{x})\). A GA draws parents by fitness from the whole population. In DE the best fitness never gets worse and diversity is kept, since an individual is only replaced by its own offspring, never wiped out by one dominant individual.
+:Q_UNIT: evo
+:END:
+
+** In DE, the scale factor \(\beta\) is typically chosen from [0, 2].
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: The slide says select \(\beta \in [0, 2]\). The crossover probability \(\alpha\) is a probability, so it lies in [0, 1].
+:Q_UNIT: evo
+:END:
+
+** Compared with a GA, the order of variation in DE is:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: mutation first (build a donor), then crossover with the parent | crossover first, then mutation of the child | mutation only, with no crossover | crossover only, with no mutation
+:Q_ANSWER: mutation first (build a donor), then crossover with the parent
+:Q_EXPLAIN: DE builds the donor from a difference vector, then mixes it with the parent by binomial crossover. A GA does crossover between two parents, then mutates the child. Mutation only, with no crossover, describes evolutionary programming.
+:Q_UNIT: evo
+:END:
+
+** For Project 4, DE is stuck on a plateau after a fast start. Which DE settings would you change and how?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The population has collapsed, so the difference vectors are tiny. Raise \(\beta\) for bigger steps, switch from DE/best to DE/rand (or lower \(\gamma\)) for less greed, enlarge the population, and adjust \(\alpha\) so offspring take more donor components. Restarting with a re-initialized population is a last resort.
+:Q_UNIT: evo
+:END:
+
+* The Schema Theorem
+
+** State Holland's Schema Theorem and its four assumptions.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Short, low-order, above-average schemata receive exponentially increasing trials in later generations of a GA. Assumptions: a fixed-size population of n strings, fitness-proportionate selection, binary strings, and generational replacement.
+:Q_UNIT: evo
+:END:
+
+** For the schema [1 0 # # 0 # 1], what are the order \(o(\mathcal{H})\) and defining length \(\delta(\mathcal{H})\)?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: o = 4 and delta = 6 | o = 3 and delta = 6 | o = 4 and delta = 7 | o = 3 and delta = 4
+:Q_ANSWER: o = 4 and delta = 6
+:Q_EXPLAIN: The fixed positions are 1, 2, 5 and 7, so the order is 4. The defining length is last minus first fixed position, 7 - 1 = 6. It matches \(2^{7-4} = 8\) strings.
+:Q_UNIT: evo
+:END:
+
+** What are the limitations of the Schema Theorem?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It gives intuition but no convergence guarantee. In a fixed-size population exponential growth must damp out. It assumes \(f(\mathcal{H})/f(\mathcal{P})\) stays fixed, but as a good schema takes over the average rises and the ratio tends to 1. The exponential takeover it describes is itself a main cause of premature convergence.
+:Q_UNIT: evo
+:END:
+
+** Long, high-order schemata are more likely to be disrupted by crossover and mutation than short, low-order ones.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: Crossover disruption grows with \(\delta(\mathcal{H})/(\ell - 1)\) and mutation disruption with \(o(\mathcal{H})p_m\). That is why the theorem favors short, low-order schemata.
+:Q_UNIT: evo
+:END:
+
+** Why is the crossover survival bound an inequality rather than an equality?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A cut between the first and last fixed positions does not always destroy the schema: if the mate carries the same bits at the fixed positions, the child still matches. So \(\delta(\mathcal{H})/(\ell - 1)\) is an upper bound on disruption, and survival is at least \(1 - p_c\,\delta(\mathcal{H})/(\ell - 1)\).
+:Q_UNIT: evo
+:END:
+
+** A schema of order o over binary strings of length l is matched by exactly __________ distinct strings.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: \(2^{\ell - o}\)
+:Q_ACCEPT: 2^(l-o) | 2^(l - o) | 2^{l-o}
+:Q_EXPLAIN: Each of the \(\ell - o\) don't-care positions can be 0 or 1. [1 0 # # 0 # 1] has three don't-cares, so \(2^3 = 8\) strings.
+:Q_UNIT: evo
+:END:
+
+* Survivor Selection: \((\mu+\lambda)\) and \((\mu,\lambda)\)
+
+** Define \((\mu+\lambda)\) and \((\mu,\lambda)\) selection and say which one is elitist.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mu\) is the population size and \(\lambda\) the number of offspring. \((\mu+\lambda)\): pick the \(\mu\) survivors from parents and offspring together, so a good parent can survive indefinitely (elitist). \((\mu,\lambda)\): generate \(\lambda > \mu\) offspring and keep the \(\mu\) best of the offspring only, so every parent is discarded each generation.
+:Q_UNIT: evo
+:END:
+
+** Evolution Strategies were introduced by:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: I. Rechenberg and H.-P. Schwefel | J. Holland | L. Fogel | R. Storn and K. Price
+:Q_ANSWER: I. Rechenberg and H.-P. Schwefel
+:Q_EXPLAIN: From the history table: Holland 1962 (GA), Fogel 1962 (EP), Rechenberg and Schwefel 1965 (ES), Storn and Price 1997 (DE).
+:Q_UNIT: evo
+:END:
+
+* Evolution Strategies (outside the lecture notes)
+
+** What is an Evolution Strategy, and how does its main variation operator differ from a GA's?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: an ES evolves real-valued vectors with Gaussian mutation as the main operator, \(x_j' = x_j + \sigma_j \mathcal{N}(0,1)\). Recombination is secondary, often intermediate (averaging) recombination. Survivors are chosen deterministically by \((\mu+\lambda)\) or \((\mu,\lambda)\) truncation. A GA relies mainly on crossover with fitness-based parent selection, and on low-rate mutation.
+:Q_UNIT: evo
+:END:
+
+** Explain self-adaptive step sizes in an Evolution Strategy.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: each individual carries its own mutation strengths \(\sigma_j\) in its chromosome alongside the object variables. First \(\sigma\) is mutated, typically log-normally (\(\sigma_j' = \sigma_j e^{\tau \mathcal{N}(0,1)}\)), then x is mutated with the new \(\sigma'\). Good step sizes ride along with the good solutions they produce, so the step sizes are learned during the run.
+:Q_UNIT: evo
+:END:
+
+** State Rechenberg's 1/5 success rule.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: measure the fraction of mutations that improve on the parent over a window of generations. If it is above 1/5, steps are too cautious, so increase \(\sigma\) (e.g. divide by c of about 0.82). If it is below 1/5, steps are too large, so decrease \(\sigma\) (multiply by c). If it equals 1/5, leave \(\sigma\) alone.
+:Q_UNIT: evo
+:END:
+
+** Under the 1/5 success rule, if more than one fifth of recent mutations are successful, the step size should be:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: increased | decreased | left unchanged | reset to its initial value
+:Q_ANSWER: increased
+:Q_EXPLAIN: Not in the lecture notes: a high success rate means the search is taking small, safe steps near a slope, so larger steps make faster progress. A low success rate means overshooting, so shrink \(\sigma\).
+:Q_UNIT: evo
+:END:
+
+** A \((\mu,\lambda)\)-ES can forget its best solution, which helps it escape local optima and track a moving optimum.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: Not in the lecture notes: because parents never survive, a lucky but badly adapted individual, or one with a bad \(\sigma\), cannot hang on. \((\mu+\lambda)\) is elitist and can get stuck with an old, misadapted parent. This is why \((\mu,\lambda)\) is usually preferred with self-adaptation.
+:Q_UNIT: evo
+:END:
+
+** Write a \((\mu+\lambda)\)-ES with Gaussian mutation and self-adaptive step sizes.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: each generation, create \(\lambda\) offspring by picking parents, optionally recombining, mutating the step sizes log-normally and then the object variables with Gaussian noise. Keep the \(\mu\) best of parents plus offspring.
+:Q_STEPS: (MU+LAMBDA)-ES(f, mu, lambda, tau): | P <- mu individuals (x, sigma) with x uniform in bounds, sigma set to an initial value | evaluate f(x) for each | while not terminatep(): | .  O <- empty | .  repeat lambda times: | .  .  (x, sigma) <- a parent chosen uniformly at random from P    # or intermediate recombination of two parents | .  .  for j = 1 to D: sigma'[j] <- sigma[j] * exp(tau * randn()) | .  .  for j = 1 to D: x'[j] <- x[j] + sigma'[j] * randn() | .  .  evaluate f(x'); O.add((x', sigma')) | .  P <- the mu best of P union O    # (mu,lambda): the mu best of O only, needs lambda > mu | return best of P
+:Q_UNIT: evo
+:END:
+
+** Compare ES, GA and DE as optimizers for real-valued vectors such as network weights.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: a GA relies on fitness-based parent selection and crossover, with mutation as a background operator. An ES relies on Gaussian mutation with self-adapted step sizes and deterministic truncation of survivors. DE gets its step size from difference vectors between population members, with greedy parent-versus-child replacement. DE and ES adapt their step sizes automatically and suit continuous weights. A GA needs its \(\sigma\) and rates tuned by hand.
+:Q_UNIT: evo
+:END:
+
+** In an ES, the parameter that each individual carries to control the size of its own Gaussian mutations is the __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: step size
+:Q_ACCEPT: mutation step size | sigma | standard deviation | strategy parameter | mutation strength
+:Q_EXPLAIN: Not in the lecture notes: these strategy parameters are mutated along with the solution, which is self-adaptation.
+:Q_UNIT: evo
+:END:
+
+* Equations to Write from Memory
+
+** Write the fitness-proportionate selection probability and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[P(sel = x_i) = \frac{f(x_i)}{\sum_{j=1}^{\lvert\mathbf{P}\rvert} f(x_j)}\] where \(f(x_i)\) is the fitness of individual \(x_i\) (nonnegative, larger is better) and \(\mathbf{P}\) is the population. Selection is with replacement.
+:Q_UNIT: evoeq
+:END:
+
+** Write the rank-order selection probability and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[P(sel = x_i) = \frac{1}{\lvert\mathbf{P}\rvert}\left(\eta^+ - (\eta^+ - \eta^-)\frac{i - 1}{\lvert\mathbf{P}\rvert - 1}\right)\] where i is the rank (1 = best), \(\lvert\mathbf{P}\rvert\) the population size, \(\eta^+\) the value given to the best and \(\eta^-\) the value given to the worst (the slide defines them as the max and min fitness). The probability falls linearly with rank.
+:Q_UNIT: evoeq
+:END:
+
+** Write the Gaussian mutation of a real-valued gene and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[x_i' = x_i + \mathcal{N}(0, \sigma_i)\] where \(x_i\) is the gene, \(\mathcal{N}(0, \sigma_i)\) is Gaussian noise with mean 0 and standard deviation \(\sigma_i\), and \(x_i'\) is the mutated gene.
+:Q_UNIT: evoeq
+:END:
+
+** Write the DE/rand/1 mutation (donor vector) and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[\mathbf{v} = \mathbf{x}^1 + \beta(\mathbf{x}^2 - \mathbf{x}^3)\] where \(\mathbf{x}^1, \mathbf{x}^2, \mathbf{x}^3\) are three distinct population members chosen at random (\(\mathbf{x}^1\) is the target or base vector), \(\beta \in [0, 2]\) is the scale factor (F in many texts), and \(\mathbf{v}\) is the donor vector.
+:Q_UNIT: evoeq
+:END:
+
+** Write the DE binomial crossover rule and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[u_j = \begin{cases} x_j & \text{if } \operatorname{rand}(0,1) \le \alpha \\ v_j & \text{if } \operatorname{rand}(0,1) > \alpha \end{cases}\] for each component j, where \(\mathbf{x}\) is the parent, \(\mathbf{v}\) the donor, \(\mathbf{u}\) the offspring, and \(\alpha\) the crossover probability (CR in many texts). This is the slide's convention. The standard Storn and Price form instead takes \(v_j\) when \(\operatorname{rand} \le CR\) or \(j = j_{rand}\), which guarantees at least one donor component. The offspring then replaces \(\mathbf{x}\) only if \(f(\mathbf{u}) \le f(\mathbf{x})\).
+:Q_UNIT: evoeq
+:END:
+
+** Write the full Schema Theorem growth inequality and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[m(\mathcal{H}, t+1) \ge m(\mathcal{H}, t)\,\frac{f(\mathcal{H})}{f(\mathcal{P})}\left(1 - p_c\frac{\delta(\mathcal{H})}{\ell - 1} - o(\mathcal{H})\,p_m\right)\] where \(m(\mathcal{H}, t)\) is the number of strings matching schema \(\mathcal{H}\) at time t, \(f(\mathcal{H})\) their average fitness, \(f(\mathcal{P})\) the population's average fitness, \(p_c\) the crossover rate, \(\delta(\mathcal{H})\) the defining length, \(\ell\) the string length, \(o(\mathcal{H})\) the order, and \(p_m\) the per-bit mutation probability.
+:Q_UNIT: evoeq
+:END:
+
+** Write the expected schema count after reproduction alone (no crossover or mutation).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[m(\mathcal{H}, t+1) = m(\mathcal{H}, t)\,n\,\frac{f(\mathcal{H})}{\sum_{\mathbf{x} \in \mathcal{P}} f(\mathbf{x})} = m(\mathcal{H}, t)\,\frac{f(\mathcal{H})}{f(\mathcal{P})}\] where n is the population size and \(f(\mathcal{P}) = \frac{1}{n}\sum_{\mathbf{x}} f(\mathbf{x})\) is the average fitness. This is an expected count.
+:Q_UNIT: evoeq
+:END:
+
+** Write the probabilities that a schema survives one-point crossover and survives mutation.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Crossover: \(p_s^c \ge 1 - p_c\frac{\delta(\mathcal{H})}{\ell - 1}\), since the cut falls in one of \(\ell - 1\) places and only \(\delta(\mathcal{H})\) of them can disrupt. Mutation: \(p_s^m = (1 - p_m)^{o(\mathcal{H})} \approx 1 - o(\mathcal{H})\,p_m\), since every fixed position must survive, and the binomial expansion drops the higher-order terms when \(p_m \ll 1\).
+:Q_UNIT: evoeq
+:END:
+
+** The probability that one-point crossover disrupts schema H (before multiplying by the crossover rate) is __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: \(\delta(\mathcal{H})/(\ell - 1)\)
+:Q_ACCEPT: delta(H)/(l-1) | delta/(l-1) | d(H)/(l-1)
+:Q_EXPLAIN: \(\ell - 1\) possible cut points, of which \(\delta(\mathcal{H})\) fall between the first and last fixed positions.
+:Q_UNIT: evoeq
+:END:
+
+** Using the binomial approximation, the probability that schema H survives mutation is approximately __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: \(1 - o(\mathcal{H})\,p_m\)
+:Q_ACCEPT: 1 - o(H) p_m | 1 - o(H)*p_m | 1 - o p_m
+:Q_EXPLAIN: Exactly \((1 - p_m)^{o(\mathcal{H})}\); dropping higher-order terms gives \(1 - o(\mathcal{H})p_m\).
+:Q_UNIT: evoeq
+:END:
+
+** Write the Markov chain transition probability \(Q_{ij}\) for a GA and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[Q_{ij} = n!\prod_{y=0}^{2^L - 1}\frac{[p_i(y)]^{Z_{y,j}}}{Z_{y,j}!}, \quad p_i(y) = \mathbf{M}\left(\frac{\mathbf{F}\boldsymbol{\phi}_i}{\lvert\mathbf{F}\boldsymbol{\phi}_i\rvert}\right)_y\] where n is the population size, L the string length, \(Z_{y,j}\) the count of string y in population j, \(p_i(y)\) the probability of generating string y from population i, \(\mathbf{F}\) the diagonal fitness matrix, \(\boldsymbol{\phi}_i\) population i's count vector, and \(\mathbf{M}\) the recombination and mutation operator. It is a multinomial distribution.
+:Q_UNIT: evoeq
+:END:
+
+** The number of distinct populations of size n over binary strings of length L is __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: \(\binom{n + 2^L - 1}{2^L - 1}\)
+:Q_ACCEPT: C(n + 2^L - 1, 2^L - 1) | (n + 2^L - 1) choose (2^L - 1)
+:Q_EXPLAIN: Stars and bars: n identical slots placed into \(2^L\) bins, since order within a population does not matter.
+:Q_UNIT: evoeq
+:END:
+
+** Write the definition of a contractive mapping.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: On a metric space \(\langle \mathbf{S}, \delta \rangle\), \(f:\mathbf{S} \to \mathbf{S}\) is contractive iff there exists \(\epsilon \in [0, 1)\) with \(\delta(f(x), f(y)) \le \epsilon\,\delta(x, y)\) for all \(x, y \in \mathbf{S}\).
+:Q_UNIT: evoeq
+:END:
+
+* Calculation Drills
+
+** Fitness-proportionate selection probability
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: fps
+:Q_UNIT: evoeq
+:END:
+
+** DE mutant vector and binomial crossover
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: demutant
+:Q_UNIT: evoeq
+:END:
+
+** Schema order, defining length and survival bound
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: schema
+:Q_UNIT: evoeq
+:END:

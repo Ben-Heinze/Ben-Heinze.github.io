@@ -1,0 +1,369 @@
+#+TITLE: Swarm Algorithms
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final
+#+STARTUP: noindent
+#+QUIZ: t
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Swarm intelligence and particle swarm optimization: how swarming differs from
+evolution, the PSO velocity and position updates, neighborhood topologies, and the
+three fixes for runaway velocities (clamping, inertia weight, constriction). Units
+=swarm= (concepts and pseudocode) and =swarmeq= (equations to write from memory).
+Sourced from the "Evolution vs Swarming" part of Week 11 and the swarm half of Week 12.
+Ant colony optimization is only named in the notes, so its details are in a section
+marked "outside the lecture notes." In the pseudocode answers, leading dots mark
+indentation depth.
+
+* Evolution vs Swarming
+
+** What are the similarities and the differences between evolutionary and swarm-based methods?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Similar: both are population based, individuals encode solutions, individuals start at random, and search works by updating the individuals' encodings. Different: swarm methods do not emulate breeding. Their updates blend prior experience (own and neighbors'), and convergence comes from movement through space rather than fitness-based selection of who survives.
+:Q_UNIT: swarm
+:END:
+
+** What happens to a population that explores collectively but has no communication, and what does communication add?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: With no communication the result is a set of random walks, or at best random hill climbing with multiple restarts. With communication, individuals influence each other's search, pulling toward regions others found good. That shared information is the whole source of a swarm's power.
+:Q_UNIT: swarm
+:END:
+
+** Which statement best distinguishes swarm-based methods from evolutionary methods?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: convergence comes from movement through space rather than fitness-based selection and breeding | swarm methods are not population based | swarm methods do not initialize individuals randomly | swarm methods use crossover but not mutation
+:Q_ANSWER: convergence comes from movement through space rather than fitness-based selection and breeding
+:Q_EXPLAIN: Both families are population based with random initialization. Swarms have no crossover at all, since they do not emulate breeding.
+:Q_UNIT: swarm
+:END:
+
+** Ant colony optimization is modeled on which natural behavior?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: foraging | flocking | natural selection | schooling
+:Q_ANSWER: foraging
+:Q_EXPLAIN: Ant-based methods model foraging. Particle swarm methods model flocking of birds and schooling of fish.
+:Q_UNIT: swarm
+:END:
+
+** Swarm-based methods emulate breeding between individuals, as a GA does.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: Swarms do not breed. Each particle keeps its identity and moves, and its update blends its own and its neighbors' experience.
+:Q_UNIT: swarm
+:END:
+
+** List the characteristics of a swarm.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It is distributed, with no central control or data source. Agents have no explicit model of the environment, perceive (sense) the environment, and can adapt to a changing environment. Adaptation comes from both the environment and interactions with other agents, so problem-solving behavior emerges from simple agents.
+:Q_UNIT: swarm
+:END:
+
+** Using the notes' Ant Foraging Algorithm, explain why ants end up on the shorter path around an obstacle.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Ants on the shorter path complete round trips faster, so that path receives pheromone deposits more often while evaporation removes pheromone from all paths at the same rate. More pheromone attracts more ants, which deposit more, a positive feedback loop that concentrates the colony on the short path.
+:Q_UNIT: swarm
+:END:
+
+* Particle Swarm Optimization
+
+** Write gbest PSO with an inertia weight, including the velocity and position updates, the pbest and gbest updates, and velocity clamping.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Initialize positions and velocities and set pbest to each start position. Each iteration, update every particle's pbest and the swarm's gbest. Then compute the new velocity from the inertia, cognitive and social terms with fresh random numbers per dimension, clamp it to \(\pm v_{max}\), and move the particle.
+:Q_STEPS: GBEST-PSO(f, n_s, D, omega, c1, c2, v_max):    # minimization | for i = 1 to n_s: | .  x_i <- random position in bounds; v_i <- small random velocity | .  pbest_i <- x_i | gbest <- the pbest_i with the lowest f | repeat: | .  for i = 1 to n_s: | .  .  if f(x_i) < f(pbest_i): pbest_i <- x_i | .  .  if f(pbest_i) < f(gbest): gbest <- pbest_i | .  for i = 1 to n_s: | .  .  for d = 1 to D: | .  .  .  r1 <- uniform(0,1); r2 <- uniform(0,1)    # redrawn every update, per dimension | .  .  .  v_i[d] <- omega * v_i[d] + c1 * r1 * (pbest_i[d] - x_i[d]) + c2 * r2 * (gbest[d] - x_i[d]) | .  .  .  if v_i[d] > v_max: v_i[d] <- v_max | .  .  .  if v_i[d] < -v_max: v_i[d] <- -v_max | .  .  .  x_i[d] <- x_i[d] + v_i[d]    # position uses the NEW velocity | until stopping condition | return gbest
+:Q_UNIT: swarm
+:END:
+
+** Name the three terms of the PSO velocity update and say what each does.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Inertia, \(\omega\,\mathbf{v}(\mathbf{x}_{t-1})\): keep moving the way you were going (momentum). Cognitive, \(c_1 r_1(\mathbf{pbest} - \mathbf{x}_{t-1})\): pull toward this particle's own best position. Social, \(c_2 r_2(\mathbf{gbest} - \mathbf{x}_{t-1})\): pull toward the best position the swarm (or neighborhood) has found.
+:Q_UNIT: swarm
+:END:
+
+** In the PSO velocity update, the term \(c_1 r_1(\mathbf{pbest} - \mathbf{x})\) is called the:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: cognitive term | social term | inertia term | constriction term
+:Q_ANSWER: cognitive term
+:Q_EXPLAIN: Cognitive is the pull toward the particle's own memory (pbest). Social is the pull toward gbest or nbest. Inertia is \(\omega\mathbf{v}\).
+:Q_UNIT: swarm
+:END:
+
+** In PSO, the random numbers \(r_1\) and \(r_2\) are drawn once at initialization and then held fixed.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: \(r_1, r_2 \sim U(0,1)\) are redrawn at every update, usually per dimension. That is what makes PSO stochastic.
+:Q_UNIT: swarm
+:END:
+
+** A particle's personal best pbest is replaced when:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: the particle's current position is fitter than its pbest | the swarm's gbest improves | the particle's velocity exceeds v_max | the particle reaches the edge of the search space
+:Q_ANSWER: the particle's current position is fitter than its pbest
+:Q_EXPLAIN: In Engelbrecht's gbest PSO (minimization), if f(x_i) < f(y_i) then y_i = x_i. Then if f(y_i) < f(ŷ), ŷ = y_i.
+:Q_UNIT: swarm
+:END:
+
+** What does each particle remember and share in basic PSO?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each particle has a position, a velocity, and a memory of its personal best position. It knows the fitness of the particles in its neighborhood and uses the position of the best of them to adjust its velocity. That is the only cooperation.
+:Q_UNIT: swarm
+:END:
+
+** How would you use PSO to train the weights of a feedforward network in Project 4?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each particle's position is the full weight vector of the network, flattened, and the fitness is the training loss (cross-entropy or MSE) from a forward pass over the training data. Initialize positions in a small range like the usual weight init, clamp velocities, and tune \(\omega\), \(c_1\), \(c_2\) and swarm size. Report the network built from gbest.
+:Q_UNIT: swarm
+:END:
+
+** In PSO, the velocity is updated before the position, and the position update uses the new velocity.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: \(\mathbf{x}_t \leftarrow \mathbf{x}_{t-1} + \mathbf{v}(\mathbf{x}_t)\): the velocity just computed moves the particle.
+:Q_UNIT: swarm
+:END:
+
+* Neighborhoods
+
+** Which topology gives every particle access to the single global best, making it gbest PSO?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: Star | Ring | Von Neumann | Wheel
+:Q_ANSWER: Star
+:Q_EXPLAIN: Star is the complete graph. In Ring each particle sees two neighbors, Von Neumann is a grid (up, down, left, right), and Wheel routes everything through one hub particle.
+:Q_UNIT: swarm
+:END:
+
+** Compare gbest and lbest PSO, and explain why sparser topologies can do better.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: gbest (Star) shares the best position instantly with everyone, so the swarm converges fast but can collapse onto one local optimum. lbest uses a neighborhood such as a ring, so information spreads slowly, subregions explore longer, and the swarm is less prone to premature convergence, at the cost of slower convergence. The creators of PSO regard gbest as the worst version even though it is the most widely used.
+:Q_UNIT: swarm
+:END:
+
+** Write lbest PSO with a ring neighborhood.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Same as gbest PSO, but the social term pulls toward nbest, the best pbest among the particle and its two ring neighbors, instead of the global best.
+:Q_STEPS: LBEST-RING-PSO(f, n_s, D, omega, c1, c2): | initialize x_i, v_i; pbest_i <- x_i for every particle i | repeat: | .  for i = 1 to n_s: | .  .  if f(x_i) < f(pbest_i): pbest_i <- x_i | .  for i = 1 to n_s: | .  .  N_i <- {i-1 mod n_s, i, i+1 mod n_s}    # ring: self plus two neighbors | .  .  nbest_i <- the pbest_k with lowest f over k in N_i | .  for i = 1 to n_s: | .  .  for d = 1 to D: | .  .  .  r1 <- uniform(0,1); r2 <- uniform(0,1) | .  .  .  v_i[d] <- omega * v_i[d] + c1 * r1 * (pbest_i[d] - x_i[d]) + c2 * r2 * (nbest_i[d] - x_i[d]) | .  .  .  clamp v_i[d] to [-v_max, v_max] | .  .  .  x_i[d] <- x_i[d] + v_i[d] | until stopping condition | return the best pbest_i over all i
+:Q_UNIT: swarm
+:END:
+
+** The gbest (Star) PSO is the most widely used version, yet its creators regard it as the worst.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: Full connectivity spreads the best position at once, so the swarm tends to converge prematurely. That motivates the nbest/lbest update.
+:Q_UNIT: swarm
+:END:
+
+** Which topology connects each particle to its neighbors above, below, left and right on a grid?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: Von Neumann | Ring | Pyramid | Multi-Cluster
+:Q_ANSWER: Von Neumann
+:Q_EXPLAIN: Ring has two neighbors per particle, Pyramid is a 3D layered lattice, and Multi-Cluster joins dense clusters through a few links.
+:Q_UNIT: swarm
+:END:
+
+** The velocity update that uses the best position within a particle's neighborhood instead of the global best is called an __________ PSO.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: lbest
+:Q_ACCEPT: nbest | lbest or nbest | local best
+:Q_EXPLAIN: With the Star topology the neighborhood is the whole swarm, so nbest reduces to gbest.
+:Q_UNIT: swarm
+:END:
+
+* Controlling Velocity: Clamping, Inertia, Constriction
+
+** Why does basic PSO need velocity control, and what are the limitations of velocity clamping?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Without control, velocities tend to grow to extremely large values and particles fly out of the useful region. Clamping caps each velocity component at \(\pm v_{max}\), but \(v_{max}\) has to be tuned for each problem, and it limits only velocity, not position values.
+:Q_UNIT: swarm
+:END:
+
+** Velocity clamping also keeps particle positions within the search bounds.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: False
+:Q_EXPLAIN: The slide says clamping only limits velocity, not position values. A particle can still drift out of bounds over many steps.
+:Q_UNIT: swarm
+:END:
+
+** What happens to a PSO swarm when the inertia weight \(\omega \ge 1\)?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: velocities increase over time and the swarm diverges | particles decelerate and converge | the swarm becomes a random walk | the update reduces to gbest PSO
+:Q_ANSWER: velocities increase over time and the swarm diverges
+:Q_EXPLAIN: For \(0 \le \omega < 1\), particles decelerate and convergence depends on \(\phi_1\) and \(\phi_2\).
+:Q_UNIT: swarm
+:END:
+
+** What does the inertia weight trade off, and how is it usually scheduled over a run?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It controls momentum, balancing exploration (large \(\omega\)) against exploitation (small \(\omega\)). The recommendation is to change it dynamically: start large to explore widely, then decrease it over the run so the swarm settles and refines.
+:Q_UNIT: swarm
+:END:
+
+** Explain the constriction coefficient: what problem it solves and how \(\kappa\) behaves.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It ensures convergence to a stable point without velocity clamping. The entire update is multiplied by \(\chi < 1\), which damps the velocity like an inertia weight. Convergence is guaranteed when \(\phi \ge 4\) and \(\kappa \in [0, 1]\). \(\kappa\) near 1 gives slow convergence with more exploration, and near 0 gives fast convergence to a local point.
+:Q_UNIT: swarm
+:END:
+
+** Write PSO with the constriction coefficient.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Compute \(\chi\) from \(\phi = \phi_1 + \phi_2 \ge 4\) and \(\kappa\), then multiply the whole bracket (old velocity plus cognitive plus social pulls) by \(\chi\). No inertia weight and no clamp are needed.
+:Q_STEPS: CONSTRICTION-PSO(f, n_s, D, c1, c2, kappa):    # e.g. c1 = c2 = 2.05, kappa = 1 | phi <- c1 + c2    # must be >= 4 | chi <- 2 * kappa / abs(2 - phi - sqrt(phi * (phi - 4)))    # about 0.7298 for phi = 4.1 | initialize x_i, v_i; pbest_i <- x_i; nbest_i from the topology | repeat: | .  update pbest_i, then nbest_i (or gbest) as in basic PSO | .  for i = 1 to n_s: | .  .  for d = 1 to D: | .  .  .  r1 <- uniform(0,1); r2 <- uniform(0,1) | .  .  .  v_i[d] <- chi * (v_i[d] + c1 * r1 * (pbest_i[d] - x_i[d]) + c2 * r2 * (nbest_i[d] - x_i[d])) | .  .  .  x_i[d] <- x_i[d] + v_i[d] | until stopping condition | return best pbest
+:Q_UNIT: swarm
+:END:
+
+** The constriction coefficient is guaranteed to give convergence to a stable point when:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \(\phi \ge 4\) and \(\kappa \in [0, 1]\) | \(\phi < 4\) and \(\kappa > 1\) | \(\omega \ge 1\) | \(v_{max}\) is tuned for the problem
+:Q_ANSWER: \(\phi \ge 4\) and \(\kappa \in [0, 1]\)
+:Q_EXPLAIN: The \(\sqrt{\phi(\phi - 4)}\) term needs \(\phi \ge 4\). \(\omega \ge 1\) is the divergence condition for the inertia weight.
+:Q_UNIT: swarm
+:END:
+
+** Which mechanism caps each velocity component at a hard limit, and must be tuned to the problem?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: velocity clamping | inertia weight | constriction coefficient | lbest neighborhood
+:Q_ANSWER: velocity clamping
+:Q_EXPLAIN: Inertia and constriction both damp velocity smoothly by a multiplier. Constriction was designed precisely to remove the need for a clamp.
+:Q_UNIT: swarm
+:END:
+
+* Ant Colony Optimization (outside the lecture notes)
+
+** Write the ACO transition probability for ant k moving from city i to city j and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: \[p_{ij}^k = \frac{[\tau_{ij}]^\alpha\,[\eta_{ij}]^\beta}{\sum_{l \in \mathcal{N}_i^k}[\tau_{il}]^\alpha\,[\eta_{il}]^\beta} \text{ for } j \in \mathcal{N}_i^k\] where \(\tau_{ij}\) is the pheromone on edge (i, j), \(\eta_{ij} = 1/d_{ij}\) the heuristic desirability (inverse distance), \(\alpha\) and \(\beta\) the weights on pheromone and heuristic, and \(\mathcal{N}_i^k\) the cities ant k has not yet visited.
+:Q_UNIT: swarmeq
+:END:
+
+** Write the Ant System pheromone update with evaporation and deposit, and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: \[\tau_{ij} \leftarrow (1 - \rho)\,\tau_{ij} + \sum_{k=1}^{m}\Delta\tau_{ij}^k, \quad \Delta\tau_{ij}^k = \begin{cases} Q/L_k & \text{if ant } k \text{ used edge } (i,j) \\ 0 & \text{otherwise} \end{cases}\] where \(\rho \in (0, 1]\) is the evaporation rate, m the number of ants, \(L_k\) the length of ant k's tour, and Q a constant. Shorter tours deposit more pheromone.
+:Q_UNIT: swarmeq
+:END:
+
+** Write Ant System for the traveling salesman problem.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: each iteration every ant builds a full tour city by city using the \(\tau^\alpha\eta^\beta\) transition probabilities. Then all pheromone evaporates by \((1 - \rho)\) and each ant deposits \(Q/L_k\) on the edges of its tour. Track the best tour found.
+:Q_STEPS: ANT-SYSTEM-TSP(d, m, alpha, beta, rho, Q): | tau_ij <- tau_0 > 0 for every edge; eta_ij <- 1 / d_ij | best <- none | repeat: | .  for k = 1 to m: | .  .  place ant k on a random start city; visited_k <- {start} | .  .  while ant k has unvisited cities: | .  .  .  i <- current city of ant k | .  .  .  for each unvisited j: p_j <- tau_ij^alpha * eta_ij^beta / sum over unvisited l of tau_il^alpha * eta_il^beta | .  .  .  move to j drawn with probability p_j (roulette wheel); add j to visited_k | .  .  return to start; L_k <- length of ant k's tour; update best if L_k is shorter | .  for every edge (i, j): tau_ij <- (1 - rho) * tau_ij    # evaporation | .  for k = 1 to m: for each edge (i, j) in tour k: tau_ij <- tau_ij + Q / L_k    # deposit | until terminating condition | return best
+:Q_UNIT: swarm
+:END:
+
+** In ACO, what is the effect of setting \(\alpha = 0\) or \(\beta = 0\) in the transition rule, and how do \(\alpha\) and \(\beta\) trade off exploration and exploitation?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not in the lecture notes: with \(\alpha = 0\) pheromone is ignored and ants become a randomized greedy nearest-city heuristic. With \(\beta = 0\) only pheromone counts, which tends to lock in early, poor tours (stagnation). A large \(\alpha\) exploits what the colony has learned. A larger \(\beta\) relative to \(\alpha\), together with stronger evaporation, keeps ants exploring.
+:Q_UNIT: swarm
+:END:
+
+** What is the purpose of pheromone evaporation in ACO?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: to forget poor early choices and avoid premature convergence onto one path | to increase the pheromone on the shortest path | to compute the heuristic desirability of each edge | to choose each ant's start city
+:Q_ANSWER: to forget poor early choices and avoid premature convergence onto one path
+:Q_EXPLAIN: Not in the lecture notes: without evaporation, pheromone from early, mediocre tours would accumulate without limit and every ant would follow it. Deposits, not evaporation, reinforce short paths.
+:Q_UNIT: swarm
+:END:
+
+** In Ant System, an ant whose tour is shorter deposits more pheromone on each edge of its tour.
+:PROPERTIES:
+:Q_TYPE: tf
+:Q_ANSWER: True
+:Q_EXPLAIN: Not in the lecture notes: the deposit is \(Q/L_k\), inversely proportional to tour length, so short tours are reinforced most.
+:Q_UNIT: swarm
+:END:
+
+** In ACO, the parameter \(\rho\) in \(\tau_{ij} \leftarrow (1 - \rho)\tau_{ij} + \Delta\tau_{ij}\) is the __________ rate.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: evaporation
+:Q_ACCEPT: pheromone evaporation | evaporation rate
+:Q_EXPLAIN: Not in the lecture notes: a larger \(\rho\) forgets faster and explores more; a smaller \(\rho\) keeps past experience longer.
+:Q_UNIT: swarm
+:END:
+
+* Equations to Write from Memory
+
+** Write the PSO velocity and position updates with an inertia weight and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[\mathbf{v}(\mathbf{x}_t) \leftarrow \omega\,\mathbf{v}(\mathbf{x}_{t-1}) + c_1 r_1\big(\mathbf{pbest}(\mathbf{x}_{t-1}) - \mathbf{x}_{t-1}\big) + c_2 r_2\big(\mathbf{gbest} - \mathbf{x}_{t-1}\big), \quad \mathbf{x}_t \leftarrow \mathbf{x}_{t-1} + \mathbf{v}(\mathbf{x}_t)\] where \(\omega\) is the inertia weight, \(c_1, c_2\) the acceleration constants, \(r_1, r_2 \sim U(0,1)\) redrawn each update (usually per dimension), \(\mathbf{pbest}\) the particle's own best position, and \(\mathbf{gbest}\) the swarm's best position.
+:Q_UNIT: swarmeq
+:END:
+
+** Write the lbest (nbest) PSO velocity update and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[\mathbf{v}(\mathbf{x}_t) = \omega\,\mathbf{v}(\mathbf{x}_{t-1}) + \phi_1\big(\mathbf{pbest}(\mathbf{x}_{t-1}) - \mathbf{x}_{t-1}\big) + \phi_2\big(\mathbf{nbest}(\mathbf{x}_{t-1}) - \mathbf{x}_{t-1}\big)\] where \(\phi_1 = c_1 r_1\), \(\phi_2 = c_2 r_2\), and \(\mathbf{nbest}\) is the best position found in the particle's neighborhood.
+:Q_UNIT: swarmeq
+:END:
+
+** Write the constriction coefficient update and the formula for \(\chi\), and define every symbol.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[\mathbf{v}(\mathbf{x}_t) \leftarrow \chi\Big[\mathbf{v}(\mathbf{x}_t) + \phi_1\big(\mathbf{pbest}_{t-1}(\mathbf{x}_t) - \mathbf{x}_t\big) + \phi_2\big(\mathbf{nbest} - \mathbf{x}_t\big)\Big], \quad \chi = \frac{2\kappa}{\lvert 2 - \phi - \sqrt{\phi(\phi - 4)}\rvert}\] where \(\phi = \phi_1 + \phi_2 \ge 4\), \(\phi_1 = c_1 r_1\), \(\phi_2 = c_2 r_2\), and \(\kappa \in [0, 1]\) trades exploration (near 1) against fast convergence (near 0).
+:Q_UNIT: swarmeq
+:END:
+
+** Write the velocity clamping rule.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \[\mathbf{v}(\mathbf{x}_t) \leftarrow \begin{cases}\mathbf{v}(\mathbf{x}_t) & \lvert\mathbf{v}(\mathbf{x}_t)\rvert < \mathbf{v}_{max} \\ \mathbf{v}_{max} & \lvert\mathbf{v}(\mathbf{x}_t)\rvert \ge \mathbf{v}_{max}\end{cases}\] In practice it is applied per dimension and keeps the sign, clamping to \(\pm v_{max}\).
+:Q_UNIT: swarmeq
+:END:
+
+** With \(\kappa = 1\) and \(c_1 = c_2 = 2.05\) (so \(\phi = 4.1\)), the constriction coefficient \(\chi\) is approximately __________.
+:PROPERTIES:
+:Q_TYPE: fill
+:Q_ANSWER: 0.7298
+:Q_ACCEPT: 0.73 | 0.730 | .7298 | 0.729
+:Q_EXPLAIN: \(\sqrt{4.1 \times 0.1} = 0.6403\), \(\lvert 2 - 4.1 - 0.6403\rvert = 2.7403\), and \(\chi = 2/2.7403 \approx 0.7298\).
+:Q_UNIT: swarmeq
+:END:
+
+* Calculation Drills
+
+** PSO velocity and position update
+:PROPERTIES:
+:Q_TYPE: calc
+:Q_GEN: psovel
+:Q_UNIT: swarmeq
+:END:

@@ -1,0 +1,75 @@
+#+TITLE: Question Bank
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-12
+#+TAGS: machine-learning, final
+#+STARTUP: noindent
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+Every final-exam question lives on one of the seven pages below. They use the same
+format as the [[file:../../midterm/question-bank/][midterm bank]]: each question is
+written in Org with its answer in a property drawer, and the drawers are stripped
+on export. So each page reads as a plain list you can work straight down, and the
+same questions feed the timed [[file:../practice-test/][Practice Test]] and the
+topic tests.
+
+| Bank                                                                       | Units                           | Sourced from                                         |
+|----------------------------------------------------------------------------+---------------------------------+------------------------------------------------------|
+| [[file:linear-models/][Inductive Bias and Linear Models]]                  | =bias=, =lin=, =svm=, =lineq=   | Week 1 (bias), Weeks 7 and 8                         |
+| [[file:neural-networks/][Multilayer Networks and Backpropagation]]         | =nn=, =nneq=                    | Weeks 8 and 9, the backprop example, Alpaydin ch. 11 |
+| [[file:deep-learning/][Deep Learning and Unsupervised Networks]]           | =deep=, =unsup=, =deepeq=       | Week 10                                              |
+| [[file:evolutionary/][Evolutionary Algorithms]]                            | =evo=, =evoeq=                  | Weeks 11 and 12                                      |
+| [[file:swarm/][Swarm Algorithms]]                                          | =swarm=, =swarmeq=              | Weeks 11 and 12                                      |
+| [[file:advanced-topics/][Advanced Topics]]                                 | =adv=, =adveq=                  | Week 14                                              |
+| [[file:projects/][Projects]]                                               | =proj3=, =proj4=                | Your Project 3 and Project 4 code and the specs      |
+
+* How the questions are built
+
+The banks follow the three parts of the exam:
+
+- *Multiple choice (10 x 5 points).* Multiple-choice, true/false and fill-in
+  questions on facts and their implications. Many are written "best answer"
+  style, where more than one option looks right.
+- *Short answer (2 x 10 points).* Free-response questions on the
+  characteristics of an algorithm, the implications of a design decision, how
+  you would put it into practice, or how you would improve it. These are not
+  just definitions.
+- *Implementation (2 x 15 points).* Pseudocode questions. *Reveal answer* shows
+  a summary and then a full monospace outline, where leading dots mark
+  indentation depth. The outlines spell out the math (the gradient, the delta,
+  the kernel, the update rule) because the professor said not to abstract
+  essential elements away.
+
+The exam gives *no equations*, so every bank has an equation unit (the ones
+ending in =eq=). Those questions ask you to write a formula from memory and
+define every symbol. Each bank also has *calculation drills* with new random
+numbers on every =New test=, and every drill reveals its worked steps. They are
+collected in [[file:../equations/][Equations from Memory]].
+
+* What comes from outside the notes
+
+A few topics on the review list have little or no coverage in the lecture notes.
+Their questions sit in their own sections titled "(outside the lecture notes)",
+and each answer starts with "Not in the lecture notes:":
+
+- Competitive learning and self-organizing maps ([[file:deep-learning/][Deep Learning]])
+- Evolution strategies, and the result that an elitist GA converges to the global optimum ([[file:evolutionary/][Evolutionary]])
+- Ant colony optimization ([[file:swarm/][Swarm]])
+
+Everything else is traceable to the lecture notes, the textbook notes, the project
+specs, or your own project code.
+
+* Adding to the bank
+
+This works the same way as the midterm bank. Add a level-2 heading with a
+=:Q_TYPE:= drawer, and the question shows up on every test that includes its
+=:Q_UNIT:=. The type is one of =short=, =mc=, =tf=, =fill= or =calc=. A =calc=
+question names a generator in =static/quiz.js= with =:Q_GEN:=.

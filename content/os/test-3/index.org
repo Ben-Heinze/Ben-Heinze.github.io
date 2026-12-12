@@ -17,11 +17,11 @@ Everything for Test 3: all material after [[file:../test-2/][Test 2]], up to and
 distributed mutual exclusion.
 
 Self-test on the [[file:practice-test/][Practice Test]], which draws from the [[file:question-bank/][Question Bank]]
-(353 questions across six units). The calculation questions are modeled on the
+(616 questions across six units). The calculation questions are modeled on the
 [[file:pop-up-tests/][Pop-up Tests]].
 
-*To print*: [[file:cheat-sheet.pdf][Cheat Sheet (PDF)]]: one letter sheet, front and back, with the four
-calculation recipes worked on the professor's pop-up numbers. (Source:
+*To print*: [[file:cheat-sheet.pdf][Cheat Sheet (PDF)]]: one letter sheet, front and back, with a worked
+example for every type of calculation question in the bank. (Source:
 =cheat-sheet.html= in this folder; re-print it from a browser after editing.)
 
 * Test logistics
