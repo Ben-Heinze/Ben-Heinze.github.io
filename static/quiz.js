@@ -878,7 +878,7 @@
       var o = nf, del = pos[pos.length - 1] - pos[0], pc = pick([0.6, 0.7, 0.8, 0.9]), pm = pick([0.001, 0.01, 0.02]);
       var m = randint(3, 12), ratio = pick([1.1, 1.2, 1.25, 1.5]);
       var surv = 1 - pc * del / (L - 1) - o * pm, bound = m * ratio * surv;
-      return { q: 'Schema theorem. H = ' + H.join('') + ' (string length ' + L + '), m(H,t) = ' + m + ' instances, f(H)/f(P) = ' + ratio + ' (f(P) = average population fitness) + ', p_c = ' + pc + ', p_m = ' + pm + '. Lower bound on the expected m(H, t+1)?',
+      return { q: 'Schema theorem. H = ' + H.join('') + ' (string length ' + L + '), m(H,t) = ' + m + ' instances, f(H)/f(P) = ' + ratio + ' (f(P) = average population fitness), p_c = ' + pc + ', p_m = ' + pm + '. Lower bound on the expected m(H, t+1)?',
         a: round(bound, 4), unit: '', tol: 0.005, steps:
           'order o(H) = number of fixed positions = ' + o + '\n' +
           'defining length delta(H) = last fixed - first fixed = ' + (pos[pos.length - 1] + 1) + ' - ' + (pos[0] + 1) + ' = ' + del + '\n' +
