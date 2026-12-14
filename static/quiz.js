@@ -109,7 +109,23 @@
     var MJ = window.MathJax;
     if (!node || !MJ || !MJ.typesetPromise) return;
     var ready = (MJ.startup && MJ.startup.promise) ? MJ.startup.promise : Promise.resolve();
-    ready.then(function () { return MJ.typesetPromise([node]); }).catch(function () {});
+    ready.then(function () { return MJ.typesetPromise([node]); })
+      .then(function () { fitMath(node); }).catch(function () {});
+  }
+  // MathJax 3 can't line-break inline math, so on a phone a long equation
+  // pokes out of its card. Shrink each too-wide equation to fit (down to
+  // 55%); anything still too wide scrolls inside its own box.
+  function fitMath(node) {
+    var avail = node.clientWidth;
+    if (!avail) return;
+    [].forEach.call(node.querySelectorAll('mjx-container'), function (m) {
+      m.style.fontSize = ''; m.classList.remove('qz-math-scroll');
+      var w = m.getBoundingClientRect().width;
+      if (w <= avail) return;
+      var pct = Math.max(55, Math.floor(100 * avail / w) - 1);
+      m.style.fontSize = pct + '%';
+      if (m.getBoundingClientRect().width > avail) m.classList.add('qz-math-scroll');
+    });
   }
   function unitLabel(u) { return UNIT_LABEL[u] || (u ? u.toUpperCase() : ''); }
 

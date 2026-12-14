@@ -223,6 +223,10 @@
                 "href": "/ai/ml/final/my-question-bank/index.html"
               },
               {
+                "label": "My Focus Bank",
+                "href": "/ai/ml/final/my-focus-bank/index.html"
+              },
+              {
                 "label": "Question Bank",
                 "href": "/ai/ml/final/question-bank/index.html",
                 "children": [

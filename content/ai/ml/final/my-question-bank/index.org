@@ -717,6 +717,20 @@ W (the trained weights; row j holds the weights into node j):
 :Q_UNIT: myconcept
 :END:
 
+** What is niching in an EA? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Niche = a stable subpopulation. Niching keeps several niches (one per peak) in a single population, so the EA finds multiple solutions instead of converging on one. Methods: fitness sharing, crowding. Types: sequential (find a niche, remove it), parallel (self-organize onto different regions), quasi-sequential (find new niches while refining old ones).
+:Q_UNIT: myconcept
+:END:
+
+** What is speciation in an EA? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Species = individuals that breed among themselves but not with other species. Speciation restricts mating to similar individuals, so each subpopulation evolves (and refines) its own region. Types: sympatric (same space, different resources), allopatric (spatially isolated, no communication), parapatric (minimal contact at shared borders). Example: island model, NEAT's compatibility distance.
+:Q_UNIT: myconcept
+:END:
+
 ** What is problem decomposition, and what is an FEA? (Week 14)
 :PROPERTIES:
 :Q_TYPE: short
@@ -756,6 +770,41 @@ W (the trained weights; row j holds the weights into node j):
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: Train a deep network one layer at a time (layerwise), unsupervised: each layer (an RBM or an autoencoder) learns from the previous layer's hidden outputs, then the layers are stacked, an output layer (e.g. softmax) is added and trained, and the whole network is optionally fine-tuned with backprop. Each layer is trained on its own, so no gradient has to survive many layers. DBN = stacked RBMs (trained with contrastive divergence); stacked autoencoders = stacked encoders.
+:Q_UNIT: myconcept
+:END:
+
+** What is the Naive Bayes assumption? Write the classifier it leads to, and say why it's useful. (Week 7) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Features are conditionally independent given the class: \( P(f_i, f_j \mid c) = P(f_i \mid c)\, P(f_j \mid c) \) for \( i \ne j \) (not "the features are independent"). Classifier: \( \mathit{class} = \arg\max_{c} P(c) \prod_{i=1}^{d} P(f_i \mid c) \) (denominator dropped, same for every class). Useful: d one-feature estimates instead of the joint; parameters about \( 2^{d+1} \to 2d \) per class; less data needed; only the argmax has to be right.
+:Q_UNIT: myconcept
+:END:
+
+** Regularization: what is it, why use it, give an example, and compare L1 and L2. (Week 7) [likely on the test]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: What: penalize large weights (complexity) in the training objective. Why: avoid learning noise (overfitting); smaller weights, smoother fit, better generalization. L2 (ridge): \( \lambda \sum_j w_j^2 \), shrinks all weights (weight decay \( -\eta \lambda w_j \)). L1 (lasso): \( \lambda \sum_j \lvert w_j \rvert \), drives some weights to exactly 0 (feature selection). Examples: weight decay in logistic regression or backprop; early stopping; tree pruning.
+:Q_UNIT: myconcept
+:END:
+
+** In backprop (sigmoid hidden layer, linear output), why does the hidden-weight change have a \( z_h(1 - z_h) \) factor but the output-weight change doesn't? (Week 9)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( z(1 - z) \) is the sigmoid derivative; only hidden units are sigmoid. Output is linear, derivative 1. \( \Delta v_h = \eta (r - y) z_h \); \( \Delta w_{hj} = \eta (r - y) v_h z_h (1 - z_h) x_j \).
+:Q_UNIT: myconcept
+:END:
+
+** Is fitness-proportionate selection high or low selection pressure? What goes wrong early and late in a run? (Week 11) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not fixed: depends on the fitness spread. Early: a few much-fitter individuals take most of the wheel, high pressure, diversity lost, premature convergence. Late: fitnesses similar, near-uniform picks, low pressure, stagnation. Fix: rank or tournament selection. \( f \) must be nonnegative, higher = better (for MSE use e.g. \( 1/(\mathrm{MSE} + \epsilon) \)).
+:Q_UNIT: myconcept
+:END:
+
+** How does ant colony optimization (Ant System) work? (Week 11; equations outside the notes)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each ant builds a solution step by step (e.g. a tour), picking the next component with probability \( p_{ij} \propto \tau_{ij}^{\alpha} \eta_{ij}^{\beta} \) (pheromone times heuristic, \( \eta_{ij} = 1/d_{ij} \)). After all ants finish: evaporation \( \tau_{ij} \leftarrow (1 - \rho)\tau_{ij} \) (forget, avoid premature convergence), then deposit \( \tau_{ij} \leftarrow \tau_{ij} + Q / L_k \) on each ant's edges (shorter tour = more pheromone). Positive feedback through the environment (stigmergy) concentrates pheromone on good paths.
 :Q_UNIT: myconcept
 :END:
 
@@ -867,8 +916,8 @@ W (the trained weights; row j holds the weights into node j):
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: Online backprop: forward pass, compute all deltas, then update; repeat until convergence.
-:Q_STEPS: Initialize all v_ih and w_hj <- rand(-0.01, 0.01)   // small random weights: equal weights can't learn, small avoids saturation | Repeat   // one pass over the data = one epoch | . For all (x^t, r^t) in X in random order   // online (stochastic) GD: shuffle each epoch | . . For h = 1..H: z_h <- sigmoid(w_h^T x^t)   // hidden outputs; sigmoid(a) = 1 / (1 + exp(-a)); x_0 = 1 is the bias | . . For i = 1..K: y_i <- v_i^T z   // linear output (regression); z_0 = 1 is the bias | . . For i = 1..K: Delta v_i <- eta (r_i^t - y_i^t) z   // output error times the hidden output feeding the weight | . . For h = 1..H: Delta w_h <- eta (sum_i (r_i^t - y_i^t) v_ih) z_h (1 - z_h) x^t   // error sent back through v_ih, times sigmoid derivative z(1 - z) | . . For i = 1..K: v_i <- v_i + Delta v_i   // update only after ALL deltas are computed (Delta w used the old v) | . . For h = 1..H: w_h <- w_h + Delta w_h | Until convergence   // e.g. validation error stops improving, or a fixed number of epochs | // Two hidden layers: same pattern; each layer's delta = z (1 - z) sum(downstream weight x downstream delta)
-:Q_EXPLAIN: Classification: only the output layer changes. K output nodes (one per class), one-hot targets \( \mathbf{r}^t \), softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \) with \( o_i = \mathbf{v}_i^\top \mathbf{z} \), cross-entropy loss \( -\sum_i r_i^t \log y_i^t \). The output update keeps the same form, \( \Delta \mathbf{v}_i = \eta (r_i^t - y_i^t)\mathbf{z} \), and the hidden update is unchanged. Predict \( \arg\max_i y_i \).
+:Q_STEPS: Symbols: | . x_j = input feature j (j = 1..d); x_0 = 1 is the bias input | . w_hj = weight from input j to hidden unit h | . z_h = output of hidden unit h (h = 1..H); z_0 = 1 is the bias | . v_h = weight from hidden unit h to the output | . y = prediction; r = true target; eta = learning rate | . sigmoid(a) = 1 / (1 + e^-a); Delta = the change to a weight | Pseudocode: | // initialize | For all h, j: w_hj <- random(-0.01, 0.01) | For all h: v_h <- random(-0.01, 0.01) | Repeat | . Shuffle the training set | . For each example (x, r): | . . // forward pass | . . For h = 1..H: z_h <- sigmoid( sum_{j=0..d} w_hj x_j )   // x_0 = 1 | . . y <- sum_{h=0..H} v_h z_h   // linear output, z_0 = 1 | . . // backward pass: compute ALL changes first | . . error <- r - y | . . For h = 0..H: Delta v_h <- eta * error * z_h   // output layer: no z(1-z) | . . For h = 1..H, j = 0..d: | . . . Delta w_hj <- eta * (error * v_h) * z_h (1 - z_h) * x_j   // error sent back through v_h, times sigmoid slope, times input | . . // then apply (hidden changes used the OLD v_h) | . . v_h <- v_h + Delta v_h   for all h | . . w_hj <- w_hj + Delta w_hj   for all h, j | Until convergence   // error stops improving | In plain English: | - Set every weight to a small random number. | - Each epoch, shuffle the data and take the examples one at a time. | - Hidden layer: for each hidden node, multiply each input by its weight, add them up (including the bias), and squash the sum with the sigmoid. | - Output: multiply each hidden output by its weight and add them up (including the bias). No sigmoid; that sum is the prediction. | - Error: true target minus prediction. | - Output weight change: learning rate times error times the hidden output feeding that weight. | - Hidden weight change: error times that hidden node's output weight, times the sigmoid slope z(1 - z), times the input feeding the weight, times the learning rate. | - Compute every change before touching any weight, so the hidden changes use the old output weights. | - Add each change to its weight. | - Repeat epochs until the error stops improving. | Backward pass, explained: | - Pattern: Delta weight = eta * (blame at the node the weight feeds INTO) * (value flowing IN through the weight) | - Blame = how much that node's output should change to reduce the error. | 1. Output blame: error = r - y | . How wrong and which direction (positive = y too low). The output is linear (slope 1), so its blame is just the error. | 2. Output weights: Delta v_h = eta * (r - y) * z_h | . Blame at the output times the value through v_h. Big z_h = big effect on y = big change; z_h = 0 = no change. | 3. Hidden blame: blame_h = (r - y) * v_h * z_h(1 - z_h) | . (r - y) * v_h: the output's blame sent back through v_h. A big v_h means more blame; its sign says which way h should move. | . z_h(1 - z_h): the sigmoid slope, how much z_h actually moves. Max 0.25 at z = 0.5; near 0 when saturated (z near 0 or 1). | 4. Hidden weights: Delta w_hj = eta * blame_h * x_j = eta * (r - y) * v_h * z_h(1 - z_h) * x_j | . Same shape as step 2: blame at hidden unit h times the value flowing in, x_j. | - No z(1-z) at the output: it's linear (slope 1). Only sigmoid units add z(1-z). | - Compute every Delta before updating: step 3 uses the OLD v_h, the weight that actually produced y. | - K outputs: h feeds every output, so blame_h = [ sum_i (r_i - y_i) * v_ih ] * z_h(1 - z_h)
+:Q_EXPLAIN: Classification (K classes): K output nodes, each with weights \( v_{ih} \); \( o_i = \sum_h v_{ih} z_h \); softmax \( y_i = \dfrac{e^{o_i}}{\sum_{k=1}^{K} e^{o_k}} \); one-hot target \( r_i \) (1 for the true class, else 0); cross-entropy loss \( E = -\sum_i r_i \log y_i \). Same update form: \( \Delta v_{ih} = \eta (r_i - y_i) z_h \), \( \Delta w_{hj} = \eta \left[\sum_i (r_i - y_i) v_{ih}\right] z_h (1 - z_h) x_j \). Predict the class with the largest \( y_i \).
 :Q_UNIT: mypseudo
 :END:
 
@@ -876,8 +925,8 @@ W (the trained weights; row j holds the weights into node j):
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: Evaluate, select parents, crossover, mutate, replace; repeat.
-:Q_STEPS: Encode each chromosome as the network's weight vector (all weights flattened)   // real-valued representation | Fitness f(x) = MSE of the decoded network on the training set   // minimize | t <- 0; initialize P(t): N chromosomes, each gene ~ U(-1, 1) | Evaluate f for every chromosome in P(t) | While not terminate | . t <- t + 1 | . Select parents from P(t-1)   // e.g. tournament: pick k at random, keep the best (larger k = more pressure); or roulette P(sel = x_i) = f(x_i) / sum_j f(x_j) | . Repeat until N children | . . Pick two parents p1, p2 from the mating pool | . . With prob p_c: for each gene j: c_j <- p1_j if rand < 0.5 else p2_j   // uniform crossover; otherwise the child copies a parent | . . For each gene j: with prob p_m: c_j <- c_j + N(0, sigma)   // real-valued mutation x_j' = x_j + N(0, sigma_j) | . . Evaluate f(c) | . Replace P(t-1) with the children, keeping the n best (elitism)   // replacement | Return the best chromosome
-:Q_EXPLAIN: Classification: the algorithm is unchanged; only the network and the fitness change. Output layer: K nodes (one per class) with softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \), \( o_i \) = output net input. Fitness: cross-entropy \( -\sum_t \sum_i r_i^t \log y_i^t \) (or error rate) on the training set instead of MSE. Predict \( \arg\max_i y_i \). Roulette needs fitness to grow with quality, so use e.g. \( 1/\mathrm{error} \) when minimizing.
+:Q_STEPS: Symbols: | . N = population size; chromosome = vector of all network weights | . fitness = MSE of the network on the training set (lower is better) | . p_c = crossover rate; p_m = mutation rate (per gene) | . sigma = mutation step size; N(0, sigma) = Gaussian noise, mean 0 | Pseudocode: | For i = 1..N: chromosome_i <- all weights, each random(-1, 1) | Evaluate fitness of each; sort ascending (best first) | Repeat | . population <- best half   // truncation selection; best survive (elitism) | . While size(population) < N: | . . p1, p2 <- two different random members of population | . . If random < p_c: | . . . For each gene j: child_j <- p1_j or p2_j (50/50)   // uniform crossover | . . Else: child <- copy of p1 | . . For each gene j: | . . . If random < p_m: child_j <- child_j + N(0, sigma)   // Gaussian mutation | . . Evaluate fitness(child) | . . population.add(child) | . Sort population by fitness ascending | Until convergence | Return population[0]   // best chromosome | In plain English: | - Make N networks with random weights, each flattened into one vector. | - Score each one by its MSE on the training data and sort, best first. | - Each generation, throw away the worse half (the best always survive). | - Refill the population: pick two different survivors as parents. | - With probability p_c, build the child gene by gene, taking each weight from either parent at random; otherwise copy a parent. | - For each of the child's weights, with probability p_m add a little Gaussian noise. | - Score the child and add it to the population. | - Once the population is full again, re-sort it. | - Repeat until fitness stops improving, then return the best network.
+:Q_EXPLAIN: Classification: the GA is unchanged; only the network output and fitness change. K output nodes (one per class), softmax \( y_i = \dfrac{e^{o_i}}{\sum_{k=1}^{K} e^{o_k}} \), one-hot target \( r_i \); fitness = cross-entropy \( -\sum_i r_i \log y_i \) summed over the training set (lower is better), or accuracy. Predict the class with the largest \( y_i \).
 :Q_UNIT: mypseudo
 :END:
 
@@ -885,7 +934,7 @@ W (the trained weights; row j holds the weights into node j):
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: Per individual: donor by mutation, offspring by crossover, keep the better of offspring and parent.
-:Q_STEPS: t <- 0; set alpha (crossover prob) and beta (scale factor, in [0, 2]) | Initialize C(t): N weight vectors, each x_j ~ U(x_j^L, x_j^R) | While not terminate | . For each x(t) in C(t) | . . Evaluate f(x(t))   // training MSE of the decoded network | . . Pick x^1, x^2, x^3 at random, all distinct (and not x)   // x^1 is the target/base vector | . . v <- x^1 + beta (x^2 - x^3)   // donor vector (mutation); difference vector sets the step size | . . For each j: u_j <- x_j if rand(0,1) <= alpha, else v_j   // binomial crossover (slide convention: alpha = prob of keeping the parent) | . . If f(u) <= f(x): add u to C(t+1), else add x   // greedy selection: parent competes only with its own offspring | . t <- t + 1 | Return the best individual in C(t)
+:Q_STEPS: Symbols: | . N = population size; x = vector of all network weights | . beta = scale factor (about 0.5, in (0, 2]) | . CR = crossover probability in [0, 1] (alpha on the slides) | . fitness = MSE on the training set (lower is better) | . donor = mutant vector; trial = vector after crossover | Pseudocode: | For i = 1..N: x_i <- weight vector, each random(-1, 1) | Repeat | . For each x0 in population: | . . Pick x1, x2, x3 from population, all different from x0 and each other | . . donor <- x1 + beta (x2 - x3)   // mutation | . . For each gene j:   // binomial crossover | . . . trial_j <- x0_j if random <= CR else donor_j | . . If MSE(trial) <= MSE(x0): x0 <- trial   // selection: keep the better one | Until convergence | Return the vector with the lowest MSE | In plain English: | - Make N random weight vectors. | - For each vector x0, pick three other vectors at random, all different. | - Mutation: take the difference of two of them, scale it by beta, and add it to the third. That's the donor. | - Crossover: build the trial gene by gene, keeping x0's gene with probability CR, otherwise taking the donor's. | - Selection: if the trial's MSE is no worse than x0's, it replaces x0. | - Repeat until the MSE stops improving, then return the best vector.
 :Q_EXPLAIN: Classification: the algorithm is unchanged; only the network and the fitness change. Output layer: K nodes (one per class) with softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \), \( o_i \) = output net input. Fitness: cross-entropy \( -\sum_t \sum_i r_i^t \log y_i^t \) (or error rate) on the training set instead of MSE. Predict \( \arg\max_i y_i \).
 :Q_UNIT: mypseudo
 :END:
@@ -893,8 +942,8 @@ W (the trained weights; row j holds the weights into node j):
 ** Write the PSO pseudocode for training network weights, with comments, and say what changes for classification. (Week 12; Project 4)
 :PROPERTIES:
 :Q_TYPE: short
-:Q_ANSWER: Update pbest and gbest, then update each velocity and position; repeat.
-:Q_STEPS: For each particle i: x_i ~ U(-1, 1) (weight vector), v_i ~ U(-v_max, v_max), pbest_i <- x_i | Repeat | . For each particle i | . . If f(x_i) < f(pbest_i): pbest_i <- x_i   // personal best (f = training MSE) | . . If f(pbest_i) < f(gbest): gbest <- pbest_i   // global best | . For each particle i, each dimension j | . . r1, r2 ~ U(0, 1)   // redrawn each update, per dimension | . . v_ij <- omega v_ij + c1 r1 (pbest_ij - x_ij) + c2 r2 (gbest_j - x_ij)   // inertia + cognitive + social | . . Clamp v_ij to [-v_max, v_max]   // velocity clamping | . . x_ij <- x_ij + v_ij   // move with the NEW velocity | Until stopping condition | Return gbest
+:Q_ANSWER: Update each velocity and position, then pbest and gbest; repeat.
+:Q_STEPS: Symbols: | . particle = one candidate network; x = position = vector of all weights | . v = velocity (how far x moves each step); i = one dimension (one weight) | . pbest = this particle's best position so far; gbest = best position of the whole swarm | . omega = inertia weight (0 <= omega < 1); c1 = cognitive coefficient; c2 = social coefficient | . r1, r2 = random(0, 1), drawn fresh per dimension; v_max = velocity limit | . fitness = MSE on the training set (lower is better) | Pseudocode: | For each particle: x <- random(-0.1, 0.1) per weight; v <- small random value; pbest <- x | gbest <- the pbest with the lowest MSE | Repeat | . For each particle: | . . For each dimension i: | . . . r1 <- random(0, 1); r2 <- random(0, 1) | . . . v_i <- omega v_i + c1 r1 (pbest_i - x_i) + c2 r2 (gbest_i - x_i)   // inertia + cognitive + social | . . . v_i <- clip(v_i, -v_max, v_max)   // velocity clamping | . . . x_i <- x_i + v_i   // move | . . If MSE(x) < MSE(pbest): pbest <- x | . . If MSE(x) < MSE(gbest): gbest <- x | Until convergence | Return gbest | In plain English: | - Make a swarm of particles, each a random set of network weights with a small random velocity. | - Each particle remembers its best position (pbest); the swarm remembers the best overall (gbest). | - For each weight of each particle, the new velocity has three parts: keep some of the old velocity (inertia), pull toward its own best (cognitive), pull toward the swarm's best (social), each pull scaled by a random number. | - Cap the velocity so particles can't fly off. | - Move: add the velocity to the position. | - If the new position has a lower MSE, update pbest, and gbest if it beats the swarm's best. | - Repeat until the MSE stops improving, then return gbest.
 :Q_EXPLAIN: Classification: the algorithm is unchanged; only the network and the fitness change. Output layer: K nodes (one per class) with softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \), \( o_i \) = output net input. Fitness: cross-entropy \( -\sum_t \sum_i r_i^t \log y_i^t \) (or error rate) on the training set instead of MSE. Predict \( \arg\max_i y_i \).
 :Q_UNIT: mypseudo
 :END:

@@ -1,0 +1,544 @@
+#+TITLE: My Focus Bank
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-14
+#+TAGS: machine-learning, final, practice-test
+#+STARTUP: noindent
+#+QUIZ: t
+#+QUIZ_TEST: self
+#+QUIZ_KEY: t
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+The high-priority subset of [[file:../my-question-bank/][My Question Bank]]: the professor's
+flagged topics, the four Project 4 pseudocode questions, ACO, Bayes' rule, and
+inductive bias. These are copies; edit cards in both places.
+=#+QUIZ_TEST: self= makes the test below draw only from this page; switch
+*Mode* to *Flashcards* to run it one card at a time.
+
+* Definitions
+
+** Define inductive bias, and give two examples.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The assumptions a learner makes beyond the training data that let it generalize to unseen instances. Without it, a learner cannot learn. Examples: a linear separator; Occam's razor.
+:Q_UNIT: mydef
+:END:
+
+** Define representation bias, and give two examples.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: What the model can express: the hypothesis space set by the model type. Examples: a linear separator; univariate (axis-parallel) tree splits; the choice of kernel.
+:Q_UNIT: mydef
+:END:
+
+** Define preference bias, and give two examples.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: How the learner chooses among the hypotheses it can express: the search and optimization criterion. Examples: maximum likelihood estimation; information gain; max margin; Occam's razor.
+:Q_UNIT: mydef
+:END:
+
+** Define conditional independence.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(X\) and \(Y\) are conditionally independent given \(Z\), written \((X \perp Y \mid Z)\), if any of these (equivalent) hold: \( P(X, Y \mid Z) = P(X \mid Z)\,P(Y \mid Z) \); \( P(X \mid Y, Z) = P(X \mid Z) \); \( P(Y \mid X, Z) = P(Y \mid Z) \). Once \(Z\) is known, \(Y\) tells you nothing more about \(X\).
+:Q_EXPLAIN: Naive Bayes assumes the features are conditionally independent given the class (flagged in class as a test question), which is not the same as the features being independent.
+:Q_UNIT: mydef
+:END:
+
+** Define regularization. (Week 7, slide 42) [likely on the test]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Penalizing large weights so the model avoids learning noise, which would lead to overfitting. In class: L1 regularization is lasso and L2 is ridge.
+:Q_UNIT: mydef
+:END:
+
+** Define fitness-proportionate (roulette-wheel) selection. (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Selection is probabilistic and with replacement (an individual can be picked more than once), with probability proportional to fitness: each individual gets a slice of the wheel sized by its share of the total fitness.
+:Q_UNIT: mydef
+:END:
+
+** Define selection pressure. (Week 11) [likely on the test]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: How strongly selection favors the fittest individuals.
+:Q_UNIT: mydef
+:END:
+
+* Equations
+
+** Write the conditional probability (product rule) for \(P(A, B)\). (Bayes nets)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( P(A, B) = P(A \mid B)\, P(B) \), equivalently \( P(A \mid B) = \dfrac{P(A, B)}{P(B)} \).
+:Q_UNIT: myeq
+:END:
+
+** Write Bayes' rule. (Bayes nets)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( P(A \mid B) = \dfrac{P(B \mid A)\, P(A)}{P(B)} \)
+:Q_UNIT: myeq
+:END:
+
+** Write the softmax equation. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( y_i = P(C_i \mid \mathbf{x}) = \dfrac{\exp\left[\mathbf{w}_i^\top \mathbf{x} + w_{i0}\right]}{\sum_{j=1}^{K} \exp\left[\mathbf{w}_j^\top \mathbf{x} + w_{j0}\right]} \). Every class gets its own weight vector, normalized together so the \(K\) outputs sum to 1.
+:Q_UNIT: myeq
+:END:
+
+** Write the cross-entropy loss equation. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \ell(\{\mathbf{w}_i, w_{i0}\} \mid \mathcal{X}) = -\sum_t \sum_i r_i^t \log y_i^t \): the negative log of the likelihood \( \prod_t \prod_i (y_i^t)^{r_i^t} \). Since \(\mathbf{r}^t\) is one-hot, each example contributes \(-\log\) of the probability given to its true class.
+:Q_UNIT: myeq
+:END:
+
+** A network has inputs \(\mathbf{x}\) (\(x_0 = 1\) bias), one sigmoid hidden layer \(z_h\) with incoming weights \(\mathbf{w}_h\), and linear outputs \(y_i\) with incoming weights \(v_{ih}\) (\(z_0 = 1\) bias), trained online on squared error with learning rate \(\eta\) and targets \(r_i\). Write the equations for \(z_h\), \(y_i\), \(\Delta \mathbf{v}_i\), \(\Delta \mathbf{w}_h\), and the weight updates.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Hidden output: \( z_h = \mathrm{sigmoid}(\mathbf{w}_h^\top \mathbf{x}^t) \). Output: \( y_i = \mathbf{v}_i^\top \mathbf{z} = \sum_{h=0}^{H} v_{ih} z_h \). Output-weight change: \( \Delta \mathbf{v}_i = \eta (r_i^t - y_i^t)\, \mathbf{z} \). Hidden-weight change: \( \Delta \mathbf{w}_h = \eta \left( \sum_{i=1}^{K} (r_i^t - y_i^t)\, v_{ih} \right) z_h (1 - z_h)\, \mathbf{x}^t \). Updates: \( \mathbf{v}_i \gets \mathbf{v}_i + \Delta \mathbf{v}_i \), \( \mathbf{w}_h \gets \mathbf{w}_h + \Delta \mathbf{w}_h \).
+:Q_EXPLAIN: \(z_h(1 - z_h)\) is the sigmoid's derivative; \(\sum_i (r_i^t - y_i^t) v_{ih}\) is hidden unit h's share of the output error.
+:Q_UNIT: myeq
+:END:
+
+** Write the regularized logistic regression objective, gradient and weight update. (Week 7, slide 42) [likely on the test]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Objective: \( \mathbf{w} = \arg\max_{\mathbf{w}} \sum_k \ln P(C^k \mid \mathbf{x}^k, \mathbf{w}) - \frac{\lambda}{2}\lVert\mathbf{w}\rVert^2 \). Gradient: \( \frac{\partial \ell(\mathbf{w})}{\partial w_j} = \sum_k x_j^k \big(C^k - \hat{P}(C^k = 1 \mid \mathbf{w})\big) - \lambda w_j \). Update: \( w_j \leftarrow w_j + \eta \sum_k x_j^k \big(C^k - \hat{P}(C^k = 1 \mid \mathbf{w})\big) - \eta\lambda w_j \).
+:Q_EXPLAIN: The extra \(-\eta\lambda w_j\) shrinks every weight toward zero each step (weight decay). The \(\frac{\lambda}{2}\lVert\mathbf{w}\rVert^2\) penalty is the L2 (ridge) form.
+:Q_UNIT: myeq
+:END:
+
+** Write the fitness-proportionate selection probability. (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( P(sel = x_i) = \dfrac{f(x_i)}{\sum_{j=1}^{|\mathbf{P}|} f(x_j)} \), where \( \mathbf{P} \) is the population.
+:Q_UNIT: myeq
+:END:
+
+** Write the logit equation. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \operatorname{logit}(P) = \log \dfrac{P}{1 - P} \) (the log-odds). Its inverse is the logistic function: \( \operatorname{logit}^{-1}(P) = \dfrac{1}{1 + \exp(-P)} = \dfrac{\exp(P)}{1 + \exp(P)} \).
+:Q_UNIT: myeq
+:END:
+
+** Write the information gain equation. (Week 5, ID3)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( gain(f_i) = H(p,n) - E(f_i) \), where \( H(p,n) = -\frac{p}{p+n}\lg\frac{p}{p+n} - \frac{n}{p+n}\lg\frac{n}{p+n} \) and \( E(f_i) = \sum_j \frac{p_j + n_j}{p+n} H(p_j, n_j) \). Entropy before the split minus the expected entropy after.
+:Q_UNIT: myeq
+:END:
+
+** Write the maximum likelihood estimate of the mean for Gaussian Naive Bayes. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \hat{\mu}_{ik} = \dfrac{1}{\sum_j \delta(Y^j = y_k)} \sum_j X_i^j\, \delta(Y^j = y_k) \), where \(\delta(Y^j = y_k) = 1\) if \(Y^j = y_k\), else 0. The mean of feature \(i\) over the class-\(k\) examples only.
+:Q_UNIT: myeq
+:END:
+
+** Write the Gaussian Naive Bayes rule. (Week 7, slide 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \mathit{class} = \arg\max_{c \in C} P(c) \prod_{i=1}^{d} P(f_i \mid c) \), and substituting the Gaussians: \( \mathit{class} = \arg\max_{c \in C} P(c) \prod_{i=1}^{d} \mathcal{N}(\hat{\mu}_{ic}, \hat{\sigma}_{ic}) \), with each Gaussian evaluated at the observed \(f_i\).
+:Q_EXPLAIN: \( \mathcal{N}(\mu, \sigma^2) = \frac{1}{\sigma\sqrt{2\pi}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\right) \)
+:Q_UNIT: myeq
+:END:
+
+** Write the Bayesian network joint probability (product rule factorization). (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( P(X_1, \ldots, X_n) = \prod_{i=1}^{n} P(X_i \mid \mathrm{Pa}(X_i)) \): each variable conditioned only on its parents.
+:Q_EXPLAIN: From the chain rule \( P(X_1, \ldots, X_n) = \prod_i P(X_i \mid X_1, \ldots, X_{i-1}) \), dropping every conditioned variable that isn't a parent (conditional independence).
+:Q_UNIT: myeq
+:END:
+
+* Calculations
+
+** One backprop step (one hidden layer, 2 sigmoid units, linear output, regression). Input \(x = [1, 2]\) (\(x_0 = 1\) bias), \(\mathbf{w}_1 = [0.1, 0.2]\), \(\mathbf{w}_2 = [-0.2, 0.4]\), \(\mathbf{v} = [0.1, 0.5, -0.4]\) (\(v_0\) bias), target \(r = 1.5\), \(\eta = 0.1\). Find \(y\), \(\Delta \mathbf{v}\), \(\Delta \mathbf{w}_1\), \(\Delta \mathbf{w}_2\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(y = 0.153\); \(\Delta\mathbf{v} = [0.1347, 0.0838, 0.087]\); \(\Delta\mathbf{w}_1 = [0.01583, 0.03166]\); \(\Delta\mathbf{w}_2 = [-0.01233, -0.02465]\).
+:Q_STEPS: Forward: net_1 = 0.1(1) + 0.2(2) = 0.5, z_1 = sigmoid(0.5) = 0.6225 | . net_2 = -0.2(1) + 0.4(2) = 0.6, z_2 = sigmoid(0.6) = 0.6457 | . y = v_0 + v_1 z_1 + v_2 z_2 = 0.1 + 0.5(0.6225) - 0.4(0.6457) = 0.153 | Error: r - y = 1.5 - 0.153 = 1.347 | Output: Delta v_h = eta (r - y) z_h, z_0 = 1 -> Delta v = [0.1347, 0.0838, 0.087] | Hidden: Delta w_h = eta (r - y) v_h z_h (1 - z_h) x   // use OLD v | . h=1: 0.1(1.347)(0.5)(0.6225)(0.3775) x = [0.01583, 0.03166] | . h=2: 0.1(1.347)(-0.4)(0.6457)(0.3543) x = [-0.01233, -0.02465] | Then add every Delta to its weight
+:Q_UNIT: mycalc
+:END:
+
+** By hand: a 1-2-1 network has one input \(x_1\) (plus bias \(x_0 = 1\)), two sigmoid hidden units (plus bias \(z_0 = 1\)) and one linear output. Starting weights, bias first: \(\mathbf{w}_1 = [0.1, 0.3]\), \(\mathbf{w}_2 = [-0.2, 0.5]\), \(\mathbf{v} = [0.2, 0.4, -0.1]\); \(\eta = 0.1\). Using the dataset below, run one backprop loop for regression on the first example (\(x_1 = 1, r = 2\)): forward pass, all weight changes, updated weights. Then say what changes for classification.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_DATA: Dataset (x_1 -> r): | 1 -> 2 | 2 -> 3 | 3 -> 4 | Use w_1 = [0.1, 0.3], w_2 = [-0.2, 0.5], v = [0.2, 0.4, -0.1] (bias weight first), eta = 0.1, first example x_1 = 1, r = 2
+:Q_ANSWER: \(z = [0.5987, 0.5744]\), \(y = 0.382\), \(r - y = 1.618\), \(\Delta\mathbf{v} = [0.1618, 0.0969, 0.0929]\), \(\Delta\mathbf{w}_1 = [0.01555, 0.01555]\), \(\Delta\mathbf{w}_2 = [-0.00396, -0.00396]\). New prediction 0.6589 (moved toward 2).
+:Q_STEPS: Network: input layer x_0 = 1 (bias), x_1; hidden layer z_0 = 1 (bias), z_1, z_2 (sigmoid); one linear output y | Initial weights: w_1 = [w_10, w_11] = [0.1, 0.3], w_2 = [-0.2, 0.5], v = [v_0, v_1, v_2] = [0.2, 0.4, -0.1], eta = 0.1 | Pick example t = 1: x = [1, 1] (bias, x_1 = 1), r = 2 | 1. Forward, hidden: z_h = sigmoid(w_h^T x) | . net_1 = 0.1(1) + 0.3(1) = 0.4 -> z_1 = 1/(1 + e^-0.4) = 0.5987 | . net_2 = -0.2(1) + 0.5(1) = 0.3 -> z_2 = 1/(1 + e^-0.3) = 0.5744 | 2. Forward, output: y = v^T z = 0.2(1) + 0.4(0.5987) - 0.1(0.5744) = 0.382 | 3. Error: r - y = 2 - 0.382 = 1.618 | 4. Output deltas: Delta v_h = eta (r - y) z_h = 0.1(1.618) z_h | . Delta v = [0.1618, 0.0969, 0.0929]   // z_0 = 1, z_1, z_2 | 5. Hidden deltas (use OLD v): Delta w_h = eta (r - y) v_h z_h (1 - z_h) x | . h=1: 0.1(1.618)(0.4)(0.5987)(0.4013) = 0.01555 per unit input -> Delta w_1 = [0.01555, 0.01555] | . h=2: 0.1(1.618)(-0.1)(0.5744)(0.4256) = -0.00396 per unit input -> Delta w_2 = [-0.00396, -0.00396] | 6. Update: v = [0.3618, 0.4969, -0.0071], w_1 = [0.1155, 0.3155], w_2 = [-0.204, 0.496] | Check: new prediction for x_1 = 1 is 0.6589 (closer to r = 2 than 0.382) | An epoch repeats steps 1-6 for every example in random order; repeat epochs until convergence
+:Q_EXPLAIN: Classification instead: one output per class (K outputs), one-hot targets \(\mathbf{r}\), softmax on the output net values \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \) with \(o_i = \mathbf{v}_i^\top \mathbf{z}\), cross-entropy loss \(-\sum_i r_i \log y_i\). The update formulas keep the same form (\(\Delta \mathbf{v}_i = \eta(r_i - y_i)\mathbf{z}\); hidden delta sums over all K outputs). Predict \(\arg\max_i y_i\).
+:Q_UNIT: mycalc
+:END:
+
+| \(x_1\) | \(r\) |
+|-----+-----|
+|   1 |   2 |
+|   2 |   3 |
+|   3 |   4 |
+
+** Naive Bayes (Week 7 example): using the training data below, classify \(x = [1\ 1\ 0\ 1\ 0]\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_DATA: features F1 F2 F3 F4 F5 ; class | 1 1 1 0 0 ; class 0 | 0 1 1 1 0 ; class 0 | 0 0 1 1 1 ; class 0 | 1 0 0 1 0 ; class 0 | 0 1 1 0 1 ; class 0 | 0 1 0 1 0 ; class 1 | 1 0 0 0 0 ; class 1 | 0 1 0 0 0 ; class 1 | 1 0 1 0 1 ; class 1 | 0 1 0 1 0 ; class 1
+:Q_ANSWER: \(C = 1\). Class 0 scores \(0.5 \times 0.4 \times 0.6 \times 0.2 \times 0.6 \times 0.6 = 0.00864\); class 1 scores \(0.5 \times 0.4 \times 0.6 \times 0.8 \times 0.4 \times 0.8 = 0.03072\).
+:Q_STEPS: Priors: P(C=0) = 5/10 = 0.5, P(C=1) = 5/10 = 0.5 | Likelihoods for x = [1 1 0 1 0], counted within each class (out of 5): | . C=0: P(F1=1)=0.4  P(F2=1)=0.6  P(F3=0)=0.2  P(F4=1)=0.6  P(F5=0)=0.6 | . C=1: P(F1=1)=0.4  P(F2=1)=0.6  P(F3=0)=0.8  P(F4=1)=0.4  P(F5=0)=0.8 | Score = P(C) x product of P(F_i = x_i given C): | . C=0: 0.5 x 0.4 x 0.6 x 0.2 x 0.6 x 0.6 = 0.00864 | . C=1: 0.5 x 0.4 x 0.6 x 0.8 x 0.4 x 0.8 = 0.03072 | argmax -> C = 1 (F3 = 0 decides it: 0.2 under class 0 vs 0.8 under class 1)
+:Q_UNIT: mycalc
+:END:
+
+| Class | F1 | F2 | F3 | F4 | F5 |
+|-------+----+----+----+----+----|
+|     0 |  1 |  1 |  1 |  0 |  0 |
+|     0 |  0 |  1 |  1 |  1 |  0 |
+|     0 |  0 |  0 |  1 |  1 |  1 |
+|     0 |  1 |  0 |  0 |  1 |  0 |
+|     0 |  0 |  1 |  1 |  0 |  1 |
+|     1 |  0 |  1 |  0 |  1 |  0 |
+|     1 |  1 |  0 |  0 |  0 |  0 |
+|     1 |  0 |  1 |  0 |  0 |  0 |
+|     1 |  1 |  0 |  1 |  0 |  1 |
+|     1 |  0 |  1 |  0 |  1 |  0 |
+
+** Gaussian Naive Bayes: one feature, two equally likely classes. Class A: \(\mu = 2, \sigma = 1\). Class B: \(\mu = 5, \sigma = 2\). Classify \(x = 3\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Class A. A: \(0.5 \times 0.242 = 0.121\); B: \(0.5 \times 0.121 = 0.0605\).
+:Q_STEPS: N(x; mu, sigma) = (1 / (sigma sqrt(2 pi))) exp(-(x - mu)^2 / (2 sigma^2)) | A: (1 / (1 x 2.5066)) exp(-(3-2)^2 / 2) = 0.3989 x 0.6065 = 0.242 | B: (1 / (2 x 2.5066)) exp(-(3-5)^2 / 8) = 0.1995 x 0.6065 = 0.121 | times priors 0.5: A = 0.121, B = 0.0605 -> argmax = A
+:Q_UNIT: mycalc
+:END:
+
+** Hopfield training and recall: (a) train a 4-node network to store \(\mathbf{x}_1 = [+1, +1, -1, -1]\) and \(\mathbf{x}_2 = [+1, +1, +1, -1]\) by building its weight matrix \(\mathbf{W}\). (b) Set the node states to the noisy input \(\mathbf{x} = [+1, -1, +1, -1]\) and update every node once (synchronous) using the Hopfield update rule. What state does it recall?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(w_{12} = 2, w_{14} = -2, w_{24} = -2\), all others 0. net = [0, 4, 0, 0] -> [+1, +1, +1, -1] = \(\mathbf{x}_2\).
+:Q_STEPS: W = sum_p (x_p x_p^T - I): w_ij = sum of x_i x_j over patterns, diagonal 0 | w12 = (1)(1) + (1)(1) = 2;  w13 = -1 + 1 = 0;  w14 = -1 - 1 = -2 | w23 = -1 + 1 = 0;  w24 = -1 - 1 = -2;  w34 = 1 - 1 = 0 | Recall x = [+1, -1, +1, -1]: net_j = sum_i w_ji x_i | . net1 = 2(-1) + 0 + (-2)(-1) = 0 -> tie, keep +1 | . net2 = 2(1) + 0 + (-2)(-1) = 4 -> +1 | . net3 = 0 -> tie, keep +1 | . net4 = (-2)(1) + (-2)(-1) + 0 = 0 -> tie, keep -1 | Result [+1, +1, +1, -1] = x2
+:Q_UNIT: mycalc
+:END:
+
+* Multiple Choice (midterm style: 5 options)
+
+** Which of the following is an example of preference bias?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: conditional independence assumption (Naive Bayes) | max-margin hyperplane (SVM) | linear separator | choice of kernel | univariate (axis-parallel) splits
+:Q_ANSWER: max-margin hyperplane (SVM)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is an example of representation bias?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: maximum likelihood estimation | early stopping | L2 regularization | Occam's razor | conditional independence assumption (Naive Bayes)
+:Q_ANSWER: conditional independence assumption (Naive Bayes)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the PSO velocity update?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( \omega\mathbf{v} + c_1 r_1(\mathbf{x} - \mathbf{pbest}) + c_2 r_2(\mathbf{x} - \mathbf{gbest}) \) | \( \omega\mathbf{x} + c_1 r_1(\mathbf{pbest} - \mathbf{v}) + c_2 r_2(\mathbf{gbest} - \mathbf{v}) \) | \( \omega\mathbf{v} + c_1 r_1(\mathbf{gbest} - \mathbf{pbest}) \) | \( \mathbf{v} + c_1(\mathbf{pbest} - \mathbf{gbest}) \) | \( \omega\mathbf{v} + c_1 r_1(\mathbf{pbest} - \mathbf{x}) + c_2 r_2(\mathbf{gbest} - \mathbf{x}) \)
+:Q_ANSWER: \( \omega\mathbf{v} + c_1 r_1(\mathbf{pbest} - \mathbf{x}) + c_2 r_2(\mathbf{gbest} - \mathbf{x}) \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the DE/rand/1 donor vector?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( \mathbf{x}^1 + \mathcal{N}(0, \beta) \) | \( (\mathbf{x}^1 + \mathbf{x}^2) / 2 \) | \( \beta\mathbf{x}^1 + (1 - \beta)\mathbf{x}^2 \) | \( \mathbf{x}^1 + \beta(\mathbf{x}^2 - \mathbf{x}^3) \) | \( \mathbf{x} + \beta(\mathbf{x}^1 - \mathbf{x}) \)
+:Q_ANSWER: \( \mathbf{x}^1 + \beta(\mathbf{x}^2 - \mathbf{x}^3) \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the backprop hidden-weight change (one hidden layer, linear output)?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( \eta (r_i - y_i)\, \mathbf{z} \) | \( \eta (r - y) z_h(1 - z_h) \) | \( \eta \left(\sum_i (r_i - y_i) v_{ih}\right) z_h(1 - z_h)\, \mathbf{x} \) | \( \eta \left(\sum_i (r_i - y_i) v_{ih}\right) z_h\, \mathbf{x} \) | \( \eta \left(\sum_i (r_i - y_i) v_{ih}\right) \mathbf{x} \)
+:Q_ANSWER: \( \eta \left(\sum_i (r_i - y_i) v_{ih}\right) z_h(1 - z_h)\, \mathbf{x} \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following best describes crowding?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: fitness is divided by a niche count | new individuals replace similar individuals, so niches persist | subpopulations evolve on islands with migration | mating is restricted to similar individuals | the population is split into species by compatibility distance
+:Q_ANSWER: new individuals replace similar individuals, so niches persist
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is a potential problem with fitness-proportionate selection?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: it ignores fitness entirely | it only works with real-valued encodings | it requires a tournament size k | it cannot select the same individual twice | a much fitter individual dominates early, causing premature convergence
+:Q_ANSWER: a much fitter individual dominates early, causing premature convergence
+:Q_UNIT: mymc
+:END:
+
+** Which problem in topology-evolving networks do NEAT's innovation numbers primarily solve?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: competing conventions in crossover | the chaining effect | hitchhiking | vanishing gradients | premature extinction of new topologies
+:Q_ANSWER: competing conventions in crossover
+:Q_UNIT: mymc
+:END:
+
+** In a Bayesian network, which nodes make up the Markov blanket of a node?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: parents only | parents and children | parents, children, and children's other parents | all ancestors | children only
+:Q_ANSWER: parents, children, and children's other parents
+:Q_UNIT: mymc
+:END:
+
+* Concepts
+
+** How does an autoencoder relate to PCA? (Week 9)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: An under-complete autoencoder (hidden layer smaller than the input) squeezes the input through a bottleneck and reconstructs it. If the decoder is linear (with squared-error loss), it learns the same subspace as PCA. With nonlinear activations it can learn a curved low-dimensional representation, so it generalizes PCA. PCA gives orthogonal, variance-ordered components in closed form; a linear autoencoder finds the same subspace by gradient descent, but its weights need not be orthogonal or ordered.
+:Q_UNIT: myconcept
+:END:
+
+** What is the difference between high and low selection pressure? (Week 11) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: High: best individuals dominate; fast convergence, diversity lost, premature convergence risk. Low: weak ones still picked; diversity kept, slow convergence.
+:Q_EXPLAIN: Fitness-proportionate: high pressure when fitnesses are spread out (early), low when they are close (late). Larger tournament size k = more pressure.
+:Q_UNIT: myconcept
+:END:
+
+** What characteristics affect selection pressure? (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Selection method (fitness-proportionate vs rank vs tournament); tournament size k (larger = more); fitness spread under fitness-proportionate (wide = more, close = less); replacement (elitism, (mu + lambda) = more).
+:Q_EXPLAIN: Only "larger k = more pressure" is stated on the slides; the rest follows from the selection and replacement definitions.
+:Q_UNIT: myconcept
+:END:
+
+** How do GAs converge as Markov chains? Can a GA converge to the global optimum? (Week 12) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: State = a whole population; next population depends only on the current one, so the Markov property holds. Transitions are multinomial: \( Q_{ij} = n! \prod_y \frac{[p_i(y)]^{Z_{y,j}}}{Z_{y,j}!} \), with \( p_i(y) \) from fitness-proportionate selection then crossover/mutation. Theorem (Vose and Liepins): as \( n \to \infty \), trajectories converge to a fixed point with probability arbitrarily close to 1. Global optimum: possible, but not guaranteed by this result (a fixed point, not necessarily the optimum).
+:Q_EXPLAIN: Outside the notes: with mutation (every state reachable) plus elitism (best never lost), a GA converges to the global optimum with probability 1 as \( t \to \infty \). Without elitism it can lose the best. Without mutation, unreachable states mean no guarantee.
+:Q_UNIT: myconcept
+:END:
+
+** Describe fitness-proportionate, tournament and rank-order parent selection, and the (mu + lambda) and (mu, lambda) survivor selection schemes. (Weeks 11-12)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Fitness-proportionate (roulette): probabilistic, with replacement, \( P = f(x_i) / \sum_j f(x_j) \). Tournament: pick \(k\) at random (without replacement), keep the best; larger \(k\) = more pressure. Rank-order: probabilistic, with replacement, based only on rank. EP survivor selection: \( (\mu + \lambda) \) picks \( \mu \) from parents + offspring (elitist); \( (\mu, \lambda) \) picks \( \mu \) from offspring only.
+:Q_EXPLAIN: Rank: \( P(sel = x_i) = \frac{1}{|\mathbf{P}|}\left(\eta^+ - (\eta^+ - \eta^-)\frac{i - 1}{|\mathbf{P}| - 1}\right) \), \(i\) = rank (1 = best).
+:Q_UNIT: myconcept
+:END:
+
+** Crowding vs fitness sharing: what is each, and how does each work? (Week 14) [professor's hint: crowding]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Both are niching methods: keep multiple peaks (optima) in one population. Fitness sharing (Goldberg and Richardson): changes fitness. Divide by a niche count, \( f_s = \frac{f}{\sum_j \mathrm{sh}(d)} \), \( \mathrm{sh}(d) = 1 - (d/\sigma_{share})^\alpha \) if \( d < \sigma_{share} \), else 0. Crowded regions penalized -> individuals spread, in proportion to peak fitness. Crowding (DeJong; deterministic crowding by Mahfoud): changes replacement. New elements replace similar elements -> keeps individuals near their peaks, reduces stochastic replacement error. Does NOT allocate proportional to peak fitness: # individuals on a peak = size of its basin of attraction under crossover.
+:Q_EXPLAIN: Deterministic crowding: pair parents, make two children, match each child to its closer parent, child replaces that parent only if fitter. No niche radius to tune.
+:Q_UNIT: myconcept
+:END:
+
+** What is NEAT? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: NeuroEvolution of Augmenting Topologies: evolves network topology and weights. Starts from minimal networks and adds links/neurons (complexification). Innovation numbers line genes up for crossover (fixes competing conventions). Speciation protects new topologies from early extinction.
+:Q_UNIT: myconcept
+:END:
+
+** Competitive vs cooperative co-evolution? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Competitive: populations are opponents (predator-prey, host-parasite); fitness is relative to the other population; arms race. Cooperative: each species evolves one subcomponent of a single solution; fitness from combining with the other species' best (Potter and DeJong, CCGA-1).
+:Q_UNIT: myconcept
+:END:
+
+** In cooperative co-evolution, what is a context vector and why is it needed? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A complete candidate solution made of the other subpopulations' best values. A subcomponent is plugged into its slot and the full vector is evaluated, since a subcomponent can't be evaluated alone.
+:Q_UNIT: myconcept
+:END:
+
+** Niching vs speciation? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Niching: keep several peaks in one population (fitness sharing, crowding); can't refine each peak; may produce lethal solutions (offspring between peaks). Speciation: restrict mating to similar individuals; fewer lethals, can focus on each peak; relies on niching to find the regions.
+:Q_UNIT: myconcept
+:END:
+
+** What is niching in an EA? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Niche = a stable subpopulation. Niching keeps several niches (one per peak) in a single population, so the EA finds multiple solutions instead of converging on one. Methods: fitness sharing, crowding. Types: sequential (find a niche, remove it), parallel (self-organize onto different regions), quasi-sequential (find new niches while refining old ones).
+:Q_UNIT: myconcept
+:END:
+
+** What is speciation in an EA? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Species = individuals that breed among themselves but not with other species. Speciation restricts mating to similar individuals, so each subpopulation evolves (and refines) its own region. Types: sympatric (same space, different resources), allopatric (spatially isolated, no communication), parapatric (minimal contact at shared borders). Example: island model, NEAT's compatibility distance.
+:Q_UNIT: myconcept
+:END:
+
+** What is problem decomposition, and what is an FEA? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Decomposition: split the variables into factors, with a subpopulation per factor, instead of optimizing all at once (fights hitchhiking). FEA: factors may overlap (factor graph). Each subpopulation optimizes its factor; compete picks the best value of each shared variable for the global solution; share pushes the global solution back to every subpopulation.
+:Q_UNIT: myconcept
+:END:
+
+** In a population-based algorithm (EA or PSO) that optimizes all variables at once, what is hitchhiking, and how does problem decomposition help? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: In an EA, bad values of some variables survive because they sit in the same individual as very good values of other variables and get selected along with them. PSO version: two steps forward, one step back. Fix: decompose into factors.
+:Q_UNIT: myconcept
+:END:
+
+** What is a Bayesian network? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A representation of a joint probability distribution that factorizes it using conditional independence: each variable depends only on its parents, \( P(X_1, \ldots, X_n) = \prod_{i=1}^{n} P(X_i \mid \mathrm{Pa}(X_i)) \). Abductive inference: find values of the unknowns that maximize the posterior given evidence (most probable explanation); full = NP-hard, partial = NP^PP-complete.
+:Q_UNIT: myconcept
+:END:
+
+** In a Bayesian network, what is a Markov blanket, and why do Markov blankets make good factors for a factored evolutionary algorithm (FEA)? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( MB(X_i) = \mathrm{Pa}(X_i) \cup \mathrm{Ch}(X_i) \cup \mathrm{Pa}(\mathrm{Ch}(X_i)) \): parents, children, children's other parents. Given its blanket, \(X_i\) is independent of every other variable. The blankets give a natural (overlapping) factor architecture for FEA.
+:Q_UNIT: myconcept
+:END:
+
+** What do you get out of hidden layers, and what do they need to be effective? (Week 9) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A nonlinear re-representation of the inputs, so the network can fit nonlinear functions. The hidden nodes must use a nonlinear activation (sigmoid, tanh, ReLU): a network of all linear nodes collapses to a single linear model (a perceptron/Adaline).
+:Q_UNIT: myconcept
+:END:
+
+** What is the Naive Bayes assumption? Write the classifier it leads to, and say why it's useful. (Week 7) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Features are conditionally independent given the class: \( P(f_i, f_j \mid c) = P(f_i \mid c)\, P(f_j \mid c) \) for \( i \ne j \) (not "the features are independent"). Classifier: \( \mathit{class} = \arg\max_{c} P(c) \prod_{i=1}^{d} P(f_i \mid c) \) (denominator dropped, same for every class). Useful: d one-feature estimates instead of the joint; parameters about \( 2^{d+1} \to 2d \) per class; less data needed; only the argmax has to be right.
+:Q_UNIT: myconcept
+:END:
+
+** Regularization: what is it, why use it, give an example, and compare L1 and L2. (Week 7) [likely on the test]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: What: penalize large weights (complexity) in the training objective. Why: avoid learning noise (overfitting); smaller weights, smoother fit, better generalization. L2 (ridge): \( \lambda \sum_j w_j^2 \), shrinks all weights (weight decay \( -\eta \lambda w_j \)). L1 (lasso): \( \lambda \sum_j \lvert w_j \rvert \), drives some weights to exactly 0 (feature selection). Examples: weight decay in logistic regression or backprop; early stopping; tree pruning.
+:Q_UNIT: myconcept
+:END:
+
+** In backprop (sigmoid hidden layer, linear output), why does the hidden-weight change have a \( z_h(1 - z_h) \) factor but the output-weight change doesn't? (Week 9)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( z(1 - z) \) is the sigmoid derivative; only hidden units are sigmoid. Output is linear, derivative 1. \( \Delta v_h = \eta (r - y) z_h \); \( \Delta w_{hj} = \eta (r - y) v_h z_h (1 - z_h) x_j \).
+:Q_UNIT: myconcept
+:END:
+
+** Is fitness-proportionate selection high or low selection pressure? What goes wrong early and late in a run? (Week 11) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Not fixed: depends on the fitness spread. Early: a few much-fitter individuals take most of the wheel, high pressure, diversity lost, premature convergence. Late: fitnesses similar, near-uniform picks, low pressure, stagnation. Fix: rank or tournament selection. \( f \) must be nonnegative, higher = better (for MSE use e.g. \( 1/(\mathrm{MSE} + \epsilon) \)).
+:Q_UNIT: myconcept
+:END:
+
+** How does ant colony optimization (Ant System) work? (Week 11; equations outside the notes)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each ant builds a solution step by step (e.g. a tour), picking the next component with probability \( p_{ij} \propto \tau_{ij}^{\alpha} \eta_{ij}^{\beta} \) (pheromone times heuristic, \( \eta_{ij} = 1/d_{ij} \)). After all ants finish: evaporation \( \tau_{ij} \leftarrow (1 - \rho)\tau_{ij} \) (forget, avoid premature convergence), then deposit \( \tau_{ij} \leftarrow \tau_{ij} + Q / L_k \) on each ant's edges (shorter tour = more pheromone). Positive feedback through the environment (stigmergy) concentrates pheromone on good paths.
+:Q_UNIT: myconcept
+:END:
+
+** Explain the schema theorem. (Week 12)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Theorem: short, low-order, above-average schemata receive exponentially increasing trials in later generations of a GA. Schema = pattern with don't-cares, e.g. [1 0 # # 0 # 1]; order \( o(\mathcal{H}) \) = number of fixed positions (4); defining length \( \delta(\mathcal{H}) \) = last fixed - first fixed (6). Growth: \( m(\mathcal{H}, t+1) \ge m(\mathcal{H}, t) \frac{f(\mathcal{H})}{f(\mathcal{P})} \left[1 - p_c \frac{\delta(\mathcal{H})}{\ell - 1} - o(\mathcal{H})\, p_m\right] \).
+:Q_STEPS: Assumptions: fixed population of n strings; fitness-proportionate selection; binary strings; generational replacement | Reproduction: m(H,t+1) = m(H,t) f(H)/f(P)   // above-average schemata grow, below-average shrink | Crossover survival: >= 1 - p_c delta(H)/(l - 1)   // long schemata are cut more often | Mutation survival: (1 - p_m)^o(H) ~ 1 - o(H) p_m   // high-order schemata are hit more often | Combined bracket is a constant kappa, so over t steps m(H,t) >= kappa m(H,0) (f(H)/f(P))^t   // geometric = exponential | Short + low order keep kappa near 1 -> building blocks spread | Limitations: no convergence guarantee; fixed population size damps the growth; exponential growth -> premature convergence; f(H)/f(P) drifts toward 1 as H takes over
+:Q_UNIT: myconcept
+:END:
+
+** How does fitness-proportionate selection drive schema growth in the schema theorem? (Week 12)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each string is copied in proportion to its fitness, \( P(\mathrm{select}(\mathbf{x})) = \frac{f(\mathbf{x})}{\sum_{\mathbf{x}' \in \mathcal{P}} f(\mathbf{x}')} \). Picking \(n\) with replacement gives \( m(\mathcal{H}, t+1) = m(\mathcal{H}, t) \frac{f(\mathcal{H})}{f(\mathcal{P})} \): a schema grows or shrinks by its fitness relative to the population average.
+:Q_EXPLAIN: \( f(\mathcal{H}) \) = average fitness of strings matching \( \mathcal{H} \); \( f(\mathcal{P}) \) = population average. In the Markov-chain model the same selection is \( \mathbf{F}\boldsymbol{\phi}_i / |\mathbf{F}\boldsymbol{\phi}_i| \).
+:Q_UNIT: myconcept
+:END:
+
+* Short Answer (applied)
+
+** What are the implications of high vs low selection pressure (e.g. tournament size k) in a GA?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: High: fast convergence, premature convergence risk. Low: keeps diversity, slow.
+:Q_UNIT: myapplied
+:END:
+
+** How could you fix a GA that converges prematurely?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Lower selection pressure, raise mutation, larger population, or niching (crowding, fitness sharing).
+:Q_UNIT: myapplied
+:END:
+
+* Pseudocode
+
+** Write the backpropagation pseudocode (one hidden layer, regression) with comments, and say what changes for classification. (Weeks 8-9; Project 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Online backprop: forward pass, compute all deltas, then update; repeat until convergence.
+:Q_STEPS: Symbols: | . x_j = input feature j (j = 1..d); x_0 = 1 is the bias input | . w_hj = weight from input j to hidden unit h | . z_h = output of hidden unit h (h = 1..H); z_0 = 1 is the bias | . v_h = weight from hidden unit h to the output | . y = prediction; r = true target; eta = learning rate | . sigmoid(a) = 1 / (1 + e^-a); Delta = the change to a weight | Pseudocode: | // initialize | For all h, j: w_hj <- random(-0.01, 0.01) | For all h: v_h <- random(-0.01, 0.01) | Repeat | . Shuffle the training set | . For each example (x, r): | . . // forward pass | . . For h = 1..H: z_h <- sigmoid( sum_{j=0..d} w_hj x_j )   // x_0 = 1 | . . y <- sum_{h=0..H} v_h z_h   // linear output, z_0 = 1 | . . // backward pass: compute ALL changes first | . . error <- r - y | . . For h = 0..H: Delta v_h <- eta * error * z_h   // output layer: no z(1-z) | . . For h = 1..H, j = 0..d: | . . . Delta w_hj <- eta * (error * v_h) * z_h (1 - z_h) * x_j   // error sent back through v_h, times sigmoid slope, times input | . . // then apply (hidden changes used the OLD v_h) | . . v_h <- v_h + Delta v_h   for all h | . . w_hj <- w_hj + Delta w_hj   for all h, j | Until convergence   // error stops improving | In plain English: | - Set every weight to a small random number. | - Each epoch, shuffle the data and take the examples one at a time. | - Hidden layer: for each hidden node, multiply each input by its weight, add them up (including the bias), and squash the sum with the sigmoid. | - Output: multiply each hidden output by its weight and add them up (including the bias). No sigmoid; that sum is the prediction. | - Error: true target minus prediction. | - Output weight change: learning rate times error times the hidden output feeding that weight. | - Hidden weight change: error times that hidden node's output weight, times the sigmoid slope z(1 - z), times the input feeding the weight, times the learning rate. | - Compute every change before touching any weight, so the hidden changes use the old output weights. | - Add each change to its weight. | - Repeat epochs until the error stops improving. | Backward pass, explained: | - Pattern: Delta weight = eta * (blame at the node the weight feeds INTO) * (value flowing IN through the weight) | - Blame = how much that node's output should change to reduce the error. | 1. Output blame: error = r - y | . How wrong and which direction (positive = y too low). The output is linear (slope 1), so its blame is just the error. | 2. Output weights: Delta v_h = eta * (r - y) * z_h | . Blame at the output times the value through v_h. Big z_h = big effect on y = big change; z_h = 0 = no change. | 3. Hidden blame: blame_h = (r - y) * v_h * z_h(1 - z_h) | . (r - y) * v_h: the output's blame sent back through v_h. A big v_h means more blame; its sign says which way h should move. | . z_h(1 - z_h): the sigmoid slope, how much z_h actually moves. Max 0.25 at z = 0.5; near 0 when saturated (z near 0 or 1). | 4. Hidden weights: Delta w_hj = eta * blame_h * x_j = eta * (r - y) * v_h * z_h(1 - z_h) * x_j | . Same shape as step 2: blame at hidden unit h times the value flowing in, x_j. | - No z(1-z) at the output: it's linear (slope 1). Only sigmoid units add z(1-z). | - Compute every Delta before updating: step 3 uses the OLD v_h, the weight that actually produced y. | - K outputs: h feeds every output, so blame_h = [ sum_i (r_i - y_i) * v_ih ] * z_h(1 - z_h)
+:Q_EXPLAIN: Classification (K classes): K output nodes, each with weights \( v_{ih} \); \( o_i = \sum_h v_{ih} z_h \); softmax \( y_i = \dfrac{e^{o_i}}{\sum_{k=1}^{K} e^{o_k}} \); one-hot target \( r_i \) (1 for the true class, else 0); cross-entropy loss \( E = -\sum_i r_i \log y_i \). Same update form: \( \Delta v_{ih} = \eta (r_i - y_i) z_h \), \( \Delta w_{hj} = \eta \left[\sum_i (r_i - y_i) v_{ih}\right] z_h (1 - z_h) x_j \). Predict the class with the largest \( y_i \).
+:Q_UNIT: mypseudo
+:END:
+
+** Write the genetic algorithm pseudocode for training network weights, with comments, and say what changes for classification. (Week 11; Project 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Evaluate, select parents, crossover, mutate, replace; repeat.
+:Q_STEPS: Symbols: | . N = population size; chromosome = vector of all network weights | . fitness = MSE of the network on the training set (lower is better) | . p_c = crossover rate; p_m = mutation rate (per gene) | . sigma = mutation step size; N(0, sigma) = Gaussian noise, mean 0 | Pseudocode: | For i = 1..N: chromosome_i <- all weights, each random(-1, 1) | Evaluate fitness of each; sort ascending (best first) | Repeat | . population <- best half   // truncation selection; best survive (elitism) | . While size(population) < N: | . . p1, p2 <- two different random members of population | . . If random < p_c: | . . . For each gene j: child_j <- p1_j or p2_j (50/50)   // uniform crossover | . . Else: child <- copy of p1 | . . For each gene j: | . . . If random < p_m: child_j <- child_j + N(0, sigma)   // Gaussian mutation | . . Evaluate fitness(child) | . . population.add(child) | . Sort population by fitness ascending | Until convergence | Return population[0]   // best chromosome | In plain English: | - Make N networks with random weights, each flattened into one vector. | - Score each one by its MSE on the training data and sort, best first. | - Each generation, throw away the worse half (the best always survive). | - Refill the population: pick two different survivors as parents. | - With probability p_c, build the child gene by gene, taking each weight from either parent at random; otherwise copy a parent. | - For each of the child's weights, with probability p_m add a little Gaussian noise. | - Score the child and add it to the population. | - Once the population is full again, re-sort it. | - Repeat until fitness stops improving, then return the best network.
+:Q_EXPLAIN: Classification: the GA is unchanged; only the network output and fitness change. K output nodes (one per class), softmax \( y_i = \dfrac{e^{o_i}}{\sum_{k=1}^{K} e^{o_k}} \), one-hot target \( r_i \); fitness = cross-entropy \( -\sum_i r_i \log y_i \) summed over the training set (lower is better), or accuracy. Predict the class with the largest \( y_i \).
+:Q_UNIT: mypseudo
+:END:
+
+** Write the differential evolution pseudocode for training network weights, with comments, and say what changes for classification. (Week 11; Project 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Per individual: donor by mutation, offspring by crossover, keep the better of offspring and parent.
+:Q_STEPS: Symbols: | . N = population size; x = vector of all network weights | . beta = scale factor (about 0.5, in (0, 2]) | . CR = crossover probability in [0, 1] (alpha on the slides) | . fitness = MSE on the training set (lower is better) | . donor = mutant vector; trial = vector after crossover | Pseudocode: | For i = 1..N: x_i <- weight vector, each random(-1, 1) | Repeat | . For each x0 in population: | . . Pick x1, x2, x3 from population, all different from x0 and each other | . . donor <- x1 + beta (x2 - x3)   // mutation | . . For each gene j:   // binomial crossover | . . . trial_j <- x0_j if random <= CR else donor_j | . . If MSE(trial) <= MSE(x0): x0 <- trial   // selection: keep the better one | Until convergence | Return the vector with the lowest MSE | In plain English: | - Make N random weight vectors. | - For each vector x0, pick three other vectors at random, all different. | - Mutation: take the difference of two of them, scale it by beta, and add it to the third. That's the donor. | - Crossover: build the trial gene by gene, keeping x0's gene with probability CR, otherwise taking the donor's. | - Selection: if the trial's MSE is no worse than x0's, it replaces x0. | - Repeat until the MSE stops improving, then return the best vector.
+:Q_EXPLAIN: Classification: the algorithm is unchanged; only the network and the fitness change. Output layer: K nodes (one per class) with softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \), \( o_i \) = output net input. Fitness: cross-entropy \( -\sum_t \sum_i r_i^t \log y_i^t \) (or error rate) on the training set instead of MSE. Predict \( \arg\max_i y_i \).
+:Q_UNIT: mypseudo
+:END:
+
+** Write the PSO pseudocode for training network weights, with comments, and say what changes for classification. (Week 12; Project 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Update each velocity and position, then pbest and gbest; repeat.
+:Q_STEPS: Symbols: | . particle = one candidate network; x = position = vector of all weights | . v = velocity (how far x moves each step); i = one dimension (one weight) | . pbest = this particle's best position so far; gbest = best position of the whole swarm | . omega = inertia weight (0 <= omega < 1); c1 = cognitive coefficient; c2 = social coefficient | . r1, r2 = random(0, 1), drawn fresh per dimension; v_max = velocity limit | . fitness = MSE on the training set (lower is better) | Pseudocode: | For each particle: x <- random(-0.1, 0.1) per weight; v <- small random value; pbest <- x | gbest <- the pbest with the lowest MSE | Repeat | . For each particle: | . . For each dimension i: | . . . r1 <- random(0, 1); r2 <- random(0, 1) | . . . v_i <- omega v_i + c1 r1 (pbest_i - x_i) + c2 r2 (gbest_i - x_i)   // inertia + cognitive + social | . . . v_i <- clip(v_i, -v_max, v_max)   // velocity clamping | . . . x_i <- x_i + v_i   // move | . . If MSE(x) < MSE(pbest): pbest <- x | . . If MSE(x) < MSE(gbest): gbest <- x | Until convergence | Return gbest | In plain English: | - Make a swarm of particles, each a random set of network weights with a small random velocity. | - Each particle remembers its best position (pbest); the swarm remembers the best overall (gbest). | - For each weight of each particle, the new velocity has three parts: keep some of the old velocity (inertia), pull toward its own best (cognitive), pull toward the swarm's best (social), each pull scaled by a random number. | - Cap the velocity so particles can't fly off. | - Move: add the velocity to the position. | - If the new position has a lower MSE, update pbest, and gbest if it beats the swarm's best. | - Repeat until the MSE stops improving, then return gbest.
+:Q_EXPLAIN: Classification: the algorithm is unchanged; only the network and the fitness change. Output layer: K nodes (one per class) with softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \), \( o_i \) = output net input. Fitness: cross-entropy \( -\sum_t \sum_i r_i^t \log y_i^t \) (or error rate) on the training set instead of MSE. Predict \( \arg\max_i y_i \).
+:Q_UNIT: mypseudo
+:END:
+
+** Write the ant colony optimization (Ant System) pseudocode. (Week 11; equations outside the notes)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Ants build solutions guided by pheromone and a heuristic, then trails are updated by evaporation and deposit.
+:Q_STEPS: tau_ij <- tau_0 for all edges   // initialize pheromone to a positive value | repeat | . for each ant k | . . start at a random city | . . repeat: choose next unvisited city j with p_ij = tau_ij^alpha eta_ij^beta / sum_(allowed l) tau_il^alpha eta_il^beta   // eta_ij = 1/d_ij | . . until tour complete; L_k = tour length   // measure solution quality | . tau_ij <- (1 - rho) tau_ij   // evaporation | . for each ant k, each edge (i,j) in its tour: tau_ij <- tau_ij + Q / L_k   // deposit: shorter tour = more pheromone | . track the best tour | until terminating condition
+:Q_EXPLAIN: Week 11 notes give only the outline (Algorithm 9.1): initialize trails; each ant constructs a solution and measures its quality; update trails via deposit and evaporation. The transition and update equations are the standard Ant System (Dorigo), not from the slides.
+:Q_UNIT: mypseudo
+:END:
