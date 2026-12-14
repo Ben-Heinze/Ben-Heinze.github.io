@@ -32,7 +32,9 @@
     nn: 'Backprop & Autoencoders', nneq: 'Backprop: Equations', deep: 'Deep Learning', unsup: 'Competitive Learning & SOM',
     deepeq: 'Deep Learning: Equations', evo: 'Evolutionary', evoeq: 'Evolutionary: Equations', swarm: 'Swarm',
     swarmeq: 'Swarm: Equations', adv: 'Advanced Topics', adveq: 'Advanced Topics: Equations',
-    proj3: 'Project 3 (Networks)', proj4: 'Project 4 (BP/GA/DE/PSO)'
+    proj3: 'Project 3 (Networks)', proj4: 'Project 4 (BP/GA/DE/PSO)',
+    // My Question Bank (hand-picked)
+    mydef: 'Definitions', myeq: 'Equations', mypseudo: 'Pseudocode', myconcept: 'Concepts', mycalc: 'Calculations', mymc: 'Multiple Choice', myapplied: 'Short Answer (applied)'
   };
 
   // ── tiny helpers ────────────────────────────────────────────────────────────

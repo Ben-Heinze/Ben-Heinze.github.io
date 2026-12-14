@@ -1,0 +1,911 @@
+#+TITLE: My Question Bank
+#+AUTHOR: Ben Heinze
+#+DATE: 2026-12-13
+#+TAGS: machine-learning, final, practice-test
+#+STARTUP: noindent
+#+QUIZ: t
+#+QUIZ_TEST: self
+#+LEARN: nil
+
+#+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@
+
+# This is used to shrink the pdf page margins
+#+LATEX_HEADER: \usepackage[left=0.75in,right=0.75in,top=1in,bottom=1in]{geometry}
+
+# This is used to shrink the spacing between bullet points
+#+LATEX_HEADER: \usepackage{enumitem}
+#+LATEX_HEADER: \setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+My own hand-picked flashcards for the final, separate from the generated
+[[file:../question-bank/][Question Bank]]. Short questions, short answers.
+=#+QUIZ_TEST: self= makes the test below draw only from this page; switch
+*Mode* to *Flashcards* to run it one card at a time.
+
+* Definitions
+
+** Define inductive bias, and give two examples.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The assumptions a learner makes beyond the training data that let it generalize to unseen instances. Without it, a learner cannot learn. Examples: a linear separator; Occam's razor.
+:Q_UNIT: mydef
+:END:
+
+** Define representation bias, and give two examples.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: What the model can express: the hypothesis space set by the model type. Examples: a linear separator; univariate (axis-parallel) tree splits; the choice of kernel.
+:Q_UNIT: mydef
+:END:
+
+** Define preference bias, and give two examples.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: How the learner chooses among the hypotheses it can express: the search and optimization criterion. Examples: maximum likelihood estimation; information gain; max margin; Occam's razor.
+:Q_UNIT: mydef
+:END:
+
+** Define conditional independence.
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(X\) and \(Y\) are conditionally independent given \(Z\), written \((X \perp Y \mid Z)\), if any of these (equivalent) hold: \( P(X, Y \mid Z) = P(X \mid Z)\,P(Y \mid Z) \); \( P(X \mid Y, Z) = P(X \mid Z) \); \( P(Y \mid X, Z) = P(Y \mid Z) \). Once \(Z\) is known, \(Y\) tells you nothing more about \(X\).
+:Q_EXPLAIN: Naive Bayes assumes the features are conditionally independent given the class (flagged in class as a test question), which is not the same as the features being independent.
+:Q_UNIT: mydef
+:END:
+
+** Describe batch gradient descent in one sentence. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Accumulates the gradient over every example in the training set and makes one update per pass, using the average gradient.
+:Q_UNIT: mydef
+:END:
+
+** Describe incremental (stochastic) gradient descent in one sentence. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Updates the parameters after every single example, visiting the examples in a random permutation each pass (a mini-batch of size one).
+:Q_UNIT: mydef
+:END:
+
+** Describe mini-batch (stochastic) gradient descent in one sentence. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each update averages the gradient over a randomly sampled mini-batch \(\mathcal{B}^t \sim U(\mathcal{D})\) with \(|\mathcal{B}^t| < |\mathcal{D}|\); the random sampling is the stochastic part.
+:Q_UNIT: mydef
+:END:
+
+** List the assumptions of linear regression. (Week 7, slide 30)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: (1) The error (residual) terms are independent. (2) The errors all have the same variance across the entire regression function (homoscedastic). (3) The errors have a conditional mean of zero. (4) The covariates (features) are linearly independent. (5) Sometimes: the errors are normally distributed.
+:Q_UNIT: mydef
+:END:
+
+** Define regularization. (Week 7, slide 42) [likely on the test]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Penalizing large weights so the model avoids learning noise, which would lead to overfitting. In class: L1 regularization is lasso and L2 is ridge.
+:Q_UNIT: mydef
+:END:
+
+** Define a support vector machine. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A linear classifier that picks the separating hyperplane with the widest margin between the classes. The support vectors (the points touching the margin) alone determine it.
+:Q_UNIT: mydef
+:END:
+
+** Define the kernel trick. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A kernel is a function of two vectors, \( K(\mathbf{x}_i, \mathbf{x}_j) = \mathbf{x}_i^\top \mathbf{x}_j \). Mapping to a higher-dimensional space \( \phi: \mathbf{x} \to \phi(\mathbf{x}) \) makes it \( K_\phi(\mathbf{x}_i, \mathbf{x}_j) = \phi(\mathbf{x}_i)^\top \phi(\mathbf{x}_j) \). The trick: compute \( K_\phi \) directly from \( \mathbf{x}_i \) and \( \mathbf{x}_j \) without ever building \( \phi(\mathbf{x}) \). The SVM dual only needs dot products, so this trains a linear separator in the high-dimensional space at about the cost of the original one.
+:Q_UNIT: mydef
+:END:
+
+** What is a radial basis function (RBF)? (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A symmetric function with radial symmetry: its output depends only on the distance from a center \( \boldsymbol{\mu} \), not on direction. It fires strongly near the center and fades far away, modeled on the "on center, off surround" property of the visual cortex. An RBF network puts these units in a hidden layer feeding a linear combiner, bridging neural networks, kernel machines (SVMs) and instance-based learning (nearest neighbor).
+:Q_UNIT: mydef
+:END:
+
+** Define a Hopfield network. (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: An auto-associative, fully connected recurrent network that stores patterns and recalls the closest one from a noisy input (denoising). Node values are in \(\{-1, +1\}\), weights are symmetric (\(w_{ij} = w_{ji}\)) with no self-loops (\(w_{ii} = 0\)), and every node is both input and output.
+:Q_UNIT: mydef
+:END:
+
+** Define a Boltzmann machine. (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A generalization of the Hopfield network that represents a joint probability distribution. It has visible nodes and hidden nodes (latent variables), and the graph is still fully connected.
+:Q_UNIT: mydef
+:END:
+
+** What is a convolutional neural network? (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A network built on convolution: a small window of learned weights (the kernel) slides across the input, taking a weighted sum at each position. Convolutional layers alternate with pooling layers, then fully connected layers produce the output (e.g. LeNet-5 for handwritten digits).
+:Q_UNIT: mydef
+:END:
+
+** What is a recurrent neural network? (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A network with feedback connections, so past activity is fed back in as input, giving it memory for sequence (time-series) data. Examples: Elman (feeds hidden activations back as context inputs), Jordan (feeds output activations back), and the time-delay network (a sliding window of past inputs).
+:Q_UNIT: mydef
+:END:
+
+** Define fitness-proportionate (roulette-wheel) selection. (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Selection is probabilistic and with replacement (an individual can be picked more than once), with probability proportional to fitness: each individual gets a slice of the wheel sized by its share of the total fitness.
+:Q_UNIT: mydef
+:END:
+
+** Define selection pressure. (Week 11) [likely on the test]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: How strongly selection favors the fittest individuals.
+:Q_UNIT: mydef
+:END:
+
+** What is a finite state transducer, and how was it used in evolutionary programming? (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A state machine whose edges are labeled input/output: from each state, an input symbol picks the next state and emits an output symbol. EP's original application: a population of FSTs reads a symbol sequence (the environment); each output predicts the next input; fitness = quality of the predictions; new machines come from random mutation only.
+:Q_EXPLAIN: Six mutations: change an output symbol; swap input symbol; change a state transition; add a state; delete a state; change the initial state.
+:Q_UNIT: mydef
+:END:
+
+* Equations
+
+** Write the equation for a linear model. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( f(\mathbf{x}) = w_0 + \sum_{i=1}^{d} w_i x_i \), where \(w_0\) is the bias. The goal is to learn \( \mathbf{w} = [w_0, w_1, \ldots, w_d]^\top \).
+:Q_UNIT: myeq
+:END:
+
+** Write the coefficient of determination \(R^2\) and say what it means. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( R^2 = 1 - \dfrac{SS_{res}}{SS_{tot}} \), with \( SS_{res} = \sum_i (y^i - f^i)^2 \) and \( SS_{tot} = \sum_i (y^i - \bar{y})^2 \). It is the proportion of the variation in the response that the features predict: 1 is a perfect fit, 0 is no better than always predicting the mean. Only valid for linear relationships.
+:Q_UNIT: myeq
+:END:
+
+** Write the conditional probability (product rule) for \(P(A, B)\). (Bayes nets)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( P(A, B) = P(A \mid B)\, P(B) \), equivalently \( P(A \mid B) = \dfrac{P(A, B)}{P(B)} \).
+:Q_UNIT: myeq
+:END:
+
+** Write Bayes' rule. (Bayes nets)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( P(A \mid B) = \dfrac{P(B \mid A)\, P(A)}{P(B)} \)
+:Q_UNIT: myeq
+:END:
+
+** Write the maximum likelihood estimate of the mean for Gaussian Naive Bayes. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \hat{\mu}_{ik} = \dfrac{1}{\sum_j \delta(Y^j = y_k)} \sum_j X_i^j\, \delta(Y^j = y_k) \), where \(\delta(Y^j = y_k) = 1\) if \(Y^j = y_k\), else 0. The mean of feature \(i\) over the class-\(k\) examples only.
+:Q_UNIT: myeq
+:END:
+
+** Write the Gaussian Naive Bayes rule. (Week 7, slide 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \mathit{class} = \arg\max_{c \in C} P(c) \prod_{i=1}^{d} P(f_i \mid c) \), and substituting the Gaussians: \( \mathit{class} = \arg\max_{c \in C} P(c) \prod_{i=1}^{d} \mathcal{N}(\hat{\mu}_{ic}, \hat{\sigma}_{ic}) \), with each Gaussian evaluated at the observed \(f_i\).
+:Q_EXPLAIN: \( \mathcal{N}(\mu, \sigma^2) = \frac{1}{\sigma\sqrt{2\pi}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\right) \)
+:Q_UNIT: myeq
+:END:
+
+** Write the information gain equation. (Week 5, ID3)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( gain(f_i) = H(p,n) - E(f_i) \), where \( H(p,n) = -\frac{p}{p+n}\lg\frac{p}{p+n} - \frac{n}{p+n}\lg\frac{n}{p+n} \) and \( E(f_i) = \sum_j \frac{p_j + n_j}{p+n} H(p_j, n_j) \). Entropy before the split minus the expected entropy after.
+:Q_UNIT: myeq
+:END:
+
+** Write the softmax equation. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( y_i = P(C_i \mid \mathbf{x}) = \dfrac{\exp\left[\mathbf{w}_i^\top \mathbf{x} + w_{i0}\right]}{\sum_{j=1}^{K} \exp\left[\mathbf{w}_j^\top \mathbf{x} + w_{j0}\right]} \). Every class gets its own weight vector, normalized together so the \(K\) outputs sum to 1.
+:Q_UNIT: myeq
+:END:
+
+** Write the cross-entropy loss equation. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \ell(\{\mathbf{w}_i, w_{i0}\} \mid \mathcal{X}) = -\sum_t \sum_i r_i^t \log y_i^t \): the negative log of the likelihood \( \prod_t \prod_i (y_i^t)^{r_i^t} \). Since \(\mathbf{r}^t\) is one-hot, each example contributes \(-\log\) of the probability given to its true class.
+:Q_UNIT: myeq
+:END:
+
+** Write the equations used in the MLP-for-regression backpropagation pseudocode. (Backprop example)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Hidden output: \( z_h = \mathrm{sigmoid}(\mathbf{w}_h^\top \mathbf{x}^t) \). Output: \( y_i = \mathbf{v}_i^\top \mathbf{z} = \sum_{h=0}^{H} v_{ih} z_h \). Output-weight change: \( \Delta \mathbf{v}_i = \eta (r_i^t - y_i^t)\, \mathbf{z} \). Hidden-weight change: \( \Delta \mathbf{w}_h = \eta \left( \sum_{i=1}^{K} (r_i^t - y_i^t)\, v_{ih} \right) z_h (1 - z_h)\, \mathbf{x}^t \). Updates: \( \mathbf{v}_i \gets \mathbf{v}_i + \Delta \mathbf{v}_i \), \( \mathbf{w}_h \gets \mathbf{w}_h + \Delta \mathbf{w}_h \).
+:Q_EXPLAIN: \(z_h(1 - z_h)\) is the sigmoid's derivative; \(\sum_i (r_i^t - y_i^t) v_{ih}\) is hidden unit h's share of the output error.
+:Q_UNIT: myeq
+:END:
+
+** Write the logit equation. (Week 7)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \operatorname{logit}(P) = \log \dfrac{P}{1 - P} \) (the log-odds). Its inverse is the logistic function: \( \operatorname{logit}^{-1}(P) = \dfrac{1}{1 + \exp(-P)} = \dfrac{\exp(P)}{1 + \exp(P)} \).
+:Q_UNIT: myeq
+:END:
+
+** Write the regularized logistic regression objective, gradient and weight update. (Week 7, slide 42) [likely on the test]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Objective: \( \mathbf{w} = \arg\max_{\mathbf{w}} \sum_k \ln P(C^k \mid \mathbf{x}^k, \mathbf{w}) - \frac{\lambda}{2}\lVert\mathbf{w}\rVert^2 \). Gradient: \( \frac{\partial \ell(\mathbf{w})}{\partial w_j} = \sum_k x_j^k \big(C^k - \hat{P}(C^k = 1 \mid \mathbf{w})\big) - \lambda w_j \). Update: \( w_j \leftarrow w_j + \eta \sum_k x_j^k \big(C^k - \hat{P}(C^k = 1 \mid \mathbf{w})\big) - \eta\lambda w_j \).
+:Q_EXPLAIN: The extra \(-\eta\lambda w_j\) shrinks every weight toward zero each step (weight decay). The \(\frac{\lambda}{2}\lVert\mathbf{w}\rVert^2\) penalty is the L2 (ridge) form.
+:Q_UNIT: myeq
+:END:
+
+** Write the SVM margin and the objective that maximizes it. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Margin: \( \rho = \dfrac{2}{\sqrt{\mathbf{w}^\top \mathbf{w}}} \). Objective: \( \max \rho = \max \left\{ 2 \big/ \sqrt{\mathbf{w}^\top \mathbf{w}} \right\} \), equivalently \( \min \{ \mathbf{w}^\top \mathbf{w} \} \), subject to \( \mathbf{w}^\top \mathbf{x} + b \ge +1 \) if \( y_k = +1 \) and \( \mathbf{w}^\top \mathbf{x} + b \le -1 \) if \( y_k = -1 \) (together: \( y_k(\mathbf{w}^\top \mathbf{x}_k + b) \ge 1 \)). A quadratic programming problem.
+:Q_UNIT: myeq
+:END:
+
+** Write the three standard kernels. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Polynomial: \( K_d(\mathbf{x}_i, \mathbf{x}_j) = (1 + \mathbf{x}_i^\top \mathbf{x}_j)^d \). Gaussian: \( K_{\mathcal{G}}(\mathbf{x}_i, \mathbf{x}_j) = \exp\left(-\dfrac{(\mathbf{x}_i - \mathbf{x}_j)^2}{2\sigma^2}\right) \). Sigmoid: \( K_\sigma(\mathbf{x}_i, \mathbf{x}_j) = \tanh(\kappa\, \mathbf{x}_i^\top \mathbf{x}_j - \delta) \).
+:Q_UNIT: myeq
+:END:
+
+** Write the radial basis function equation. (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( f(\mathbf{x}) = G(\lVert \mathbf{x} - \boldsymbol{\mu} \rVert) \), usually the Gaussian: \( K(\mathbf{x}, \boldsymbol{\mu}) = \exp\big(-\gamma \lVert \mathbf{x} - \boldsymbol{\mu} \rVert^2\big) = \exp\left(-\dfrac{\lVert \mathbf{x} - \boldsymbol{\mu} \rVert^2}{2\sigma^2}\right) \), where \( \gamma = \frac{1}{2\sigma^2} \) and \( \sigma \) is the spread. The output depends only on the distance from the center \( \boldsymbol{\mu} \).
+:Q_UNIT: myeq
+:END:
+
+** Write the Hopfield network update rule. (Week 10, slide 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( net_j = \sum_i w_{ji} x_i \), then the hard limiter \( f(net_j) = +1 \) if \( net_j > 0 \), \(-1\) if \( net_j < 0 \), and \( x_j \) (unchanged) if \( net_j = 0 \). Update neurons until convergence, synchronously or asynchronously (convergence to a steady state is only guaranteed if asynchronous).
+:Q_UNIT: myeq
+:END:
+
+** Describe batch normalization and write its equations. (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Z-score normalize each hidden unit's pre-activation over the mini-batch, before the activation function: \( \tilde{a}_j = \dfrac{a_j - \mu_j}{\sigma_j} \), then apply learned parameters \( \hat{a}_j = \gamma_j \tilde{a}_j + \beta_j \), then the activation. For prediction, \( \mu_j \) and \( \sigma_j \) come from the entire training set.
+:Q_UNIT: myeq
+:END:
+
+** Write the fitness-proportionate selection probability. (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( P(sel = x_i) = \dfrac{f(x_i)}{\sum_{j=1}^{|\mathbf{P}|} f(x_j)} \), where \( \mathbf{P} \) is the population.
+:Q_UNIT: myeq
+:END:
+
+** Write the MSE and cross-entropy losses, and say when each is used. (Weeks 7-8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: MSE: \( \frac{1}{N} \sum_t (r^t - y^t)^2 \), for regression (linear output). Cross-entropy: \( -\sum_t \sum_i r_i^t \log y_i^t \), for classification (softmax output, one-hot \( \mathbf{r}^t \)).
+:Q_UNIT: myeq
+:END:
+
+** What is the PSO constriction coefficient? Write its equation. (Week 12)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Ensures convergence to a stable point without velocity clamping. \( \mathbf{v}(\mathbf{x}_t) \leftarrow \chi \big[ \mathbf{v}(\mathbf{x}_t) + \phi_1(\mathbf{pbest}_{t-1}(\mathbf{x}_t) - \mathbf{x}_t) + \phi_2(\mathbf{nbest} - \mathbf{x}_t) \big] \), \( \chi = \dfrac{2\kappa}{\left|2 - \phi - \sqrt{\phi(\phi - 4)}\right|} \), \( \phi = \phi_1 + \phi_2 \), \( \phi_1 = c_1 r_1 \), \( \phi_2 = c_2 r_2 \). Guaranteed when \( \phi \ge 4 \), \( \kappa \in [0, 1] \).
+:Q_EXPLAIN: Common: \( \kappa = 1 \), \( c_1 = c_2 = 2.05 \) (\( \phi = 4.1 \)) gives \( \chi \approx 0.7298 \). \( \kappa \) near 1 = more exploration, near 0 = fast local convergence. Acts like an inertia weight on the whole update.
+:Q_UNIT: myeq
+:END:
+
+* Calculations
+
+** Naive Bayes (Week 7 example): using the training data below, classify \(x = [1\ 1\ 0\ 1\ 0]\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_DATA: features F1 F2 F3 F4 F5 ; class | 1 1 1 0 0 ; class 0 | 0 1 1 1 0 ; class 0 | 0 0 1 1 1 ; class 0 | 1 0 0 1 0 ; class 0 | 0 1 1 0 1 ; class 0 | 0 1 0 1 0 ; class 1 | 1 0 0 0 0 ; class 1 | 0 1 0 0 0 ; class 1 | 1 0 1 0 1 ; class 1 | 0 1 0 1 0 ; class 1
+:Q_ANSWER: \(C = 1\). Class 0 scores \(0.5 \times 0.4 \times 0.6 \times 0.2 \times 0.6 \times 0.6 = 0.00864\); class 1 scores \(0.5 \times 0.4 \times 0.6 \times 0.8 \times 0.4 \times 0.8 = 0.03072\).
+:Q_STEPS: Priors: P(C=0) = 5/10 = 0.5, P(C=1) = 5/10 = 0.5 | Likelihoods for x = [1 1 0 1 0], counted within each class (out of 5): | . C=0: P(F1=1)=0.4  P(F2=1)=0.6  P(F3=0)=0.2  P(F4=1)=0.6  P(F5=0)=0.6 | . C=1: P(F1=1)=0.4  P(F2=1)=0.6  P(F3=0)=0.8  P(F4=1)=0.4  P(F5=0)=0.8 | Score = P(C) x product of P(F_i = x_i given C): | . C=0: 0.5 x 0.4 x 0.6 x 0.2 x 0.6 x 0.6 = 0.00864 | . C=1: 0.5 x 0.4 x 0.6 x 0.8 x 0.4 x 0.8 = 0.03072 | argmax -> C = 1 (F3 = 0 decides it: 0.2 under class 0 vs 0.8 under class 1)
+:Q_UNIT: mycalc
+:END:
+
+| Class | F1 | F2 | F3 | F4 | F5 |
+|-------+----+----+----+----+----|
+|     0 |  1 |  1 |  1 |  0 |  0 |
+|     0 |  0 |  1 |  1 |  1 |  0 |
+|     0 |  0 |  0 |  1 |  1 |  1 |
+|     0 |  1 |  0 |  0 |  1 |  0 |
+|     0 |  0 |  1 |  1 |  0 |  1 |
+|     1 |  0 |  1 |  0 |  1 |  0 |
+|     1 |  1 |  0 |  0 |  0 |  0 |
+|     1 |  0 |  1 |  0 |  0 |  0 |
+|     1 |  1 |  0 |  1 |  0 |  1 |
+|     1 |  0 |  1 |  0 |  1 |  0 |
+
+** Hopfield update (Week 10, slide 5, example 2): with the weight matrix W below, apply \(x = [+1, -1, -1, +1, -1]\) for one synchronous update. What is the new state?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_DATA: W (built on slide 3 from the stored patterns x1, x2, x3): | row 1:  0 -1 -1 +1 +3 | row 2: -1  0 -1 +1 -1 | row 3: -1 -1  0 -3 -1 | row 4: +1 +1 -3  0 +1 | row 5: +3 -1 -1 +1  0
+:Q_ANSWER: \( \mathbf{net} = [0, +2, -2, +2, +6] \), so \( f(\mathbf{net}) = [+1, +1, -1, +1, +1] \). Node 1 ties at 0 and keeps its \(+1\). This is the stored pattern \( \mathbf{x}_3 \), so it has converged: two flipped bits were cleaned up (denoising).
+:Q_STEPS: net_j = row j of W dotted with x = [+1, -1, -1, +1, -1] | . node 1: 0 + 1 + 1 + 1 - 3 = 0   -> tie, keep +1 | . node 2: -1 + 0 + 1 + 1 + 1 = +2 -> +1 | . node 3: -1 + 1 + 0 - 3 + 1 = -2 -> -1 | . node 4: 1 - 1 + 3 + 0 - 1 = +2  -> +1 | . node 5: 3 + 1 + 1 + 1 + 0 = +6  -> +1 | new state = [+1, +1, -1, +1, +1] = x3; updating again changes nothing, so converged
+:Q_UNIT: mycalc
+:END:
+
+** Gaussian Naive Bayes: one feature, two equally likely classes. Class A: \(\mu = 2, \sigma = 1\). Class B: \(\mu = 5, \sigma = 2\). Classify \(x = 3\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Class A. A: \(0.5 \times 0.242 = 0.121\); B: \(0.5 \times 0.121 = 0.0605\).
+:Q_STEPS: N(x; mu, sigma) = (1 / (sigma sqrt(2 pi))) exp(-(x - mu)^2 / (2 sigma^2)) | A: (1 / (1 x 2.5066)) exp(-(3-2)^2 / 2) = 0.3989 x 0.6065 = 0.242 | B: (1 / (2 x 2.5066)) exp(-(3-5)^2 / 8) = 0.1995 x 0.6065 = 0.121 | times priors 0.5: A = 0.121, B = 0.0605 -> argmax = A
+:Q_UNIT: mycalc
+:END:
+
+** One backprop step (one hidden layer, 2 sigmoid units, linear output, regression). Input \(x = [1, 2]\) (\(x_0 = 1\) bias), \(\mathbf{w}_1 = [0.1, 0.2]\), \(\mathbf{w}_2 = [-0.2, 0.4]\), \(\mathbf{v} = [0.1, 0.5, -0.4]\) (\(v_0\) bias), target \(r = 1.5\), \(\eta = 0.1\). Find \(y\), \(\Delta \mathbf{v}\), \(\Delta \mathbf{w}_1\), \(\Delta \mathbf{w}_2\).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(y = 0.153\); \(\Delta\mathbf{v} = [0.1347, 0.0838, 0.087]\); \(\Delta\mathbf{w}_1 = [0.01583, 0.03166]\); \(\Delta\mathbf{w}_2 = [-0.01233, -0.02465]\).
+:Q_STEPS: Forward: net_1 = 0.1(1) + 0.2(2) = 0.5, z_1 = sigmoid(0.5) = 0.6225 | . net_2 = -0.2(1) + 0.4(2) = 0.6, z_2 = sigmoid(0.6) = 0.6457 | . y = v_0 + v_1 z_1 + v_2 z_2 = 0.1 + 0.5(0.6225) - 0.4(0.6457) = 0.153 | Error: r - y = 1.5 - 0.153 = 1.347 | Output: Delta v_h = eta (r - y) z_h, z_0 = 1 -> Delta v = [0.1347, 0.0838, 0.087] | Hidden: Delta w_h = eta (r - y) v_h z_h (1 - z_h) x   // use OLD v | . h=1: 0.1(1.347)(0.5)(0.6225)(0.3775) x = [0.01583, 0.03166] | . h=2: 0.1(1.347)(-0.4)(0.6457)(0.3543) x = [-0.01233, -0.02465] | Then add every Delta to its weight
+:Q_UNIT: mycalc
+:END:
+
+** Hopfield training and recall: store \(\mathbf{x}_1 = [+1, +1, -1, -1]\) and \(\mathbf{x}_2 = [+1, +1, +1, -1]\). Build \(\mathbf{W}\), then apply \(\mathbf{x} = [+1, -1, +1, -1]\) once (synchronous).
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(w_{12} = 2, w_{14} = -2, w_{24} = -2\), all others 0. net = [0, 4, 0, 0] -> [+1, +1, +1, -1] = \(\mathbf{x}_2\).
+:Q_STEPS: W = sum_p (x_p x_p^T - I): w_ij = sum of x_i x_j over patterns, diagonal 0 | w12 = (1)(1) + (1)(1) = 2;  w13 = -1 + 1 = 0;  w14 = -1 - 1 = -2 | w23 = -1 + 1 = 0;  w24 = -1 - 1 = -2;  w34 = 1 - 1 = 0 | Recall x = [+1, -1, +1, -1]: net_j = sum_i w_ji x_i | . net1 = 2(-1) + 0 + (-2)(-1) = 0 -> tie, keep +1 | . net2 = 2(1) + 0 + (-2)(-1) = 4 -> +1 | . net3 = 0 -> tie, keep +1 | . net4 = (-2)(1) + (-2)(-1) + 0 = 0 -> tie, keep -1 | Result [+1, +1, +1, -1] = x2
+:Q_UNIT: mycalc
+:END:
+
+** PSO update: \(\mathbf{x} = [0.5, -1.0]\), \(\mathbf{v} = [0.2, 0.4]\), pbest = [1.0, -0.5], gbest = [2.0, 0.0], \(\omega = 0.7\), \(c_1 = c_2 = 1.5\), \(r_1 = [0.5, 0.2]\), \(r_2 = [0.4, 0.6]\). New velocity and position?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \(\mathbf{v} = [1.415, 1.33]\), \(\mathbf{x} = [1.915, 0.33]\).
+:Q_STEPS: v <- omega v + c1 r1 (pbest - x) + c2 r2 (gbest - x);  x <- x + v | dim 1: 0.7(0.2) + 1.5(0.5)(1.0 - 0.5) + 1.5(0.4)(2.0 - 0.5) = 0.14 + 0.375 + 0.9 = 1.415; x = 0.5 + 1.415 = 1.915 | dim 2: 0.7(0.4) + 1.5(0.2)(-0.5 + 1.0) + 1.5(0.6)(0.0 + 1.0) = 0.28 + 0.15 + 0.9 = 1.33; x = -1.0 + 1.33 = 0.33
+:Q_UNIT: mycalc
+:END:
+
+** By hand: build a 1-2-1 network (sigmoid hidden, linear output) and run one backprop loop for regression on the dataset below. Then say what changes for classification. (Backprop example)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_DATA: Dataset (x_1 -> r): | 1 -> 2 | 2 -> 3 | 3 -> 4 | Use w_1 = [0.1, 0.3], w_2 = [-0.2, 0.5], v = [0.2, 0.4, -0.1] (bias weight first), eta = 0.1, first example x_1 = 1, r = 2
+:Q_ANSWER: \(z = [0.5987, 0.5744]\), \(y = 0.382\), \(r - y = 1.618\), \(\Delta\mathbf{v} = [0.1618, 0.0969, 0.0929]\), \(\Delta\mathbf{w}_1 = [0.01555, 0.01555]\), \(\Delta\mathbf{w}_2 = [-0.00396, -0.00396]\). New prediction 0.6589 (moved toward 2).
+:Q_STEPS: Network: input layer x_0 = 1 (bias), x_1; hidden layer z_0 = 1 (bias), z_1, z_2 (sigmoid); one linear output y | Initial weights: w_1 = [w_10, w_11] = [0.1, 0.3], w_2 = [-0.2, 0.5], v = [v_0, v_1, v_2] = [0.2, 0.4, -0.1], eta = 0.1 | Pick example t = 1: x = [1, 1] (bias, x_1 = 1), r = 2 | 1. Forward, hidden: z_h = sigmoid(w_h^T x) | . net_1 = 0.1(1) + 0.3(1) = 0.4 -> z_1 = 1/(1 + e^-0.4) = 0.5987 | . net_2 = -0.2(1) + 0.5(1) = 0.3 -> z_2 = 1/(1 + e^-0.3) = 0.5744 | 2. Forward, output: y = v^T z = 0.2(1) + 0.4(0.5987) - 0.1(0.5744) = 0.382 | 3. Error: r - y = 2 - 0.382 = 1.618 | 4. Output deltas: Delta v_h = eta (r - y) z_h = 0.1(1.618) z_h | . Delta v = [0.1618, 0.0969, 0.0929]   // z_0 = 1, z_1, z_2 | 5. Hidden deltas (use OLD v): Delta w_h = eta (r - y) v_h z_h (1 - z_h) x | . h=1: 0.1(1.618)(0.4)(0.5987)(0.4013) = 0.01555 per unit input -> Delta w_1 = [0.01555, 0.01555] | . h=2: 0.1(1.618)(-0.1)(0.5744)(0.4256) = -0.00396 per unit input -> Delta w_2 = [-0.00396, -0.00396] | 6. Update: v = [0.3618, 0.4969, -0.0071], w_1 = [0.1155, 0.3155], w_2 = [-0.204, 0.496] | Check: new prediction for x_1 = 1 is 0.6589 (closer to r = 2 than 0.382) | An epoch repeats steps 1-6 for every example in random order; repeat epochs until convergence
+:Q_EXPLAIN: Classification instead: one output per class (K outputs), one-hot targets \(\mathbf{r}\), softmax on the output net values \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \) with \(o_i = \mathbf{v}_i^\top \mathbf{z}\), cross-entropy loss \(-\sum_i r_i \log y_i\). The update formulas keep the same form (\(\Delta \mathbf{v}_i = \eta(r_i - y_i)\mathbf{z}\); hidden delta sums over all K outputs). Predict \(\arg\max_i y_i\).
+:Q_UNIT: mycalc
+:END:
+
+* Multiple Choice (midterm style: 5 options)
+
+** Which of the following is an example of preference bias?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: conditional independence assumption (Naive Bayes) | max-margin hyperplane (SVM) | linear separator | choice of kernel | univariate (axis-parallel) splits
+:Q_ANSWER: max-margin hyperplane (SVM)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is an example of representation bias?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: maximum likelihood estimation | early stopping | L2 regularization | Occam's razor | conditional independence assumption (Naive Bayes)
+:Q_ANSWER: conditional independence assumption (Naive Bayes)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following corresponds to the softmax function?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( y_i = \exp(-o_i) / \sum_{k=1}^{K} \exp(-o_k) \) | \( y_i = o_i / \sum_{k=1}^{K} o_k \) | \( y_i = \exp(o_i) / \sum_{k=1}^{K} \exp(o_k) \) | \( y_i = 1 / (1 + \exp(-o_i)) \) | \( y_i = \exp(o_i) / (1 + \exp(o_i)) \)
+:Q_ANSWER: \( y_i = \exp(o_i) / \sum_{k=1}^{K} \exp(o_k) \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the Gaussian (RBF) kernel?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( \exp\left(-\lVert \mathbf{x}_i - \mathbf{x}_j \rVert / (2\sigma^2)\right) \) | \( (1 + \mathbf{x}_i^\top \mathbf{x}_j)^d \) | \( \exp\left(-\lVert \mathbf{x}_i - \mathbf{x}_j \rVert^2 / (2\sigma^2)\right) \) | \( \exp\left(\lVert \mathbf{x}_i - \mathbf{x}_j \rVert^2 / (2\sigma^2)\right) \) | \( \tanh(\kappa\, \mathbf{x}_i^\top \mathbf{x}_j - \delta) \)
+:Q_ANSWER: \( \exp\left(-\lVert \mathbf{x}_i - \mathbf{x}_j \rVert^2 / (2\sigma^2)\right) \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the PSO velocity update?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( \omega\mathbf{v} + c_1 r_1(\mathbf{x} - \mathbf{pbest}) + c_2 r_2(\mathbf{x} - \mathbf{gbest}) \) | \( \omega\mathbf{x} + c_1 r_1(\mathbf{pbest} - \mathbf{v}) + c_2 r_2(\mathbf{gbest} - \mathbf{v}) \) | \( \omega\mathbf{v} + c_1 r_1(\mathbf{gbest} - \mathbf{pbest}) \) | \( \mathbf{v} + c_1(\mathbf{pbest} - \mathbf{gbest}) \) | \( \omega\mathbf{v} + c_1 r_1(\mathbf{pbest} - \mathbf{x}) + c_2 r_2(\mathbf{gbest} - \mathbf{x}) \)
+:Q_ANSWER: \( \omega\mathbf{v} + c_1 r_1(\mathbf{pbest} - \mathbf{x}) + c_2 r_2(\mathbf{gbest} - \mathbf{x}) \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the DE/rand/1 donor vector?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( \mathbf{x}^1 + \mathcal{N}(0, \beta) \) | \( (\mathbf{x}^1 + \mathbf{x}^2) / 2 \) | \( \beta\mathbf{x}^1 + (1 - \beta)\mathbf{x}^2 \) | \( \mathbf{x}^1 + \beta(\mathbf{x}^2 - \mathbf{x}^3) \) | \( \mathbf{x} + \beta(\mathbf{x}^1 - \mathbf{x}) \)
+:Q_ANSWER: \( \mathbf{x}^1 + \beta(\mathbf{x}^2 - \mathbf{x}^3) \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the Hopfield weight (training) rule?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( \Delta w = \eta (r - y) \mathbf{x} \) | \( \mathbf{W} = \sum_p (\mathbf{x}_p \mathbf{x}_p^\top + \mathbf{I}) \) | \( \Delta w_{ji} = \eta(\rho^+_{ji} - \rho^-_{ji}) \) | \( \mathbf{W} = \sum_p (\mathbf{x}_p^\top \mathbf{x}_p - \mathbf{I}) \) | \( \mathbf{W} = \sum_p (\mathbf{x}_p \mathbf{x}_p^\top - \mathbf{I}) \)
+:Q_ANSWER: \( \mathbf{W} = \sum_p (\mathbf{x}_p \mathbf{x}_p^\top - \mathbf{I}) \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the backprop hidden-weight change (one hidden layer, linear output)?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( \eta (r_i - y_i)\, \mathbf{z} \) | \( \eta (r - y) z_h(1 - z_h) \) | \( \eta \left(\sum_i (r_i - y_i) v_{ih}\right) z_h(1 - z_h)\, \mathbf{x} \) | \( \eta \left(\sum_i (r_i - y_i) v_{ih}\right) z_h\, \mathbf{x} \) | \( \eta \left(\sum_i (r_i - y_i) v_{ih}\right) \mathbf{x} \)
+:Q_ANSWER: \( \eta \left(\sum_i (r_i - y_i) v_{ih}\right) z_h(1 - z_h)\, \mathbf{x} \)
+:Q_UNIT: mymc
+:END:
+
+** Which of the following best describes crowding?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: fitness is divided by a niche count | new individuals replace similar individuals, so niches persist | subpopulations evolve on islands with migration | mating is restricted to similar individuals | the population is split into species by compatibility distance
+:Q_ANSWER: new individuals replace similar individuals, so niches persist
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is a potential problem with fitness-proportionate selection?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: it ignores fitness entirely | it only works with real-valued encodings | it requires a tournament size k | it cannot select the same individual twice | a much fitter individual dominates early, causing premature convergence
+:Q_ANSWER: a much fitter individual dominates early, causing premature convergence
+:Q_UNIT: mymc
+:END:
+
+** Which of the following best describes the kernel trick?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: adding slack variables to tolerate noise | replacing the hinge loss with squared error | projecting the data onto its principal components | computing a dot product in a higher-dimensional space without building the mapping | choosing the hyperplane with the widest margin
+:Q_ANSWER: computing a dot product in a higher-dimensional space without building the mapping
+:Q_UNIT: mymc
+:END:
+
+** Which of the following best describes how stacked pre-training avoids vanishing gradients?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: each layer is trained on its own, so no gradient flows through many layers | it normalizes each mini-batch | it shares weights across positions | it uses ReLU activations throughout | it unrolls the network in time
+:Q_ANSWER: each layer is trained on its own, so no gradient flows through many layers
+:Q_UNIT: mymc
+:END:
+
+** NEAT's innovation numbers primarily solve which problem?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: competing conventions in crossover | the chaining effect | hitchhiking | vanishing gradients | premature extinction of new topologies
+:Q_ANSWER: competing conventions in crossover
+:Q_UNIT: mymc
+:END:
+
+** In a Bayesian network, the Markov blanket of a node consists of its:
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: parents only | parents and children | parents, children, and children's other parents | all ancestors | children only
+:Q_ANSWER: parents, children, and children's other parents
+:Q_UNIT: mymc
+:END:
+
+** Which of the following is the cross-entropy loss?
+:PROPERTIES:
+:Q_TYPE: mc
+:Q_OPTIONS: \( -\sum_t \sum_i y_i^t \log r_i^t \) | \( -\sum_t \log (r^t - y^t) \) | \( \frac{1}{N}\sum_t (r^t - y^t)^2 \) | \( -\sum_t \sum_i r_i^t \log y_i^t \) | \( \sum_t \sum_i r_i^t \log y_i^t \)
+:Q_ANSWER: \( -\sum_t \sum_i r_i^t \log y_i^t \)
+:Q_UNIT: mymc
+:END:
+
+* Concepts
+
+** How do you find the support vectors (rewriting the decision rule)? (Week 8, "Finding the support vectors")
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Start from \( \mathit{class}(\mathbf{x}) = +1 \) if \( \mathbf{w}^\top \mathbf{x} + b \ge 0 \), else \(-1\). Rewrite it so the closest points sit on the margin: \(+1\) if \( \mathbf{w}^\top \mathbf{x} + b \ge +1 \), \(-1\) if \( \mathbf{w}^\top \mathbf{x} + b \le -1 \). The support vectors lie on \( \mathbf{w}^\top \mathbf{x} + b = \pm 1 \), and the margin between them is \( \rho = 2/\sqrt{\mathbf{w}^\top \mathbf{w}} \).
+:Q_UNIT: myconcept
+:END:
+
+** After solving the SVM dual, which points are the support vectors, and how are the weights recovered? (Week 8, "Lagrange multipliers")
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: The support vectors are the points with \( \alpha_k > 0 \). The weights come from them alone: \( \mathbf{w} = \sum_{k=1}^{n} \alpha_k y_k \mathbf{x}_k \). With \( K = \arg\max_k \alpha_k \), \( b = y_K(1 - \xi_K) - \mathbf{x}_K^\top \mathbf{w} \).
+:Q_UNIT: myconcept
+:END:
+
+** What are the three ways to handle noise in an SVM? (Week 8, slide 19)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: (1) Minimize \( \mathbf{w}^\top \mathbf{w} \) and error simultaneously: a multi-objective optimization problem. (2) Minimize \( \mathbf{w}^\top \mathbf{w} + C(\#\mathit{error}_{train}) \): the second term is an integer. (3) Minimize \( \mathbf{w}^\top \mathbf{w} + C\big(\mathit{dist}(\mathbf{x}_{err}, \mathit{plane})\big) \): a continuous objective. The third is used: the objectives don't compete directly and it can be solved by quadratic programming (the soft margin).
+:Q_EXPLAIN: In class: option 2's integer term turns the problem into an integer linear program, which is NP-hard. Option 3 measures how far each error is instead of how many errors there are.
+:Q_UNIT: myconcept
+:END:
+
+** State Cover's theorem informally. (Week 8, kernels)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: In a classification problem, if the data is cast into a high-dimensional space nonlinearly, as long as the resulting space is not densely populated, the data becomes more likely to be linearly separable than in the lower-dimensional space.
+:Q_EXPLAIN: This is the motivation for kernels: map the data up a dimension so a linear separator (an SVM) can work.
+:Q_UNIT: myconcept
+:END:
+
+** How does a Boltzmann machine differ from a Hopfield network? (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: It adds hidden nodes (latent variables) alongside the visible ones. Its nodes are stochastic: a node turns on with a probability, a sigmoid of its weighted input scaled by a temperature \(T\). It represents a joint probability distribution, \( P(\mathbf{x}) = \frac{1}{Z}\exp(-E(\mathbf{x})/T) \). It is trained iteratively by gradient descent (a clamped positive phase and a free-running negative phase), not with one-shot weights. It uses simulated annealing (start \(T\) high, lower it gradually) to settle into low-energy states.
+:Q_STEPS: Hopfield: visible nodes only; Boltzmann: visible + hidden (latent) nodes | Hopfield: deterministic hard limiter (sign of net); Boltzmann: stochastic, P(on) = sigmoid of weighted input / T | Hopfield: associative memory; Boltzmann: models a joint probability distribution (Boltzmann/Gibbs) | Hopfield: one-shot Hebbian weights; Boltzmann: gradient descent, Delta w_ji = eta (rho+ - rho-) | Hopfield: no temperature; Boltzmann: temperature T with simulated annealing | Same: fully connected, symmetric weights, same energy E(x) = -1/2 sum w_ij x_i x_j
+:Q_UNIT: myconcept
+:END:
+
+** What are the two phases of operation of a Boltzmann machine? (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A training phase and an operational phase, conforming to a Boltzmann distribution. During training the visible nodes are clamped to the values of the input vector; in free-running mode they are no longer clamped. Assumptions: an input vector's states persist until the network reaches equilibrium, and nodes can be updated in any order.
+:Q_EXPLAIN: Training itself has two phases: the positive phase runs clamped (Hebbian learning, \(\rho^+\)), the negative phase runs free (forgetting, \(\rho^-\)), and \( \Delta w_{ji} = \eta(\rho^+_{ji} - \rho^-_{ji}) \).
+:Q_UNIT: myconcept
+:END:
+
+** How does an autoencoder relate to PCA? (Week 9)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: An under-complete autoencoder (hidden layer smaller than the input) squeezes the input through a bottleneck and reconstructs it. If the decoder is linear (with squared-error loss), it learns the same subspace as PCA. With nonlinear activations it can learn a curved low-dimensional representation, so it generalizes PCA. PCA gives orthogonal, variance-ordered components in closed form; a linear autoencoder finds the same subspace by gradient descent, but its weights need not be orthogonal or ordered.
+:Q_UNIT: myconcept
+:END:
+
+** In a CNN, what do the convolution window and the pooling layer each do? (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Window (convolutional layer): slides across the input with a stride, and the same weights are used at every position (weight sharing), so the layer has only as many weights as the window and detects the same local feature anywhere. Pooling layer: no learned weights; it summarizes each window by its maximum or average, and with stride 2 it halves the resolution.
+:Q_EXPLAIN: Example: input [1, 2, 3, 2, 4, 2, 3, 1, 2], window 3, stride 2. Average pooling gives [2, 3, 3, 2]; max pooling gives [3, 4, 4, 3].
+:Q_UNIT: myconcept
+:END:
+
+** Compare backpropagation through time (BPTT) and real-time recurrent learning (RTRL). (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: BPTT unrolls the network over the epoch and propagates error backward through the unrolled copies (with injection of error at every step); it must store the whole epoch and updates at the end. RTRL carries the sensitivities \( p^k_{ij} = \partial y_k / \partial w_{ij} \) forward in time alongside the network; it stores only those sensitivities and updates the weights online at every time step.
+:Q_UNIT: myconcept
+:END:
+
+** Briefly, what is attention in an LLM, and how does it work? (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Attention lets each token's new representation depend on the context, e.g. "bank" in a river sentence vs a cash sentence. Each output is a weighted sum of all tokens, \( \mathbf{y}_n = \sum_m a_{nm} \mathbf{x}_m \), where the attention weights are high for important tokens. The weights come from query-key dot products passed through softmax (so \( a_{nm} \ge 0 \) and they sum to 1). In the transformer: \( \mathrm{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \mathrm{Softmax}\left[\mathbf{Q}\mathbf{K}^\top / \sqrt{D_k}\right]\mathbf{V} \), with \( \mathbf{Q}, \mathbf{K}, \mathbf{V} \) learned projections of the tokens.
+:Q_UNIT: myconcept
+:END:
+
+** What is the difference between high and low selection pressure? (Week 11) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: High: best individuals dominate; fast convergence, diversity lost, premature convergence risk. Low: weak ones still picked; diversity kept, slow convergence.
+:Q_EXPLAIN: Fitness-proportionate: high pressure when fitnesses are spread out (early), low when they are close (late). Larger tournament size k = more pressure.
+:Q_UNIT: myconcept
+:END:
+
+** What are the six ways optimization problems differ? (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Convex vs non-convex; continuous vs discrete; unconstrained vs constrained; single vs multi-objective; global vs local; deterministic vs stochastic.
+:Q_STEPS: Convex vs non-convex: | . convex: chord between any two points never dips below the curve; any local optimum is global -> easy | . non-convex: multiple local optima, saddle points, plateaus/ridges, varying curvature -> at least NP-hard | Continuous vs discrete: fractional knapsack vs 0/1 knapsack | Unconstrained vs constrained: equality g_i(x) = c_i, inequality h_j(x) <= d_j; feasible vs infeasible region; optimum must be feasible | Single vs multi-objective: multi = competing objectives, dominance, Pareto frontier (non-dominated set) | Global vs local: whole space vs neighborhood steps (hill climbing) | Deterministic vs stochastic: | . deterministic: math guarantees/bounds (linear/dynamic programming, branch-and-bound) | . stochastic: randomness + heuristics, optimal only "in the limit" (EAs, swarms, hill climbing w/ restarts) | Maximize f = minimize -f (wlg)
+:Q_UNIT: myconcept
+:END:
+
+** What characteristics affect selection pressure? (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Selection method (fitness-proportionate vs rank vs tournament); tournament size k (larger = more); fitness spread under fitness-proportionate (wide = more, close = less); replacement (elitism, (mu + lambda) = more).
+:Q_EXPLAIN: Only "larger k = more pressure" is stated on the slides; the rest follows from the selection and replacement definitions.
+:Q_UNIT: myconcept
+:END:
+
+** With softmax and cross-entropy, what is the output-layer update, and how does it compare to MSE with a linear output? (Week 8)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( \Delta \mathbf{w}_j = \eta \sum_t (r_j^t - y_j^t)\, \mathbf{x}^t \): the same "target minus prediction, times input" form as MSE with a linear output. Only the loss and the output activation change.
+:Q_EXPLAIN: Derivation uses \( \partial y_i / \partial a_j = y_i(\delta_{ij} - y_j) \) and \( \sum_i r_i^t = 1 \) (one-hot).
+:Q_UNIT: myconcept
+:END:
+
+** Explain the schema theorem. (Week 12)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Theorem: short, low-order, above-average schemata receive exponentially increasing trials in later generations of a GA. Schema = pattern with don't-cares, e.g. [1 0 # # 0 # 1]; order \( o(\mathcal{H}) \) = number of fixed positions (4); defining length \( \delta(\mathcal{H}) \) = last fixed - first fixed (6). Growth: \( m(\mathcal{H}, t+1) \ge m(\mathcal{H}, t) \frac{f(\mathcal{H})}{f(\mathcal{P})} \left[1 - p_c \frac{\delta(\mathcal{H})}{\ell - 1} - o(\mathcal{H})\, p_m\right] \).
+:Q_STEPS: Assumptions: fixed population of n strings; fitness-proportionate selection; binary strings; generational replacement | Reproduction: m(H,t+1) = m(H,t) f(H)/f(P)   // above-average schemata grow, below-average shrink | Crossover survival: >= 1 - p_c delta(H)/(l - 1)   // long schemata are cut more often | Mutation survival: (1 - p_m)^o(H) ~ 1 - o(H) p_m   // high-order schemata are hit more often | Combined bracket is a constant kappa, so over t steps m(H,t) >= kappa m(H,0) (f(H)/f(P))^t   // geometric = exponential | Short + low order keep kappa near 1 -> building blocks spread | Limitations: no convergence guarantee; fixed population size damps the growth; exponential growth -> premature convergence; f(H)/f(P) drifts toward 1 as H takes over
+:Q_UNIT: myconcept
+:END:
+
+** How do GAs converge as Markov chains? Can a GA converge to the global optimum? (Week 12) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: State = a whole population; next population depends only on the current one, so the Markov property holds. Transitions are multinomial: \( Q_{ij} = n! \prod_y \frac{[p_i(y)]^{Z_{y,j}}}{Z_{y,j}!} \), with \( p_i(y) \) from fitness-proportionate selection then crossover/mutation. Theorem (Vose and Liepins): as \( n \to \infty \), trajectories converge to a fixed point with probability arbitrarily close to 1. Global optimum: possible, but not guaranteed by this result (a fixed point, not necessarily the optimum).
+:Q_EXPLAIN: Outside the notes: with mutation (every state reachable) plus elitism (best never lost), a GA converges to the global optimum with probability 1 as \( t \to \infty \). Without elitism it can lose the best. Without mutation, unreachable states mean no guarantee.
+:Q_UNIT: myconcept
+:END:
+
+** How does fitness-proportionate selection drive schema growth in the schema theorem? (Week 12)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Each string is copied in proportion to its fitness, \( P(\mathrm{select}(\mathbf{x})) = \frac{f(\mathbf{x})}{\sum_{\mathbf{x}' \in \mathcal{P}} f(\mathbf{x}')} \). Picking \(n\) with replacement gives \( m(\mathcal{H}, t+1) = m(\mathcal{H}, t) \frac{f(\mathcal{H})}{f(\mathcal{P})} \): a schema grows or shrinks by its fitness relative to the population average.
+:Q_EXPLAIN: \( f(\mathcal{H}) \) = average fitness of strings matching \( \mathcal{H} \); \( f(\mathcal{P}) \) = population average. In the Markov-chain model the same selection is \( \mathbf{F}\boldsymbol{\phi}_i / |\mathbf{F}\boldsymbol{\phi}_i| \).
+:Q_UNIT: myconcept
+:END:
+
+** Name and describe the types of selection. (Weeks 11-12)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Fitness-proportionate (roulette): probabilistic, with replacement, \( P = f(x_i) / \sum_j f(x_j) \). Tournament: pick \(k\) at random (without replacement), keep the best; larger \(k\) = more pressure. Rank-order: probabilistic, with replacement, based only on rank. EP survivor selection: \( (\mu + \lambda) \) picks \( \mu \) from parents + offspring (elitist); \( (\mu, \lambda) \) picks \( \mu \) from offspring only.
+:Q_EXPLAIN: Rank: \( P(sel = x_i) = \frac{1}{|\mathbf{P}|}\left(\eta^+ - (\eta^+ - \eta^-)\frac{i - 1}{|\mathbf{P}| - 1}\right) \), \(i\) = rank (1 = best).
+:Q_UNIT: myconcept
+:END:
+
+** Compare DE/rand/1/z with the other DE strategies. (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Naming DE/x/y/z: x = how the base (target) vector is chosen, y = number of difference vectors, z = crossover. DE/rand/1: \( \mathbf{u} = \mathbf{x}_1 + \beta(\mathbf{x}_2 - \mathbf{x}_3) \), random base, 1 difference (most exploratory). DE/best/1: \( \hat{\mathbf{x}} + \beta(\mathbf{x}_2 - \mathbf{x}_3) \), best as base (greedier, faster, less exploration). DE/rand/\(n_v\): \( \mathbf{x}_1 + \beta \sum_{k=1}^{n_v}(\mathbf{x}_{2,k} - \mathbf{x}_{3,k}) \), several differences. DE/rand-to-best/\(n_v\): \( \gamma\hat{\mathbf{x}} + (1-\gamma)\mathbf{x}_1 + \beta\sum(\cdot) \), \( \gamma \in [0,1] \) sets greediness (1 = best, 0 = rand). DE/current-to-best/\(1+n_v\): \( \mathbf{x} + \beta(\hat{\mathbf{x}} - \mathbf{x}_1) + \beta\sum(\cdot) \), current parent as base, one difference forced toward the best.
+:Q_UNIT: myconcept
+:END:
+
+** How does evolutionary programming differ from a (genetic) evolutionary algorithm? (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: EP (Fogel, 1962): phenotypic (behavioral) evolution instead of genotypic (structural); no fixed-size representation; no crossover; mutation only; survivors by \( (\mu + \lambda) \) (parents + offspring, elitist) or \( (\mu, \lambda) \) (offspring only, \( \lambda > \mu \)). GA: fixed-length genotype (chromosome), crossover + mutation, parent selection (roulette, tournament, rank), generational/steady-state/elitist replacement.
+:Q_UNIT: myconcept
+:END:
+
+** What is a parse tree in genetic programming, and what are its operators? (Week 11)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A program represented as a tree (LISP S-expression): internal nodes from the non-terminal set (operators, functions), leaves from the terminal set (inputs, constants). E.g. (OR (AND (NOT d0) (NOT d1)) (AND d0 d1)) = XNOR. Mutation: regrow a subtree (grow or full), replace a node from T or NT, swap branches, prune. Crossover: swap subtrees.
+:Q_EXPLAIN: Initialization: Grow (pick NT with prob P_NT, only T at the depth limit), Full (NT until the depth limit, then T), ramped half-and-half (half each, across depths).
+:Q_UNIT: myconcept
+:END:
+
+** Crowding vs fitness sharing: what is each, and how does each work? (Week 14) [professor's hint: crowding]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Both are niching methods: keep multiple peaks (optima) in one population. Fitness sharing (Goldberg and Richardson): changes fitness. Divide by a niche count, \( f_s = \frac{f}{\sum_j \mathrm{sh}(d)} \), \( \mathrm{sh}(d) = 1 - (d/\sigma_{share})^\alpha \) if \( d < \sigma_{share} \), else 0. Crowded regions penalized -> individuals spread, in proportion to peak fitness. Crowding (DeJong; deterministic crowding by Mahfoud): changes replacement. New elements replace similar elements -> keeps individuals near their peaks, reduces stochastic replacement error. Does NOT allocate proportional to peak fitness: # individuals on a peak = size of its basin of attraction under crossover.
+:Q_EXPLAIN: Deterministic crowding: pair parents, make two children, match each child to its closer parent, child replaces that parent only if fitter. No niche radius to tune.
+:Q_UNIT: myconcept
+:END:
+
+** What is NEAT? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: NeuroEvolution of Augmenting Topologies: evolves network topology and weights. Starts from minimal networks and adds links/neurons (complexification). Innovation numbers line genes up for crossover (fixes competing conventions). Speciation protects new topologies from early extinction.
+:Q_UNIT: myconcept
+:END:
+
+** Competitive vs cooperative co-evolution? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Competitive: populations are opponents (predator-prey, host-parasite); fitness is relative to the other population; arms race. Cooperative: each species evolves one subcomponent of a single solution; fitness from combining with the other species' best (Potter and DeJong, CCGA-1).
+:Q_UNIT: myconcept
+:END:
+
+** What is a context vector? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A complete candidate solution made of the other subpopulations' best values. A subcomponent is plugged into its slot and the full vector is evaluated, since a subcomponent can't be evaluated alone.
+:Q_UNIT: myconcept
+:END:
+
+** Niching vs speciation? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Niching: keep several peaks in one population (fitness sharing, crowding); can't refine each peak; may produce lethal solutions (offspring between peaks). Speciation: restrict mating to similar individuals; fewer lethals, can focus on each peak; relies on niching to find the regions.
+:Q_UNIT: myconcept
+:END:
+
+** What is problem decomposition, and what is an FEA? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Decomposition: split the variables into factors, with a subpopulation per factor, instead of optimizing all at once (fights hitchhiking). FEA: factors may overlap (factor graph). Each subpopulation optimizes its factor; compete picks the best value of each shared variable for the global solution; share pushes the global solution back to every subpopulation.
+:Q_UNIT: myconcept
+:END:
+
+** What is hitchhiking? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: In an EA, bad values of some variables survive because they sit in the same individual as very good values of other variables and get selected along with them. PSO version: two steps forward, one step back. Fix: decompose into factors.
+:Q_UNIT: myconcept
+:END:
+
+** What is a Bayesian network? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A representation of a joint probability distribution that factorizes it using conditional independence: each variable depends only on its parents, \( P(X_1, \ldots, X_n) = \prod_{i=1}^{n} P(X_i \mid \mathrm{Pa}(X_i)) \). Abductive inference: find values of the unknowns that maximize the posterior given evidence (most probable explanation); full = NP-hard, partial = NP^PP-complete.
+:Q_UNIT: myconcept
+:END:
+
+** What is a Markov blanket, and why does it matter for FEA? (Week 14)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: \( MB(X_i) = \mathrm{Pa}(X_i) \cup \mathrm{Ch}(X_i) \cup \mathrm{Pa}(\mathrm{Ch}(X_i)) \): parents, children, children's other parents. Given its blanket, \(X_i\) is independent of every other variable. The blankets give a natural (overlapping) factor architecture for FEA.
+:Q_UNIT: myconcept
+:END:
+
+** What do you get out of hidden layers, and what do they need to be effective? (Week 9) [professor's hint]
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: A nonlinear re-representation of the inputs, so the network can fit nonlinear functions. The hidden nodes must use a nonlinear activation (sigmoid, tanh, ReLU): a network of all linear nodes collapses to a single linear model (a perceptron/Adaline).
+:Q_UNIT: myconcept
+:END:
+
+** What is stacked pre-training, and why does it avoid the vanishing gradient problem? (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Train a deep network one layer at a time (layerwise), unsupervised: each layer (an RBM or an autoencoder) learns from the previous layer's hidden outputs, then the layers are stacked, an output layer (e.g. softmax) is added and trained, and the whole network is optionally fine-tuned with backprop. Each layer is trained on its own, so no gradient has to survive many layers. DBN = stacked RBMs (trained with contrastive divergence); stacked autoencoders = stacked encoders.
+:Q_UNIT: myconcept
+:END:
+
+* Short Answer (applied)
+
+** What characterizes problems where population-based methods (GA, DE, PSO) beat gradient descent?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Non-convex, non-differentiable, many local optima, or discrete/combinatorial. No gradient needed.
+:Q_UNIT: myapplied
+:END:
+
+** What are the characteristics of a problem suited to a Hopfield network?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Associative recall or denoising of a few (about n/7) roughly orthogonal, bipolar (+1/-1) patterns.
+:Q_UNIT: myapplied
+:END:
+
+** What are the implications of a too-large vs too-small learning rate in backprop?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Too large: overshoots, oscillates or diverges. Too small: slow, can stall.
+:Q_UNIT: myapplied
+:END:
+
+** What are the implications of a large vs small inertia weight in PSO?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Large: explores; omega >= 1 diverges. Small: exploits, converges fast, risks local optima.
+:Q_UNIT: myapplied
+:END:
+
+** What are the implications of high vs low selection pressure (e.g. tournament size k) in a GA?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: High: fast convergence, premature convergence risk. Low: keeps diversity, slow.
+:Q_UNIT: myapplied
+:END:
+
+** What are the implications of a large vs small C in a soft-margin SVM?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Large: close to hard margin, can overfit noise. Small: wider margin, more violations allowed.
+:Q_UNIT: myapplied
+:END:
+
+** What are the implications of sigmoid hidden units in a deep network?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Vanishing gradients (sigmoid slope at most 0.25, shrinks per layer). Fixes: layerwise pre-training, ReLU, batch normalization.
+:Q_UNIT: myapplied
+:END:
+
+** How would you train a neural network's weights with a GA, DE or PSO?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Flatten all weights into one vector per individual; fitness = training error (MSE or cross-entropy); decode, evaluate, evolve.
+:Q_UNIT: myapplied
+:END:
+
+** How would you apply an SVM to data that is not linearly separable?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Soft margin (slack) for noise; kernel (e.g. RBF) for truly nonlinear data; tune C and sigma.
+:Q_UNIT: myapplied
+:END:
+
+** How could you fix a GA that converges prematurely?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Lower selection pressure, raise mutation, larger population, or niching (crowding, fitness sharing).
+:Q_UNIT: myapplied
+:END:
+
+** How can the vanishing gradient problem be reduced?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Stacked (layerwise) pre-training, ReLU, batch normalization.
+:Q_UNIT: myapplied
+:END:
+
+** How can PSO be kept from blowing up (velocity explosion)?
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Velocity clamping, inertia weight below 1, or the constriction coefficient.
+:Q_UNIT: myapplied
+:END:
+
+* Pseudocode
+
+** Write the backpropagation pseudocode for a multilayer perceptron for regression (one sigmoid hidden layer, linear outputs). (Backprop example)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Online backprop: random small weights, then for each example in random order do a forward pass (sigmoid hidden, linear output), compute every Delta v and Delta w, then update. Both deltas are computed before any weight changes, so Delta w_h uses the old v_ih. \(x_0 = 1\) and \(z_0 = 1\) are the bias inputs.
+:Q_STEPS: Initialize all v_ih and w_hj to rand(-0.01, 0.01) | Repeat | . For all (x^t, r^t) in X in random order | . . For h = 1, ..., H | . . . z_h <- sigmoid(w_h^T x^t) | . . For i = 1, ..., K | . . . y_i <- v_i^T z | . . // backprop | . . For i = 1, ..., K | . . . Delta v_i = eta (r_i^t - y_i^t) z | . . For h = 1, ..., H | . . . Delta w_h = eta (sum_i (r_i^t - y_i^t) v_ih) z_h (1 - z_h) x^t | . . For i = 1, ..., K | . . . v_i <- v_i + Delta v_i | . . For h = 1, ..., H | . . . w_h <- w_h + Delta w_h | Until convergence
+:Q_UNIT: mypseudo
+:END:
+
+** Write the pseudocode for two-class logistic regression. (Week 7, slide 43)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Batch gradient descent: initialize small random weights, accumulate \(\Delta w_j\) over all \(N\) examples using \(y = \mathrm{sigmoid}(\mathbf{w}^\top\mathbf{x}^t)\), then update every weight once. \(r^t \in \{0, 1\}\) is the target and \(x_0^t = 1\) is the bias input.
+:Q_STEPS: For j = 0, ..., d | . w_j <- rand(-0.01, 0.01) | Repeat | . For j = 0, ..., d | . . Delta w_j <- 0 | . For t = 1, ..., N | . . o <- 0 | . . For j = 0, ..., d | . . . o <- o + w_j * x_j^t | . . y <- sigmoid(o) | . . Delta w_j <- Delta w_j + (r^t - y) * x_j^t   (for every j) | . For j = 0, ..., d | . . w_j <- w_j + eta * Delta w_j | Until convergence
+:Q_UNIT: mypseudo
+:END:
+
+** Write the hill climbing pseudocode. (Week 11, Algorithm 1.1)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Single individual: mutate, keep if better, repeat.
+:Q_STEPS: x <- random solution; compute f(x) | repeat | . x' <- mutate(x) | . if f(x') better than f(x): x <- x' | until terminating condition
+:Q_UNIT: mypseudo
+:END:
+
+** Write the backpropagation pseudocode (one hidden layer, regression) with comments, and say what changes for classification. (Weeks 8-9; Project 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Online backprop: forward pass, compute all deltas, then update; repeat until convergence.
+:Q_STEPS: Initialize all v_ih and w_hj <- rand(-0.01, 0.01)   // small random weights: equal weights can't learn, small avoids saturation | Repeat   // one pass over the data = one epoch | . For all (x^t, r^t) in X in random order   // online (stochastic) GD: shuffle each epoch | . . For h = 1..H: z_h <- sigmoid(w_h^T x^t)   // hidden outputs; sigmoid(a) = 1 / (1 + exp(-a)); x_0 = 1 is the bias | . . For i = 1..K: y_i <- v_i^T z   // linear output (regression); z_0 = 1 is the bias | . . For i = 1..K: Delta v_i <- eta (r_i^t - y_i^t) z   // output error times the hidden output feeding the weight | . . For h = 1..H: Delta w_h <- eta (sum_i (r_i^t - y_i^t) v_ih) z_h (1 - z_h) x^t   // error sent back through v_ih, times sigmoid derivative z(1 - z) | . . For i = 1..K: v_i <- v_i + Delta v_i   // update only after ALL deltas are computed (Delta w used the old v) | . . For h = 1..H: w_h <- w_h + Delta w_h | Until convergence   // e.g. validation error stops improving, or a fixed number of epochs | // Two hidden layers: same pattern; each layer's delta = z (1 - z) sum(downstream weight x downstream delta)
+:Q_EXPLAIN: Classification: only the output layer changes. K output nodes (one per class), one-hot targets \( \mathbf{r}^t \), softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \) with \( o_i = \mathbf{v}_i^\top \mathbf{z} \), cross-entropy loss \( -\sum_i r_i^t \log y_i^t \). The output update keeps the same form, \( \Delta \mathbf{v}_i = \eta (r_i^t - y_i^t)\mathbf{z} \), and the hidden update is unchanged. Predict \( \arg\max_i y_i \).
+:Q_UNIT: mypseudo
+:END:
+
+** Write the genetic algorithm pseudocode for training network weights, with comments, and say what changes for classification. (Week 11; Project 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Evaluate, select parents, crossover, mutate, replace; repeat.
+:Q_STEPS: Encode each chromosome as the network's weight vector (all weights flattened)   // real-valued representation | Fitness f(x) = MSE of the decoded network on the training set   // minimize | t <- 0; initialize P(t): N chromosomes, each gene ~ U(-1, 1) | Evaluate f for every chromosome in P(t) | While not terminate | . t <- t + 1 | . Select parents from P(t-1)   // e.g. tournament: pick k at random, keep the best (larger k = more pressure); or roulette P(sel = x_i) = f(x_i) / sum_j f(x_j) | . Repeat until N children | . . Pick two parents p1, p2 from the mating pool | . . With prob p_c: for each gene j: c_j <- p1_j if rand < 0.5 else p2_j   // uniform crossover; otherwise the child copies a parent | . . For each gene j: with prob p_m: c_j <- c_j + N(0, sigma)   // real-valued mutation x_j' = x_j + N(0, sigma_j) | . . Evaluate f(c) | . Replace P(t-1) with the children, keeping the n best (elitism)   // replacement | Return the best chromosome
+:Q_EXPLAIN: Classification: the algorithm is unchanged; only the network and the fitness change. Output layer: K nodes (one per class) with softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \), \( o_i \) = output net input. Fitness: cross-entropy \( -\sum_t \sum_i r_i^t \log y_i^t \) (or error rate) on the training set instead of MSE. Predict \( \arg\max_i y_i \). Roulette needs fitness to grow with quality, so use e.g. \( 1/\mathrm{error} \) when minimizing.
+:Q_UNIT: mypseudo
+:END:
+
+** Write the differential evolution pseudocode for training network weights, with comments, and say what changes for classification. (Week 11; Project 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Per individual: donor by mutation, offspring by crossover, keep the better of offspring and parent.
+:Q_STEPS: t <- 0; set alpha (crossover prob) and beta (scale factor, in [0, 2]) | Initialize C(t): N weight vectors, each x_j ~ U(x_j^L, x_j^R) | While not terminate | . For each x(t) in C(t) | . . Evaluate f(x(t))   // training MSE of the decoded network | . . Pick x^1, x^2, x^3 at random, all distinct (and not x)   // x^1 is the target/base vector | . . v <- x^1 + beta (x^2 - x^3)   // donor vector (mutation); difference vector sets the step size | . . For each j: u_j <- x_j if rand(0,1) <= alpha, else v_j   // binomial crossover (slide convention: alpha = prob of keeping the parent) | . . If f(u) <= f(x): add u to C(t+1), else add x   // greedy selection: parent competes only with its own offspring | . t <- t + 1 | Return the best individual in C(t)
+:Q_EXPLAIN: Classification: the algorithm is unchanged; only the network and the fitness change. Output layer: K nodes (one per class) with softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \), \( o_i \) = output net input. Fitness: cross-entropy \( -\sum_t \sum_i r_i^t \log y_i^t \) (or error rate) on the training set instead of MSE. Predict \( \arg\max_i y_i \).
+:Q_UNIT: mypseudo
+:END:
+
+** Write the PSO pseudocode for training network weights, with comments, and say what changes for classification. (Week 12; Project 4)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Update pbest and gbest, then update each velocity and position; repeat.
+:Q_STEPS: For each particle i: x_i ~ U(-1, 1) (weight vector), v_i ~ U(-v_max, v_max), pbest_i <- x_i | Repeat | . For each particle i | . . If f(x_i) < f(pbest_i): pbest_i <- x_i   // personal best (f = training MSE) | . . If f(pbest_i) < f(gbest): gbest <- pbest_i   // global best | . For each particle i, each dimension j | . . r1, r2 ~ U(0, 1)   // redrawn each update, per dimension | . . v_ij <- omega v_ij + c1 r1 (pbest_ij - x_ij) + c2 r2 (gbest_j - x_ij)   // inertia + cognitive + social | . . Clamp v_ij to [-v_max, v_max]   // velocity clamping | . . x_ij <- x_ij + v_ij   // move with the NEW velocity | Until stopping condition | Return gbest
+:Q_EXPLAIN: Classification: the algorithm is unchanged; only the network and the fitness change. Output layer: K nodes (one per class) with softmax \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \), \( o_i \) = output net input. Fitness: cross-entropy \( -\sum_t \sum_i r_i^t \log y_i^t \) (or error rate) on the training set instead of MSE. Predict \( \arg\max_i y_i \).
+:Q_UNIT: mypseudo
+:END:
+
+** Write the ant colony optimization (Ant System) pseudocode. (Week 11; equations outside the notes)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Ants build solutions guided by pheromone and a heuristic, then trails are updated by evaporation and deposit.
+:Q_STEPS: tau_ij <- tau_0 for all edges   // initialize pheromone to a positive value | repeat | . for each ant k | . . start at a random city | . . repeat: choose next unvisited city j with p_ij = tau_ij^alpha eta_ij^beta / sum_(allowed l) tau_il^alpha eta_il^beta   // eta_ij = 1/d_ij | . . until tour complete; L_k = tour length   // measure solution quality | . tau_ij <- (1 - rho) tau_ij   // evaporation | . for each ant k, each edge (i,j) in its tour: tau_ij <- tau_ij + Q / L_k   // deposit: shorter tour = more pheromone | . track the best tour | until terminating condition
+:Q_EXPLAIN: Week 11 notes give only the outline (Algorithm 9.1): initialize trails; each ant constructs a solution and measures its quality; update trails via deposit and evaporation. The transition and update equations are the standard Ant System (Dorigo), not from the slides.
+:Q_UNIT: mypseudo
+:END:
+
+** Write the stacked pre-training (layerwise) procedure. (Week 10)
+:PROPERTIES:
+:Q_TYPE: short
+:Q_ANSWER: Pre-train layers one at a time, stack them, train the output layer, optionally fine-tune.
+:Q_STEPS: For layer = 1..L   // greedy, layerwise, unsupervised | . Train an autoencoder (or RBM via CD-1) on the current data   // input = previous layer's hidden outputs | . Keep the encoder; data <- encoded (hidden) outputs   // feeds the next layer | Stack the trained encoders | Add an output layer (softmax for classification, linear for regression) | Train the output layer with backprop | (Optional) fine-tune the whole network with backprop
+:Q_UNIT: mypseudo
+:END:
+
+# The interactive test UI is injected here (a <div data-quiz-test="...">) by
+# publish.el and rendered by static/quiz.js from /quiz-index.json.

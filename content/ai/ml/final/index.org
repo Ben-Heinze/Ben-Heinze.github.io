@@ -43,6 +43,7 @@ Projects 3 and 4.
 
 * Where to start
 
+- [[file:my-question-bank/][My Question Bank]]: your own hand-picked flashcards.
 - [[file:practice-test/][Practice Test]]: the whole final, timed. Use a 30-question
   test for a full sitting.
 - [[file:equations/][Equations from Memory]]: every write-the-equation question
