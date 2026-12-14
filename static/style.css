@@ -1189,6 +1189,15 @@ body.learn-open { overflow: hidden; }
 .quiz-widget .qz-feedback.info{ background: rgba(128,128,128,0.14); }
 .quiz-widget .qz-steps { margin-top: 0.4rem; white-space: pre-wrap;
   font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; opacity: 0.9; }
+/* Answer key (#+QUIZ_KEY: t): each answer sits right under its question in the
+   page body, in a quiet tinted box so question and answer stay distinct. */
+.qz-key-item { margin: 0.35rem 0 1.1rem; padding: 0.5rem 0.75rem; border-radius: 6px;
+  background: rgba(128,128,128,0.12); font-size: 0.95em; }
+.qz-key-item p { margin: 0.25rem 0; }
+.qz-key-item .qz-steps { margin-top: 0.4rem; white-space: pre-wrap;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; opacity: 0.9; }
+.qz-key-item .qz-key-opts { margin: 0.25rem 0; }
+.qz-key-item .qz-key-ex { opacity: 0.85; }
 /* Question rating: a critique pass over the bank itself. Good / bad / note per
    question, in both the test list and the flashcard deck. Deliberately quiet —
    it sits under every question and must not compete with the question itself. */

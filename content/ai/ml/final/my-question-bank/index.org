@@ -5,6 +5,7 @@
 #+STARTUP: noindent
 #+QUIZ: t
 #+QUIZ_TEST: self
+#+QUIZ_KEY: t
 #+LEARN: nil
 
 #+MACRO: hl @@html:<span class="hl-$1">$2</span>@@@@latex:\hl{$1}{$2}@@

@@ -1206,6 +1206,48 @@
     buildTest();
   }
 
+  // ── answer key: on a [data-quiz-key] page, each question heading in the page
+  // body gets its answer rendered directly under it. Questions and index records
+  // are in the same (page) order, so they pair up by position. If the counts
+  // disagree, fall back to a separate numbered key inside the mount.
+  function keyBlock(r) {
+    var box = el('div', 'qz-key-item');
+    if (r.data && r.data.length) { var d = el('div', 'qz-steps qz-data'); d.textContent = formatSteps(r.data); box.appendChild(d); }
+    if (r.type === 'mc' && r.options && r.options.length) {
+      var ul = el('ul', 'qz-key-opts');
+      r.options.forEach(function (o) {
+        var li = el('li'); li.innerHTML = (o === r.answer ? '<strong>' + esc(o) + ' &larr; answer</strong>' : esc(o)); ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    } else if (r.type === 'calc') {
+      var c = el('p'); c.innerHTML = '<em>Randomized calculation drill: run it in the test below.</em>'; box.appendChild(c);
+    } else if (r.answer) {
+      var a = el('p', 'qz-key-a'); a.innerHTML = '<strong>Answer:</strong> ' + esc(r.answer); box.appendChild(a);
+    }
+    if (r.steps && r.steps.length) { var st = el('div', 'qz-steps'); st.textContent = formatSteps(r.steps); box.appendChild(st); }
+    if (r.explain) { var ex = el('p', 'qz-key-ex'); ex.innerHTML = '<em>' + esc(r.explain) + '</em>'; box.appendChild(ex); }
+    return box;
+  }
+  function mountKey(host, recs) {
+    var heads = Array.prototype.slice.call(document.querySelectorAll('.outline-3 > h3'))
+      .filter(function (h) { return !host.contains(h); });
+    if (heads.length === recs.length) {
+      recs.forEach(function (r, i) {
+        var sec = heads[i].parentNode;          // the question's outline-3 div
+        sec.appendChild(keyBlock(r));           // after the question (and any data table)
+        typeset(sec);
+      });
+      return;
+    }
+    host.classList.add('quiz-key');
+    var h = el('h2'); h.textContent = 'Answer Key'; host.appendChild(h);
+    recs.forEach(function (r, i) {
+      var qn = el('p', 'qz-key-q'); qn.innerHTML = '<strong>' + (i + 1) + '. ' + esc(r.q) + '</strong>';
+      host.appendChild(qn); host.appendChild(keyBlock(r));
+    });
+    typeset(host);
+  }
+
   // ── filter tokens for a mount's data-quiz-test value ─────────────────────────
   // Tokens (comma-separated, OR'd): `all`; `self` (questions authored on THIS
   // page); `type:<t>` (mc/tf/fill/short/calc); anything else = a :Q_UNIT: tag.
@@ -1238,13 +1280,18 @@
   // ── boot: find mounts, fetch the bank, filter per mount, render ──────────────
   function boot() {
     var mounts = Array.prototype.slice.call(document.querySelectorAll('[data-quiz-test]'));
-    if (!mounts.length) return;
+    var keys = Array.prototype.slice.call(document.querySelectorAll('[data-quiz-key]'));
+    if (!mounts.length && !keys.length) return;
     var cur = currentHref();
     Promise.resolve(loadRatings())
       .then(function () { return fetch('/quiz-index.json'); })
       .then(function (r) { return r.json(); })
       .then(function (bank) {
         if (!Array.isArray(bank)) bank = [];
+        keys.forEach(function (host) {
+          var own = bank.filter(function (r) { return r.pageHref === cur; });
+          if (own.length) mountKey(host, own);
+        });
         mounts.forEach(function (host, i) {
           if (!host.id) host.id = 'quiz' + i;
           var tokens = (host.getAttribute('data-quiz-test') || 'all').trim().toLowerCase()
