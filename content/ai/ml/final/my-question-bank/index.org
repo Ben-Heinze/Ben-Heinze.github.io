@@ -224,7 +224,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: myeq
 :END:
 
-** Write the equations used in the MLP-for-regression backpropagation pseudocode. (Backprop example)
+** A network has inputs \(\mathbf{x}\) (\(x_0 = 1\) bias), one sigmoid hidden layer \(z_h\) with incoming weights \(\mathbf{w}_h\), and linear outputs \(y_i\) with incoming weights \(v_{ih}\) (\(z_0 = 1\) bias), trained online on squared error with learning rate \(\eta\) and targets \(r_i\). Write the equations for \(z_h\), \(y_i\), \(\Delta \mathbf{v}_i\), \(\Delta \mathbf{w}_h\), and the weight updates.
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: Hidden output: \( z_h = \mathrm{sigmoid}(\mathbf{w}_h^\top \mathbf{x}^t) \). Output: \( y_i = \mathbf{v}_i^\top \mathbf{z} = \sum_{h=0}^{H} v_{ih} z_h \). Output-weight change: \( \Delta \mathbf{v}_i = \eta (r_i^t - y_i^t)\, \mathbf{z} \). Hidden-weight change: \( \Delta \mathbf{w}_h = \eta \left( \sum_{i=1}^{K} (r_i^t - y_i^t)\, v_{ih} \right) z_h (1 - z_h)\, \mathbf{x}^t \). Updates: \( \mathbf{v}_i \gets \mathbf{v}_i + \Delta \mathbf{v}_i \), \( \mathbf{w}_h \gets \mathbf{w}_h + \Delta \mathbf{w}_h \).
@@ -328,7 +328,7 @@ My own hand-picked flashcards for the final, separate from the generated
 |     1 |  1 |  0 |  1 |  0 |  1 |
 |     1 |  0 |  1 |  0 |  1 |  0 |
 
-** Hopfield update (Week 10, slide 5, example 2): with the weight matrix W below, apply \(x = [+1, -1, -1, +1, -1]\) for one synchronous update. What is the new state?
+** Hopfield recall (Week 10, slide 5, example 2): a 5-node Hopfield network has already been trained, giving the weight matrix W below. Set the node states to the input \(\mathbf{x} = [+1, -1, -1, +1, -1]\), then update every node once at the same time (synchronous) using the Hopfield update rule. What is the new state, and has it converged?
 :PROPERTIES:
 :Q_TYPE: short
 :Q_DATA: W (built on slide 3 from the stored patterns x1, x2, x3): | row 1:  0 -1 -1 +1 +3 | row 2: -1  0 -1 +1 -1 | row 3: -1 -1  0 -3 -1 | row 4: +1 +1 -3  0 +1 | row 5: +3 -1 -1 +1  0
@@ -336,6 +336,16 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_STEPS: net_j = row j of W dotted with x = [+1, -1, -1, +1, -1] | . node 1: 0 + 1 + 1 + 1 - 3 = 0   -> tie, keep +1 | . node 2: -1 + 0 + 1 + 1 + 1 = +2 -> +1 | . node 3: -1 + 1 + 0 - 3 + 1 = -2 -> -1 | . node 4: 1 - 1 + 3 + 0 - 1 = +2  -> +1 | . node 5: 3 + 1 + 1 + 1 + 0 = +6  -> +1 | new state = [+1, +1, -1, +1, +1] = x3; updating again changes nothing, so converged
 :Q_UNIT: mycalc
 :END:
+
+W (the trained weights; row j holds the weights into node j):
+
+|       | node 1 | node 2 | node 3 | node 4 | node 5 |
+|-------+--------+--------+--------+--------+--------|
+| row 1 |      0 |     -1 |     -1 |     +1 |     +3 |
+| row 2 |     -1 |      0 |     -1 |     +1 |     -1 |
+| row 3 |     -1 |     -1 |      0 |     -3 |     -1 |
+| row 4 |     +1 |     +1 |     -3 |      0 |     +1 |
+| row 5 |     +3 |     -1 |     -1 |     +1 |      0 |
 
 ** Gaussian Naive Bayes: one feature, two equally likely classes. Class A: \(\mu = 2, \sigma = 1\). Class B: \(\mu = 5, \sigma = 2\). Classify \(x = 3\).
 :PROPERTIES:
@@ -353,7 +363,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: mycalc
 :END:
 
-** Hopfield training and recall: store \(\mathbf{x}_1 = [+1, +1, -1, -1]\) and \(\mathbf{x}_2 = [+1, +1, +1, -1]\). Build \(\mathbf{W}\), then apply \(\mathbf{x} = [+1, -1, +1, -1]\) once (synchronous).
+** Hopfield training and recall: (a) train a 4-node network to store \(\mathbf{x}_1 = [+1, +1, -1, -1]\) and \(\mathbf{x}_2 = [+1, +1, +1, -1]\) by building its weight matrix \(\mathbf{W}\). (b) Set the node states to the noisy input \(\mathbf{x} = [+1, -1, +1, -1]\) and update every node once (synchronous) using the Hopfield update rule. What state does it recall?
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: \(w_{12} = 2, w_{14} = -2, w_{24} = -2\), all others 0. net = [0, 4, 0, 0] -> [+1, +1, +1, -1] = \(\mathbf{x}_2\).
@@ -369,7 +379,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: mycalc
 :END:
 
-** By hand: build a 1-2-1 network (sigmoid hidden, linear output) and run one backprop loop for regression on the dataset below. Then say what changes for classification. (Backprop example)
+** By hand: a 1-2-1 network has one input \(x_1\) (plus bias \(x_0 = 1\)), two sigmoid hidden units (plus bias \(z_0 = 1\)) and one linear output. Starting weights, bias first: \(\mathbf{w}_1 = [0.1, 0.3]\), \(\mathbf{w}_2 = [-0.2, 0.5]\), \(\mathbf{v} = [0.2, 0.4, -0.1]\); \(\eta = 0.1\). Using the dataset below, run one backprop loop for regression on the first example (\(x_1 = 1, r = 2\)): forward pass, all weight changes, updated weights. Then say what changes for classification.
 :PROPERTIES:
 :Q_TYPE: short
 :Q_DATA: Dataset (x_1 -> r): | 1 -> 2 | 2 -> 3 | 3 -> 4 | Use w_1 = [0.1, 0.3], w_2 = [-0.2, 0.5], v = [0.2, 0.4, -0.1] (bias weight first), eta = 0.1, first example x_1 = 1, r = 2
@@ -378,6 +388,12 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_EXPLAIN: Classification instead: one output per class (K outputs), one-hot targets \(\mathbf{r}\), softmax on the output net values \( y_i = \dfrac{\exp(o_i)}{\sum_{k=1}^{K} \exp(o_k)} \) with \(o_i = \mathbf{v}_i^\top \mathbf{z}\), cross-entropy loss \(-\sum_i r_i \log y_i\). The update formulas keep the same form (\(\Delta \mathbf{v}_i = \eta(r_i - y_i)\mathbf{z}\); hidden delta sums over all K outputs). Predict \(\arg\max_i y_i\).
 :Q_UNIT: mycalc
 :END:
+
+| \(x_1\) | \(r\) |
+|-----+-----|
+|   1 |   2 |
+|   2 |   3 |
+|   3 |   4 |
 
 * Multiple Choice (midterm style: 5 options)
 
@@ -477,7 +493,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: mymc
 :END:
 
-** NEAT's innovation numbers primarily solve which problem?
+** Which problem in topology-evolving networks do NEAT's innovation numbers primarily solve?
 :PROPERTIES:
 :Q_TYPE: mc
 :Q_OPTIONS: competing conventions in crossover | the chaining effect | hitchhiking | vanishing gradients | premature extinction of new topologies
@@ -485,7 +501,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: mymc
 :END:
 
-** In a Bayesian network, the Markov blanket of a node consists of its:
+** In a Bayesian network, which nodes make up the Markov blanket of a node?
 :PROPERTIES:
 :Q_TYPE: mc
 :Q_OPTIONS: parents only | parents and children | parents, children, and children's other parents | all ancestors | children only
@@ -503,7 +519,7 @@ My own hand-picked flashcards for the final, separate from the generated
 
 * Concepts
 
-** How do you find the support vectors (rewriting the decision rule)? (Week 8, "Finding the support vectors")
+** A linear SVM classifies with \(\mathit{class}(\mathbf{x}) = +1\) if \(\mathbf{w}^\top \mathbf{x} + b \ge 0\), else \(-1\). How is this rule rewritten to define the margin, where do the support vectors lie, and what is the margin width? (Week 8)
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: Start from \( \mathit{class}(\mathbf{x}) = +1 \) if \( \mathbf{w}^\top \mathbf{x} + b \ge 0 \), else \(-1\). Rewrite it so the closest points sit on the margin: \(+1\) if \( \mathbf{w}^\top \mathbf{x} + b \ge +1 \), \(-1\) if \( \mathbf{w}^\top \mathbf{x} + b \le -1 \). The support vectors lie on \( \mathbf{w}^\top \mathbf{x} + b = \pm 1 \), and the margin between them is \( \rho = 2/\sqrt{\mathbf{w}^\top \mathbf{w}} \).
@@ -634,7 +650,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: myconcept
 :END:
 
-** Name and describe the types of selection. (Weeks 11-12)
+** Describe fitness-proportionate, tournament and rank-order parent selection, and the (mu + lambda) and (mu, lambda) survivor selection schemes. (Weeks 11-12)
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: Fitness-proportionate (roulette): probabilistic, with replacement, \( P = f(x_i) / \sum_j f(x_j) \). Tournament: pick \(k\) at random (without replacement), keep the best; larger \(k\) = more pressure. Rank-order: probabilistic, with replacement, based only on rank. EP survivor selection: \( (\mu + \lambda) \) picks \( \mu \) from parents + offspring (elitist); \( (\mu, \lambda) \) picks \( \mu \) from offspring only.
@@ -642,7 +658,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: myconcept
 :END:
 
-** Compare DE/rand/1/z with the other DE strategies. (Week 11)
+** Explain the DE/x/y/z naming, then compare DE/rand/1, DE/best/1, DE/rand/n_v, DE/rand-to-best/n_v and DE/current-to-best/1+n_v (base vector and difference vectors). (Week 11)
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: Naming DE/x/y/z: x = how the base (target) vector is chosen, y = number of difference vectors, z = crossover. DE/rand/1: \( \mathbf{u} = \mathbf{x}_1 + \beta(\mathbf{x}_2 - \mathbf{x}_3) \), random base, 1 difference (most exploratory). DE/best/1: \( \hat{\mathbf{x}} + \beta(\mathbf{x}_2 - \mathbf{x}_3) \), best as base (greedier, faster, less exploration). DE/rand/\(n_v\): \( \mathbf{x}_1 + \beta \sum_{k=1}^{n_v}(\mathbf{x}_{2,k} - \mathbf{x}_{3,k}) \), several differences. DE/rand-to-best/\(n_v\): \( \gamma\hat{\mathbf{x}} + (1-\gamma)\mathbf{x}_1 + \beta\sum(\cdot) \), \( \gamma \in [0,1] \) sets greediness (1 = best, 0 = rand). DE/current-to-best/\(1+n_v\): \( \mathbf{x} + \beta(\hat{\mathbf{x}} - \mathbf{x}_1) + \beta\sum(\cdot) \), current parent as base, one difference forced toward the best.
@@ -686,7 +702,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: myconcept
 :END:
 
-** What is a context vector? (Week 14)
+** In cooperative co-evolution, what is a context vector and why is it needed? (Week 14)
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: A complete candidate solution made of the other subpopulations' best values. A subcomponent is plugged into its slot and the full vector is evaluated, since a subcomponent can't be evaluated alone.
@@ -707,7 +723,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: myconcept
 :END:
 
-** What is hitchhiking? (Week 14)
+** In a population-based algorithm (EA or PSO) that optimizes all variables at once, what is hitchhiking, and how does problem decomposition help? (Week 14)
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: In an EA, bad values of some variables survive because they sit in the same individual as very good values of other variables and get selected along with them. PSO version: two steps forward, one step back. Fix: decompose into factors.
@@ -721,7 +737,7 @@ My own hand-picked flashcards for the final, separate from the generated
 :Q_UNIT: myconcept
 :END:
 
-** What is a Markov blanket, and why does it matter for FEA? (Week 14)
+** In a Bayesian network, what is a Markov blanket, and why do Markov blankets make good factors for a factored evolutionary algorithm (FEA)? (Week 14)
 :PROPERTIES:
 :Q_TYPE: short
 :Q_ANSWER: \( MB(X_i) = \mathrm{Pa}(X_i) \cup \mathrm{Ch}(X_i) \cup \mathrm{Pa}(\mathrm{Ch}(X_i)) \): parents, children, children's other parents. Given its blanket, \(X_i\) is independent of every other variable. The blankets give a natural (overlapping) factor architecture for FEA.
@@ -829,14 +845,6 @@ My own hand-picked flashcards for the final, separate from the generated
 :END:
 
 * Pseudocode
-
-** Write the backpropagation pseudocode for a multilayer perceptron for regression (one sigmoid hidden layer, linear outputs). (Backprop example)
-:PROPERTIES:
-:Q_TYPE: short
-:Q_ANSWER: Online backprop: random small weights, then for each example in random order do a forward pass (sigmoid hidden, linear output), compute every Delta v and Delta w, then update. Both deltas are computed before any weight changes, so Delta w_h uses the old v_ih. \(x_0 = 1\) and \(z_0 = 1\) are the bias inputs.
-:Q_STEPS: Initialize all v_ih and w_hj to rand(-0.01, 0.01) | Repeat | . For all (x^t, r^t) in X in random order | . . For h = 1, ..., H | . . . z_h <- sigmoid(w_h^T x^t) | . . For i = 1, ..., K | . . . y_i <- v_i^T z | . . // backprop | . . For i = 1, ..., K | . . . Delta v_i = eta (r_i^t - y_i^t) z | . . For h = 1, ..., H | . . . Delta w_h = eta (sum_i (r_i^t - y_i^t) v_ih) z_h (1 - z_h) x^t | . . For i = 1, ..., K | . . . v_i <- v_i + Delta v_i | . . For h = 1, ..., H | . . . w_h <- w_h + Delta w_h | Until convergence
-:Q_UNIT: mypseudo
-:END:
 
 ** Write the pseudocode for two-class logistic regression. (Week 7, slide 43)
 :PROPERTIES:
