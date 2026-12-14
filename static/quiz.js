@@ -1300,7 +1300,7 @@
     if (!mounts.length && !keys.length) return;
     var cur = currentHref();
     Promise.resolve(loadRatings())
-      .then(function () { return fetch('/quiz-index.json'); })
+      .then(function () { return fetch('/quiz-index.json', { cache: 'no-cache' }); })
       .then(function (r) { return r.json(); })
       .then(function (bank) {
         if (!Array.isArray(bank)) bank = [];
